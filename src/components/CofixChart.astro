@@ -1,0 +1,86 @@
+---
+/* 코픽스 추이 그래프 (홈 히어로 · /rates/indicators/).
+   빌드할 때 SVG로 그린다(JS 불필요). 화면 낭독기용 요약(aria-label)과 "표로 보기"를 함께 둔다.
+   선 색: 신규취급액 = --accStrong(흰 바탕 대비 4.6), 잔액 = --pri. 색만으로 구분하지 않도록 끝에 값 라벨과 범례를 붙인다. */
+import { indicators, fmtRate } from '../lib/data';
+interface Props { idPrefix?: string; showTable?: boolean }
+const { idPrefix = 'cofix', showTable = true } = Astro.props;
+
+const pts = indicators.cofixTrend.filter((p) => p.new !== null && p.balance !== null) as { month: string; new: number; balance: number }[];
+const W = 360, H = 170, pl = 8, pr = 46, pt = 12, pb = 26;
+const all = pts.flatMap((p) => [p.new, p.balance]);
+const lo = Math.floor((Math.min(...all) - 0.1) * 10) / 10;
+const hi = Math.ceil((Math.max(...all) + 0.1) * 10) / 10;
+const x = (i: number) => pl + (i * (W - pl - pr)) / Math.max(pts.length - 1, 1);
+const y = (v: number) => pt + ((hi - v) / (hi - lo)) * (H - pt - pb);
+const path = (k: 'new' | 'balance') => pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join('');
+const mLabel = (m: string) => { const [yy, mm] = m.split('-'); return `${yy.slice(2)}.${Number(mm)}`; };
+const ko = (m: string) => { const [yy, mm] = m.split('-'); return `${yy}년 ${Number(mm)}월`; };
+const first = pts[0], last = pts[pts.length - 1];
+const labelIdx = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
+const summary = first && last
+  ? `코픽스 추이 그래프. 신규취급액 코픽스는 ${ko(first.month)} ${fmtRate(first.new)}에서 ${ko(last.month)} ${fmtRate(last.new)}로, 잔액 코픽스는 ${fmtRate(first.balance)}에서 ${fmtRate(last.balance)}로 바뀌었습니다.`
+  : '코픽스 추이 데이터 확인 중';
+// 끝 라벨이 겹치지 않게 최소 14px 떨어뜨린다
+let yNew = y(last?.new ?? 0) + 4, yBal = y(last?.balance ?? 0) + 4;
+if (Math.abs(yNew - yBal) < 14) { if (yNew <= yBal) yBal = yNew + 14; else yNew = yBal + 14; }
+---
+<figure class="chart">
+  <div class="legend" aria-hidden="true">
+    <span><i class="sw new"></i>신규취급액</span>
+    <span><i class="sw bal"></i>잔액</span>
+    <span class="note">{indicators.cofixTrendNote}</span>
+  </div>
+  {pts.length ? (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}>
+      {[lo, (lo + hi) / 2, hi].map((g) => (
+        <line x1={pl} x2={W - pr} y1={y(g)} y2={y(g)} class="grid" />
+      ))}
+      <path d={path('balance')} class="ln bal" />
+      <path d={path('new')} class="ln new" />
+      <circle cx={x(pts.length - 1)} cy={y(last.new)} r="3.5" class="dot new" />
+      <circle cx={x(pts.length - 1)} cy={y(last.balance)} r="3.5" class="dot bal" />
+      <text x={x(pts.length - 1) + 7} y={yNew} class="val new">{last.new.toFixed(2)}</text>
+      <text x={x(pts.length - 1) + 7} y={yBal} class="val bal">{last.balance.toFixed(2)}</text>
+      {labelIdx.map((i, k) => (
+        <text x={x(i)} y={H - 6} class="mon" text-anchor={k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}>{mLabel(pts[i].month)}월</text>
+      ))}
+    </svg>
+  ) : <p class="muted">코픽스 추이 확인 중</p>}
+  {showTable && pts.length > 0 && (
+    <details class="tbl">
+      <summary>표로 보기</summary>
+      <table aria-labelledby={`${idPrefix}-cap`}>
+        <caption id={`${idPrefix}-cap`}>코픽스 월별 추이 (대상월 기준, %)</caption>
+        <thead><tr><th scope="col">대상월</th><th scope="col" class="r">신규취급액</th><th scope="col" class="r">잔액</th></tr></thead>
+        <tbody>
+          {pts.map((p) => <tr><th scope="row">{ko(p.month)}</th><td class="r num">{fmtRate(p.new)}</td><td class="r num">{fmtRate(p.balance)}</td></tr>)}
+        </tbody>
+      </table>
+    </details>
+  )}
+</figure>
+
+<style>
+  .chart { margin: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .8125rem; color: var(--sub); margin-bottom: 4px; }
+  .legend .note { margin-left: auto; }
+  .sw { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  .sw.new { background: var(--accStrong); } .sw.bal { background: var(--pri); }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .grid { stroke: var(--line); stroke-width: 1; }
+  .ln { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  .ln.new, .dot.new { stroke: var(--accStrong); } .ln.bal, .dot.bal { stroke: var(--pri); }
+  .dot { fill: var(--card); stroke-width: 2.5; }
+  .val { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .val.new { fill: var(--accStrong); } .val.bal { fill: var(--pri); }
+  .mon { font-size: 11px; fill: var(--sub); }
+  .tbl { margin-top: 8px; font-size: .875rem; }
+  .tbl summary { cursor: pointer; color: var(--pri); font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+  table { width: 100%; border-collapse: collapse; }
+  caption { text-align: left; color: var(--sub); font-size: .8125rem; padding-bottom: 4px; }
+  th, td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+  thead th { color: var(--sub); font-size: .8125rem; }
+  .r { text-align: right; }
+  @media print { .tbl { display: none; } }
+</style>

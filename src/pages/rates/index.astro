@@ -1,0 +1,318 @@
+---
+/* /rates/ 금리비교 (GUIDE 9-2).
+   유지: 상품 탭 3개, 신용점수 구간, 은행 검색, 열 정렬, 금리 막대, 평균 신용점수, 금리 범위 요약, 출처·다음 공시일.
+   추가: 행 → 상세 패널(dialog), 관점 탭(평균금리순 · 내 신용구간), 정책대출 링크.
+   고정/변동 구분 탭은 데이터가 없어 넣지 않는다(9-2 "데이터가 있을 때만").
+   "최저/최고" 표현 금지(CLAUDE.md) → "금리 범위", "가장 낮음". */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SourceStamp from '../../components/SourceStamp.astro';
+import Button from '../../components/Button.astro';
+import { bankRates, TIER_IDS, TIER_LABEL, fmtDateKo, type TierId } from '../../lib/data';
+import { url } from '../../lib/nav';
+
+const first = bankRates.products[0];
+const rows = first.banks
+  .map((b) => ({ name: b.name, rate: b.rates.avg, score: b.avgCreditScore }))
+  .sort((a, b) => (a.rate ?? 99) - (b.rate ?? 99));
+const have = rows.filter((r) => r.rate !== null).map((r) => r.rate as number);
+const mn = Math.min(...have), mx = Math.max(...have);
+const barW = (v: number | null) => (v === null ? 0 : Math.max(6, ((v - mn + 0.3) / (mx - mn + 0.3)) * 100));
+const ini = (n: string) => n.replace(/^(NH|IBK|KB|Sh|SC|BNK|iM)/, '').slice(0, 1);
+const tiers = TIER_IDS.filter((t) => t !== 'avg') as Exclude<TierId, 'avg'>[];
+const disclosed = `${fmtDateKo(bankRates.disclosedAt)} 공시 · ${bankRates.basis.replace(/^(\d{4})-(\d{2})/, (_, y, m) => `${y}년 ${Number(m)}월`)} 기준`;
+const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_LABEL, tiers, payUrl: url('tools/payment/') });
+---
+<BaseLayout title="은행별 대출금리 비교" description="은행연합회가 공시한 은행별 주택담보대출·전세대출·신용대출 금리를 신용점수 구간별로 비교하세요.">
+  <div class="wrap section rt">
+    <p class="eyebrow">금리비교</p>
+    <h1 id="rt-title">은행별 <span data-title>{first.title}</span> 금리</h1>
+    <p class="lead">{disclosed}. 내 신용점수 구간을 고르면 그 구간 금리로 정렬됩니다. 은행을 누르면 구간별 금리를 모두 볼 수 있습니다.</p>
+
+    <div class="controls">
+      <div class="seg" role="group" aria-label="상품">
+        {bankRates.products.map((p, i) => (
+          <button type="button" class="segb" data-prod={p.key} aria-pressed={i === 0 ? 'true' : 'false'}>{p.title}</button>
+        ))}
+      </div>
+
+      <div class="row2">
+        <div class="seg small" role="group" aria-label="보는 방법">
+          <button type="button" class="segb" data-view="avg" aria-pressed="true">평균금리순</button>
+          <button type="button" class="segb" data-view="tier" aria-pressed="false">내 신용구간</button>
+        </div>
+        <div class="field" data-tierbox hidden>
+          <label for="tier">내 신용점수 구간</label>
+          <select id="tier">
+            {tiers.map((t) => <option value={t} selected={t === '901-950'}>{TIER_LABEL[t]}</option>)}
+          </select>
+        </div>
+        <div class="field grow">
+          <label for="q">은행 검색</label>
+          <input id="q" type="search" placeholder="예: 국민, 카카오" autocomplete="off" />
+        </div>
+      </div>
+    </div>
+
+    <div class="tablebox">
+      <table aria-labelledby="rt-title" aria-describedby="rt-note">
+        <thead>
+          <tr>
+            <th scope="col" data-sort="name" aria-sort="none"><button type="button" class="sortb">은행</button></th>
+            <th scope="col" class="r" data-sort="rate" aria-sort="ascending"><button type="button" class="sortb"><span data-ratehead>평균금리</span><span aria-hidden="true" data-arrow> ↑</span></button></th>
+            <th scope="col" class="r hide-s" data-sort="avg" aria-sort="none" data-avgcol hidden><button type="button" class="sortb">전체 평균</button></th>
+            <th scope="col" class="hide-s">금리 수준</th>
+            <th scope="col" class="r hide-s" data-sort="score" aria-sort="none"><button type="button" class="sortb">평균 신용점수</button></th>
+          </tr>
+        </thead>
+        <tbody data-body>
+          {rows.map((r) => (
+            <tr class:list={{ low: r.rate === mn }} data-bank={r.name}>
+              <th scope="row"><button type="button" class="bank" data-open={r.name}><span class="ini" aria-hidden="true">{ini(r.name)}</span><span>{r.name}</span><span class="sr"> 상세 보기</span></button></th>
+              <td class="r num">{r.rate === null ? <span class="muted">취급 없음</span> : <><span class="rate">{r.rate.toFixed(2)}%</span>{r.rate === mn && <span class="sr"> (가장 낮음)</span>}</>}</td>
+              <td class="r num hide-s" data-avgcol hidden>{r.rate === null ? '-' : `${r.rate.toFixed(2)}%`}</td>
+              <td class="hide-s"><div class="barw" aria-hidden="true"><div class="bar" style={`width:${barW(r.rate)}%`}></div></div></td>
+              <td class="r num hide-s">{r.score ? `${r.score}점` : '-'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="summary num" id="rt-note">전체 평균 기준 금리 범위 {mn.toFixed(2)}% ~ {mx.toFixed(2)}% · {have.length}개 은행</p>
+    <div class="sr" aria-live="polite" aria-atomic="true" data-live></div>
+
+    <SourceStamp source={bankRates.source} sourceHref={bankRates.sourceUrl} date={disclosed} dateLabel="기준" next={bankRates.nextDisclosure} />
+    <p class="notice">공시금리는 직전 1개월 동안 새로 나간 대출의 가중평균입니다. 실제 금리·한도는 금융회사 심사에 따라 다르며, 승인이나 상품 추천이 아닙니다.</p>
+
+    <div class="links">
+      <a class="linkcard" href={url('loans/policy/')}>
+        <img src={url('images/icons/mortgage.png')} alt="" width="48" height="48" loading="lazy" decoding="async" />
+        <span><b>조건에 맞는 정책대출도 확인하세요</b><span class="muted small">보금자리론 · 디딤돌 · 신생아 특례 · 버팀목</span></span>
+      </a>
+      <a class="linkcard" href={url('rates/indicators/')}>
+        <img src={url('images/icons/refinance.png')} alt="" width="48" height="48" loading="lazy" decoding="async" />
+        <span><b>기준금리 · 코픽스 지표 보기</b><span class="muted small">변동금리 대출이 따라가는 기준 금리</span></span>
+      </a>
+    </div>
+  </div>
+
+  <dialog class="rt-drawer" aria-labelledby="dr-title" data-drawer>
+    <div class="dr-head">
+      <div>
+        <p class="muted small" data-dr-prod></p>
+        <h2 id="dr-title" data-dr-title></h2>
+      </div>
+      <button type="button" class="close" data-close aria-label="닫기"><span aria-hidden="true">✕</span></button>
+    </div>
+    <p class="dr-big"><span class="muted small" data-dr-tierlabel></span><b class="num" data-dr-rate></b></p>
+    <table class="dr-table">
+      <caption class="sr">신용점수 구간별 금리</caption>
+      <thead><tr><th scope="col">신용점수 구간</th><th scope="col" class="r">금리</th></tr></thead>
+      <tbody data-dr-body></tbody>
+    </table>
+    <p class="small muted" data-dr-score></p>
+    <p class="small muted">기준금리·가산금리·가감조정금리 내역은 아직 이 사이트 데이터에 없습니다. <a href={bankRates.sourceUrl} target="_blank" rel="noopener">은행연합회 소비자포털<span class="sr"> (새 창)</span></a>에서 확인하세요.</p>
+    <div class="dr-actions">
+      <Button href={url('tools/payment/')} variant="pri" data-dr-pay>이 금리로 월 상환액 계산</Button>
+      <Button variant="line" data-close>닫기</Button>
+    </div>
+  </dialog>
+
+  <script type="application/json" id="rates-data" set:html={payload} />
+</BaseLayout>
+
+<script>
+  type Rate = number | null;
+  interface Bank { name: string; rates: Record<string, Rate>; avgCreditScore: number | null }
+  interface Product { key: string; title: string; banks: Bank[] }
+  interface Payload { products: Product[]; tierLabel: Record<string, string>; tiers: string[]; payUrl: string }
+
+  const D: Payload = JSON.parse(document.getElementById('rates-data')!.textContent || '{}');
+  const $ = <T extends Element>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
+  const $$ = <T extends Element>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const ini = (n: string) => n.replace(/^(NH|IBK|KB|Sh|SC|BNK|iM)/, '').slice(0, 1);
+
+  const st = { prod: D.products[0].key, view: 'avg' as 'avg' | 'tier', tier: '901-950', sortK: 'rate', dir: 1, q: '' };
+  try {
+    const t = localStorage.getItem('gn-tier2');
+    if (t && D.tiers.includes(t)) { st.tier = t; st.view = 'tier'; }
+  } catch { /* 저장소 사용 불가 */ }
+  const qp = new URLSearchParams(location.search).get('p');
+  if (qp && D.products.some((p) => p.key === qp)) st.prod = qp;
+  const tierSel = $<HTMLSelectElement>('#tier');
+  tierSel.value = st.tier;
+
+  const live = $<HTMLElement>('[data-live]');
+  let liveTimer = 0;
+  const announce = (msg: string) => { clearTimeout(liveTimer); liveTimer = window.setTimeout(() => { live.textContent = msg; }, 400); };
+
+  function render(say = false) {
+    const P = D.products.find((p) => p.key === st.prod)!;
+    const tk = st.view === 'avg' ? 'avg' : st.tier;
+    const label = st.view === 'avg' ? '평균금리' : `${D.tierLabel[tk]} 금리`;
+    $('[data-title]').textContent = P.title;
+    $('[data-ratehead]').textContent = label;
+    $$<HTMLElement>('[data-avgcol]').forEach((e) => (e.hidden = st.view === 'avg'));
+    $<HTMLElement>('[data-tierbox]').hidden = st.view === 'avg';
+    $$<HTMLButtonElement>('[data-prod]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.prod === st.prod)));
+    $$<HTMLButtonElement>('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === st.view)));
+
+    let rows = P.banks.map((b) => ({ name: b.name, rate: b.rates[tk], avg: b.rates.avg, score: b.avgCreditScore }));
+    if (st.q) rows = rows.filter((r) => r.name.toLowerCase().includes(st.q.toLowerCase()));
+    const have = rows.filter((r) => r.rate !== null), none = rows.filter((r) => r.rate === null);
+    const key = st.sortK as 'name' | 'rate' | 'avg' | 'score';
+    have.sort((a, b) => key === 'name' ? a.name.localeCompare(b.name, 'ko') * st.dir : (((a[key] as number | null) ?? 9999) - ((b[key] as number | null) ?? 9999)) * st.dir);
+    const vals = have.map((r) => r.rate as number);
+    const mn = vals.length ? Math.min(...vals) : 0, mx = vals.length ? Math.max(...vals) : 0;
+    const w = (v: Rate) => (v === null ? 0 : Math.max(6, ((v - mn + 0.3) / (mx - mn + 0.3)) * 100));
+
+    $$<HTMLTableCellElement>('th[data-sort]').forEach((th) => {
+      th.setAttribute('aria-sort', th.dataset.sort === st.sortK ? (st.dir > 0 ? 'ascending' : 'descending') : 'none');
+    });
+    $('[data-arrow]').textContent = st.sortK === 'rate' ? (st.dir > 0 ? ' ↑' : ' ↓') : '';
+
+    const avgHidden = st.view === 'avg' ? ' hidden' : '';
+    $('[data-body]').innerHTML = have.concat(none).map((r) => `
+      <tr class="${r.rate !== null && r.rate === mn ? 'low' : ''}" data-bank="${esc(r.name)}">
+        <th scope="row"><button type="button" class="bank" data-open="${esc(r.name)}"><span class="ini" aria-hidden="true">${esc(ini(r.name))}</span><span>${esc(r.name)}</span><span class="sr"> 상세 보기</span></button></th>
+        <td class="r num">${r.rate === null ? '<span class="muted">취급 없음</span>' : `<span class="rate">${r.rate.toFixed(2)}%</span>${r.rate === mn ? '<span class="sr"> (가장 낮음)</span>' : ''}`}</td>
+        <td class="r num hide-s" data-avgcol${avgHidden}>${r.avg === null ? '-' : r.avg.toFixed(2) + '%'}</td>
+        <td class="hide-s"><div class="barw" aria-hidden="true"><div class="bar" style="width:${w(r.rate)}%"></div></div></td>
+        <td class="r num hide-s">${r.score ? r.score + '점' : '-'}</td>
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">검색 결과가 없습니다.</td></tr>';
+
+    const base = st.view === 'avg' ? '전체 평균' : D.tierLabel[tk];
+    const note = vals.length
+      ? `${base} 기준 ${mn === mx ? `금리 ${mn.toFixed(2)}%` : `금리 범위 ${mn.toFixed(2)}% ~ ${mx.toFixed(2)}%`} · ${have.length}개 은행${none.length ? ` (취급 없음 ${none.length}곳)` : ''}`
+      : '이 조건에 맞는 은행이 없습니다.';
+    $('#rt-note').textContent = note;
+    if (say) announce(`${P.title}, ${note}`);
+  }
+
+  /* ---- 상세 패널 ---- */
+  const dlg = $<HTMLDialogElement>('[data-drawer]');
+  let opener: HTMLElement | null = null;
+  function openDrawer(name: string, from: HTMLElement) {
+    const P = D.products.find((p) => p.key === st.prod)!;
+    const b = P.banks.find((x) => x.name === name);
+    if (!b) return;
+    const tk = st.view === 'avg' ? 'avg' : st.tier;
+    const r = b.rates[tk];
+    $('[data-dr-prod]', dlg).textContent = P.title;
+    $('[data-dr-title]', dlg).textContent = b.name;
+    $('[data-dr-tierlabel]', dlg).textContent = st.view === 'avg' ? '평균금리 ' : `${D.tierLabel[tk]} 금리 `;
+    $('[data-dr-rate]', dlg).textContent = r === null ? '취급 없음' : `${r.toFixed(2)}%`;
+    $('[data-dr-body]', dlg).innerHTML = ['avg', ...D.tiers].map((t) => {
+      const v = b.rates[t];
+      return `<tr class="${t === tk ? 'on' : ''}"><th scope="row">${esc(D.tierLabel[t])}${t === tk ? '<span class="sr"> (선택한 구간)</span>' : ''}</th><td class="r num">${v === null ? '<span class="muted">취급 없음</span>' : v.toFixed(2) + '%'}</td></tr>`;
+    }).join('');
+    $('[data-dr-score]', dlg).textContent = b.avgCreditScore ? `이 은행 대출자 평균 신용점수 ${b.avgCreditScore}점` : '평균 신용점수는 공시되지 않았습니다.';
+    const pay = $<HTMLAnchorElement>('[data-dr-pay]', dlg);
+    const useRate = r ?? b.rates.avg;
+    if (useRate !== null) { pay.href = `${D.payUrl}?rate=${useRate.toFixed(2)}`; pay.removeAttribute('aria-disabled'); }
+    else { pay.removeAttribute('href'); pay.setAttribute('aria-disabled', 'true'); }
+    opener = from;
+    dlg.showModal();
+  }
+  dlg.addEventListener('close', () => opener?.focus());
+  dlg.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t === dlg || t.closest('[data-close]')) dlg.close();
+  });
+
+  /* ---- 이벤트 ---- */
+  $$<HTMLButtonElement>('[data-prod]').forEach((b) => b.addEventListener('click', () => { st.prod = b.dataset.prod!; render(true); }));
+  $$<HTMLButtonElement>('[data-view]').forEach((b) => b.addEventListener('click', () => {
+    st.view = b.dataset.view as 'avg' | 'tier';
+    try { if (st.view === 'avg') localStorage.removeItem('gn-tier2'); else localStorage.setItem('gn-tier2', st.tier); } catch { /* 무시 */ }
+    render(true);
+  }));
+  tierSel.addEventListener('change', () => { st.tier = tierSel.value; try { localStorage.setItem('gn-tier2', st.tier); } catch { /* 무시 */ } render(true); });
+  $<HTMLInputElement>('#q').addEventListener('input', (e) => { st.q = (e.target as HTMLInputElement).value.trim(); render(true); });
+  $$<HTMLTableCellElement>('th[data-sort]').forEach((th) => th.querySelector('button')!.addEventListener('click', () => {
+    const k = th.dataset.sort!;
+    st.dir = st.sortK === k ? -st.dir : 1;
+    st.sortK = k;
+    render(true);
+  }));
+  $('[data-body]').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const btn = t.closest<HTMLElement>('[data-open]');
+    const row = t.closest<HTMLElement>('tr[data-bank]');
+    if (btn) openDrawer(btn.dataset.open!, btn);
+    else if (row) openDrawer(row.dataset.bank!, row.querySelector('[data-open]') as HTMLElement);
+  });
+
+  render();
+</script>
+
+<style is:global>
+  /* JS가 다시 그리는 표·패널에도 적용되도록 전역 스타일 + .rt / .rt-drawer 접두사로 범위를 묶는다 */
+  .rt .eyebrow { color: var(--accStrong); font-weight: 700; font-size: .875rem; margin-bottom: 6px; }
+  .rt .lead { color: var(--sub); max-width: 46em; }
+  .rt .controls { display: grid; gap: 12px; margin: 20px 0 16px; }
+  .rt .seg { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; background: var(--muted); border-radius: var(--radius); width: fit-content; max-width: 100%; }
+  .rt .segb { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; color: var(--sub); font-weight: 700; cursor: pointer; }
+  .rt .segb[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 4px rgb(15 25 40 / .1); }
+  .rt .segb:hover { color: var(--ink); }
+  .rt .seg.small .segb { min-height: 40px; font-size: .9375rem; }
+  .rt .row2 { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+  .rt .field { display: grid; gap: 4px; }
+  .rt .field.grow { flex: 1 1 200px; max-width: 280px; }
+  .rt label { font-size: .8125rem; color: var(--sub); font-weight: 700; }
+  .rt select, .rt input[type="search"] { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font-size: 1rem; }
+
+  .rt .tablebox { border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; background: var(--card); box-shadow: var(--shadow); }
+  .rt table { width: 100%; border-collapse: collapse; }
+  .rt thead th { background: var(--muted); font-size: .8125rem; color: var(--sub); font-weight: 700; text-align: left; padding: 0 12px; }
+  .rt .sortb { min-height: 44px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+  .rt .sortb:hover { color: var(--ink); }
+  .rt tbody th, .rt tbody td { padding: 6px 12px; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
+  .rt tbody tr { cursor: pointer; }
+  .rt tbody tr:hover { background: var(--muted); }
+  .rt .r { text-align: right; }
+  .rt .bank { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; padding: 0; text-align: left; }
+  .rt .ini { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; background: var(--muted); color: var(--sub); font-size: .8125rem; font-weight: 900; }
+  .rt tbody tr:hover .ini { background: var(--card); }
+  .rt .rate { font-weight: 900; font-size: 1.0625rem; }
+  .rt tr.low .rate { color: var(--pri); }
+  .rt tr.low .ini { background: var(--priSoft); color: var(--pri); }
+  .rt .barw { height: 8px; background: var(--muted); border-radius: 99px; min-width: 80px; }
+  .rt tbody tr:hover .barw { background: var(--card); }
+  .rt .bar { height: 100%; background: var(--brand); border-radius: 99px; }
+  .rt .summary { margin: 10px 0 0; font-weight: 700; font-size: .9375rem; }
+  .rt .notice { font-size: .8125rem; color: var(--sub); margin-top: 6px; }
+  @media (max-width: 640px) {
+    .rt .hide-s { display: none; }
+    .rt .seg { width: 100%; }
+    .rt .seg .segb { flex: 1 1 auto; padding: 0 10px; }
+  }
+
+  .rt .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 28px; }
+  .rt .linkcard { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--radius-lg); background: var(--muted); color: var(--ink); text-decoration: none; }
+  .rt .linkcard > span { display: flex; flex-direction: column; gap: 2px; }
+  .rt .linkcard:hover { background: var(--priSoft); }
+
+  .rt-drawer {
+    width: min(440px, 100%); max-width: 100%; height: 100%; max-height: 100%; margin: 0 0 0 auto;
+    border: 0; padding: 20px 22px calc(20px + env(safe-area-inset-bottom)); background: var(--card); color: var(--ink);
+    box-shadow: -8px 0 30px rgb(15 25 40 / .18); overflow-y: auto;
+  }
+  .rt-drawer::backdrop { background: rgb(10 15 20 / .45); }
+  @media (max-width: 640px) {
+    .rt-drawer { margin: auto 0 0; height: auto; max-height: 88vh; width: 100%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  }
+  .rt-drawer .dr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .rt-drawer .dr-head p { margin: 0; }
+  .rt-drawer .dr-head h2 { margin: 2px 0 0; font-size: 1.375rem; }
+  .rt-drawer .close { width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--muted); color: var(--ink); cursor: pointer; font-size: 1rem; flex-shrink: 0; }
+  .rt-drawer .dr-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 14px 0 10px; }
+  .rt-drawer .dr-big b { font-size: 2rem; font-weight: 900; color: var(--pri); }
+  .rt-drawer .dr-table { width: 100%; border-collapse: collapse; font-size: .9375rem; margin-bottom: 10px; }
+  .rt-drawer .dr-table th, .rt-drawer .dr-table td { padding: 7px 4px; border-bottom: 1px solid var(--line); font-weight: 400; text-align: left; }
+  .rt-drawer .dr-table thead th { font-size: .8125rem; color: var(--sub); }
+  .rt-drawer .dr-table .r { text-align: right; }
+  .rt-drawer .dr-table tr.on th, .rt-drawer .dr-table tr.on td { font-weight: 700; background: var(--priSoft); }
+  .rt-drawer .dr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  @media print { .rt .controls, .rt .links, .rt-drawer { display: none !important; } .rt .tablebox { box-shadow: none; } }
+</style>

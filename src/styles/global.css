@@ -13,6 +13,7 @@ body {
   overflow-x: clip;
 }
 img, svg { max-width: 100%; }
+[hidden] { display: none !important; } /* display를 준 요소도 hidden 속성이면 숨김 */
 input, select, textarea, button { font: inherit; color: inherit; }
 
 /* ---- 타이포그래피 (8-3): H1 40/32, H2 28/24, H3 20/18, 본문 16, 보조 14, 캡션 13 ---- */

@@ -1,0 +1,60 @@
+---
+/* "오늘의 기준 지표" 카드 (9-1 홈 히어로, /rates/indicators/).
+   지표 5개 + 코픽스 추이 + 출처. 값이 null이면 "확인 중". */
+import Badge from './Badge.astro';
+import SourceStamp from './SourceStamp.astro';
+import CofixChart from './CofixChart.astro';
+import { indicators, fmtRate, fmtDateDot, nextOf } from '../lib/data';
+import { url } from '../lib/nav';
+interface Props { level?: 2 | 3; chart?: boolean; moreLink?: boolean }
+const { level = 2, chart = true, moreLink = false } = Astro.props;
+const H = `h${level}` as 'h2' | 'h3';
+---
+<section class="board" aria-labelledby="board-title">
+  <div class="top">
+    <H id="board-title" class="title">오늘의 기준 지표</H>
+    <span class="muted small num">{fmtDateDot(indicators.checkedAt)} 확인</span>
+  </div>
+  <ul class="list">
+    {indicators.items.map((i) => (
+      <li>
+        <span class="name">{i.name}<span class="when">{i.label}</span></span>
+        <span class="right">
+          <b class="val num">{fmtRate(i.value)}</b>
+          {i.change !== null && i.change !== 0 && (
+            <Badge tone={i.change > 0 ? 'up' : 'down'}><span class="num">{Math.abs(i.change).toFixed(2)}%p</span></Badge>
+          )}
+        </span>
+      </li>
+    ))}
+  </ul>
+  {chart && <div class="chartbox"><CofixChart idPrefix="board-cofix" /></div>}
+  <SourceStamp source="한국은행 기준금리 · 은행연합회 COFIX 공시" date={fmtDateDot(indicators.checkedAt)} dateLabel="확인일" next={nextOf('cofix')} />
+  {moreLink && <a class="more" href={url('rates/indicators/')}>지표 자세히 보기<span aria-hidden="true" class="arr">→</span></a>}
+</section>
+
+<style>
+  .board {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow); padding: 20px 22px 18px;
+  }
+  .top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; }
+  .title { margin: 0; font-size: 1.125rem; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 0; border-bottom: 1px solid var(--line);
+  }
+  .name { min-width: 0; font-weight: 700; font-size: .9375rem; display: flex; flex-direction: column; }
+  .when { font-weight: 400; font-size: .8125rem; color: var(--sub); }
+  .right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .val { font-size: 1.25rem; font-weight: 900; order: 2; min-width: 4.2em; text-align: right; }
+  @media (max-width: 420px) {
+    .right { flex-direction: column; align-items: flex-end; gap: 2px; }
+    .val { order: 0; }
+  }
+  .chartbox { margin-top: 14px; }
+  .more { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; text-decoration: none; }
+  .more:hover { text-decoration: underline; }
+  .arr { margin-left: .3em; }
+</style>

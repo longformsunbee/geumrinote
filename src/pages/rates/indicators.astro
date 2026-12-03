@@ -1,0 +1,65 @@
+---
+/* /rates/indicators/ 기준 지표: 기준금리 · 코픽스 4종 + 코픽스 추이. 지표마다 출처·발표일. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Badge from '../../components/Badge.astro';
+import CofixChart from '../../components/CofixChart.astro';
+import SourceStamp from '../../components/SourceStamp.astro';
+import { indicators, fmtRate, fmtDateKo, fmtDateDot, nextOf } from '../../lib/data';
+import { url } from '../../lib/nav';
+
+const EXPLAIN: Record<string, string> = {
+  base: '한국은행 금융통화위원회가 정하는 정책금리입니다. 시중 금리 전체의 출발점이 됩니다.',
+  cofix_new: '은행들이 지난달 새로 조달한 자금의 평균 금리입니다. 신규 변동금리 대출에 가장 빨리 반영됩니다.',
+  cofix_balance: '은행이 보유한 전체 조달 자금의 평균 금리입니다. 신규취급액보다 천천히 움직입니다.',
+  cofix_new_balance: '잔액 코픽스에서 결제성 자금 등을 넣어 계산한 지표로, 보통 가장 낮게 나옵니다.',
+  cofix_short: '만기 3개월짜리 조달 금리로 매주 공시됩니다. 단기 변동금리 상품에 씁니다.',
+};
+---
+<BaseLayout title="기준금리 · 코픽스 지표" description="한국은행 기준금리와 코픽스(신규취급액·잔액·신잔액·단기) 최신 값과 추이를 출처와 함께 확인하세요.">
+  <div class="wrap section">
+    <nav aria-label="이동 경로" class="crumb"><a href={url('rates/')}>금리비교</a><span aria-hidden="true"> › </span><span aria-current="page">기준 지표</span></nav>
+    <h1>기준금리 · 코픽스 지표</h1>
+    <p class="lead">변동금리 대출은 이 지표에 가산금리를 더해 정해집니다. {fmtDateKo(indicators.checkedAt)}에 공시 사이트에서 확인한 값입니다.</p>
+
+    <ul class="grid">
+      {indicators.items.map((i) => (
+        <li class="card">
+          <div class="head">
+            <h2>{i.name}</h2>
+            {i.change !== null && i.change !== 0 && (
+              <Badge tone={i.change > 0 ? 'up' : 'down'}><span class="num">{Math.abs(i.change).toFixed(2)}%p</span></Badge>
+            )}
+          </div>
+          <p class="val num">{fmtRate(i.value)}</p>
+          <p class="small muted">{EXPLAIN[i.id] ?? ''}</p>
+          <SourceStamp source={i.source} sourceHref={i.sourceUrl} date={i.announcedAt ? fmtDateDot(i.announcedAt) : null} dateLabel={i.id === 'base' ? '결정일' : '공시일'} />
+        </li>
+      ))}
+    </ul>
+
+    <section class="trend" aria-labelledby="trend-title">
+      <h2 id="trend-title">코픽스 추이</h2>
+      <CofixChart idPrefix="page-cofix" />
+      <SourceStamp source="은행연합회 COFIX 공시" sourceHref="https://portal.kfb.or.kr/compare/cofix.php" date={fmtDateDot(indicators.checkedAt)} dateLabel="확인일" next={nextOf('cofix')} />
+    </section>
+
+    <p class="notice">지표는 참고용입니다. 실제 대출 금리는 은행별 가산금리·우대금리와 심사 결과에 따라 다르며, 승인이나 상품 추천이 아닙니다.</p>
+    <a class="back" href={url('rates/')}><span aria-hidden="true">← </span>은행별 금리 비교로 돌아가기</a>
+  </div>
+</BaseLayout>
+
+<style>
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
+  .crumb a { color: var(--sub); }
+  .lead { color: var(--sub); max-width: 46em; }
+  .grid { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 18px 20px; display: flex; flex-direction: column; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+  .head h2 { font-size: 1rem; margin: 0; }
+  .val { font-size: 2rem; font-weight: 900; margin: 6px 0 4px; }
+  .card .small { flex: 1; margin: 0; }
+  .trend { margin-top: 36px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 20px 22px; max-width: 760px; }
+  .trend h2 { font-size: 1.25rem; }
+  .notice { font-size: .8125rem; color: var(--sub); margin-top: 20px; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+</style>

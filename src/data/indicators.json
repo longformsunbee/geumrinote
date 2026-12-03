@@ -1,0 +1,113 @@
+{
+  "checkedAt": "2026-12-03",
+  "items": [
+    {
+      "id": "base",
+      "name": "한국은행 기준금리",
+      "value": 3.25,
+      "change": 0.25,
+      "announcedAt": "2026-11-26",
+      "label": "11.26 결정",
+      "source": "한국은행",
+      "sourceUrl": "https://www.bok.or.kr"
+    },
+    {
+      "id": "cofix_new",
+      "name": "코픽스 신규취급액",
+      "value": 3.62,
+      "change": 0.19,
+      "announcedAt": "2026-11-16",
+      "label": "11.16 공시",
+      "source": "은행연합회 COFIX 공시",
+      "sourceUrl": "https://portal.kfb.or.kr/compare/cofix.php"
+    },
+    {
+      "id": "cofix_balance",
+      "name": "코픽스 잔액",
+      "value": 3.26,
+      "change": 0.11,
+      "announcedAt": "2026-11-16",
+      "label": "11.16 공시",
+      "source": "은행연합회 COFIX 공시",
+      "sourceUrl": "https://portal.kfb.or.kr/compare/cofix.php"
+    },
+    {
+      "id": "cofix_new_balance",
+      "name": "신 잔액 코픽스",
+      "value": 2.93,
+      "change": 0.14,
+      "announcedAt": "2026-11-16",
+      "label": "11.16 공시",
+      "source": "은행연합회 COFIX 공시",
+      "sourceUrl": "https://portal.kfb.or.kr/compare/cofix.php"
+    },
+    {
+      "id": "cofix_short",
+      "name": "단기 코픽스",
+      "value": 3.6,
+      "change": 0.2,
+      "announcedAt": "2026-12-02",
+      "label": "12.02 공시",
+      "source": "은행연합회 COFIX 공시",
+      "sourceUrl": "https://portal.kfb.or.kr/compare/cofix.php"
+    }
+  ],
+  "cofixTrendNote": "대상월 기준 (공시는 다음 달 15일 전후)",
+  "cofixTrend": [
+    {
+      "month": "2025-12",
+      "new": 2.89,
+      "balance": 2.84
+    },
+    {
+      "month": "2026-01",
+      "new": 2.77,
+      "balance": 2.85
+    },
+    {
+      "month": "2026-02",
+      "new": 2.82,
+      "balance": 2.85
+    },
+    {
+      "month": "2026-03",
+      "new": 2.81,
+      "balance": 2.85
+    },
+    {
+      "month": "2026-04",
+      "new": 2.89,
+      "balance": 2.87
+    },
+    {
+      "month": "2026-05",
+      "new": 2.9,
+      "balance": 2.89
+    },
+    {
+      "month": "2026-06",
+      "new": 3.05,
+      "balance": 2.94
+    },
+    {
+      "month": "2026-07",
+      "new": 3.18,
+      "balance": 3
+    },
+    {
+      "month": "2026-08",
+      "new": 3.18,
+      "balance": 3.05
+    },
+    {
+      "month": "2026-09",
+      "new": 3.43,
+      "balance": 3.15
+    },
+    {
+      "month": "2026-10",
+      "new": 3.62,
+      "balance": 3.26
+    }
+  ]
+}
