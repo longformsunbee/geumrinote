@@ -370,10 +370,13 @@ document.querySelectorAll('#ctabs .btn').forEach(b=>b.addEventListener('click',(
 showPane('pay');calcAll();
 
 /* ---- 상담신청 ----
-   claude.ai 아티팩트에서는 공유 DB에 저장. 일반 웹호스팅으로 옮길 때는 ENDPOINT에 구글 Apps Script 주소를 넣으면 구글시트로 접수됩니다. */
-const ENDPOINT='';
+   공개 사이트: 구글폼 "금리노트 상담신청"으로 전송 → 응답이 구글시트 "금리노트 상담신청 접수"에 쌓임.
+   claude.ai 아티팩트 안에서는 외부 전송이 막혀 있어 공유 DB에 저장. */
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSdzvHAgdb2ydOUYur48LZFYeoZ-eaOCxF28WRj9-w6We6166g/formResponse';
+const ENTRY={name:'entry.649637365',phone:'entry.1334701645',product:'entry.1579934754',time:'entry.1869935424',consent:'entry.1588966265'};
+const inArtifact=!!(window.claude&&window.claude.use);
 let db=null,usr=null;
-if(window.claude&&claude.use){claude.use('db').then(d=>{db=d}).catch(()=>{});claude.use('user').then(u=>{usr=u}).catch(()=>{});}
+if(inArtifact){claude.use('db').then(d=>{db=d}).catch(()=>{});claude.use('user').then(u=>{usr=u}).catch(()=>{});}
 const msg=(t,ok)=>{const m=$('fMsg');m.style.display='block';m.style.color=ok?'#0e5a4a':'#b3401c';m.textContent=t};
 $('cform').addEventListener('submit',async e=>{e.preventDefault();
  const name=$('fN').value.trim(),phone=$('fP').value.replace(/[^0-9]/g,'');
@@ -383,9 +386,14 @@ $('cform').addEventListener('submit',async e=>{e.preventDefault();
  const rec={name,phone,product:$('fK').value,time:$('fT').value,consent:true,website:$('fW').value,createdAt:new Date().toISOString(),status:'접수'};
  const btn=e.submitter||e.target.querySelector('button');btn.disabled=true;
  try{
-  if(db&&usr){const id=await usr.id();await db.doc('consults/'+id).set(rec);}
-  else if(ENDPOINT){await fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(rec)});}
-  else{btn.disabled=false;return msg('아직 접수 시스템이 연결되지 않았습니다. 운영 시작 후 이용해 주세요.');}
+  if(rec.website){/* 스팸 봇: 보내지 않음 */}
+  else if(!inArtifact){
+   const phoneFmt=phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3');
+   const body=new URLSearchParams({[ENTRY.name]:name,[ENTRY.phone]:phoneFmt,[ENTRY.product]:rec.product,[ENTRY.time]:rec.time,[ENTRY.consent]:'동의함'});
+   await fetch(FORM,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});
+  }
+  else if(db&&usr){const id=await usr.id();await db.doc('consults/'+id).set(rec);}
+  else{btn.disabled=false;return msg('이 화면에서는 접수할 수 없습니다. 공개 사이트에서 신청해 주세요.');}
   msg(`${name}님, 상담 신청이 접수되었습니다. 담당 상담사가 ${rec.time==='언제든'?'곧':rec.time+'에'} 연락드리겠습니다.`,true);e.target.reset();
  }catch(err){msg('접수 중 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.');}
  btn.disabled=false;
