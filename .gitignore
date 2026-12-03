@@ -3,3 +3,6 @@
 !CLAUDE.md
 !docs/GUIDE.md
 docs/bankmall-ref/
+node_modules/
+dist/
+.astro/

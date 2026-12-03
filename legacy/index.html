@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>금리노트 대출금리 비교</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap"></noscript>
+<style>
+/* VOICE: 차분한 금융 정보 데스크 — 숫자가 주인공, 꾸밈 최소
+   IDEA: 은행 창구 옆 '오늘의 금리 게시판'
+   PICTURE: 첫 화면의 기준 지표 보드 + 코픽스 1년 추이 선
+   COLOUR and TYPE: 짙은 녹색 바탕색 하나, 주황 강조 하나, Noto Sans KR 네 가지 크기
+   LAYOUT: 띠(band) 단위 섹션, 본문 최대 1240px, 600px 아래는 한 줄로 쌓기 */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f6f2,#101614);--card:light-dark(#fff,#18201d);--ink:light-dark(#16202a,#e9eeeb);--sub:light-dark(#5b6670,#9aa7a1);
+--line:light-dark(#e4e2da,#2a3430);--pri:light-dark(#0e5a4a,#5fc3a7);--priInk:light-dark(#fff,#0b1512);--priSoft:light-dark(#e3efea,#1d2e28);
+--acc:light-dark(#e8623a,#ff8a63);--accSoft:light-dark(#fcebe4,#3a241c);--band:light-dark(#0e5a4a,#123a31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:100%/1.6 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--pri)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding:clamp(36px,5vw,80px) 0}
+.white{background:var(--card)}
+h1{font-size:clamp(1.875rem,4.4vw,3.125rem);line-height:1.12;margin:12px 0 16px;font-weight:900;text-wrap:balance;letter-spacing:-.02em}
+h2{font-size:clamp(1.5rem,3vw,2rem);line-height:1.2;margin:4px 0 8px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:1.125rem;margin:0 0 6px}
+.eyebrow{color:var(--acc);font-weight:700;font-size:0.875rem}
+.lead{color:var(--sub);font-size:1.0625rem;max-width:62ch}
+.muted{color:var(--sub);font-size:0.8125rem}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:28px;min-height:68px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:900;font-size:1.25rem;color:var(--ink);text-decoration:none;white-space:nowrap;flex-shrink:0}
+.mark{width:1.875rem;height:1.875rem;flex-shrink:0;border-radius:9px;background:var(--pri);color:var(--priInk);display:grid;place-items:center;font-size:1rem}
+nav.main{display:flex;gap:24px;flex:1;overflow-x:auto}
+nav.main a{color:var(--ink);text-decoration:none;font-weight:500;white-space:nowrap}
+nav.main a:hover{color:var(--pri)}
+.mbtn{display:none;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:0;flex:none}
+.mbtn span{display:block;width:20px;height:2px;border-radius:2px;background:var(--ink);transition:transform .2s,opacity .2s}
+.mbtn[aria-expanded=true] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.mbtn[aria-expanded=true] span:nth-child(2){opacity:0}
+.mbtn[aria-expanded=true] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mnav{border-top:1px solid var(--line);background:var(--card);box-shadow:0 12px 24px rgba(0,0,0,.08)}
+.mnav .wrap{display:grid;padding-top:6px;padding-bottom:10px}
+.mnav a{display:flex;align-items:center;min-height:48px;color:var(--ink);text-decoration:none;font-weight:600;font-size:1.0625rem;border-bottom:1px solid var(--line)}
+.mnav a:last-child{border-bottom:0;color:var(--pri)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 .9375rem "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#1f0e07)}
+.btn[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:48px;align-items:center}
+.pill{display:inline-block;background:var(--priSoft);color:var(--pri);font-weight:700;font-size:0.8125rem;padding:5px 12px;border-radius:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.board{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px 26px;box-shadow:0 14px 36px rgb(10 30 25/.08)}
+.board .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.idx{display:flex;flex-wrap:wrap;column-gap:12px;row-gap:2px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.idx>span:first-child{flex:1 1 8em;min-width:0}.idx b{font-size:1.375rem;font-weight:900;margin-left:auto}
+.up{color:var(--acc);font-size:0.8125rem;font-weight:500}.dn{color:var(--pri);font-size:0.8125rem;font-weight:500}
+.fig{position:relative;height:120px;margin-top:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+select,input{font:1rem "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
+input{width:100%}
+label{font-weight:700;font-size:0.875rem;display:block;margin-bottom:6px}
+.tablebox{border:1px solid var(--line);border-radius:16px;overflow-x:auto;background:var(--card)}
+section[id],#guide{scroll-margin-top:68px}
+[hidden]{display:none!important}
+#ctabs{scroll-margin-top:84px}
+#pCmp td{white-space:nowrap;padding:12px 10px}
+.cmp th{padding:11px 10px}table{width:100%;border-collapse:collapse}
+th{background:var(--bg);color:var(--sub);font-size:0.8125rem;text-align:left;padding:11px 16px;cursor:pointer;white-space:nowrap}
+th.r,td.r{text-align:right}
+td{padding:13px 16px;border-top:1px solid var(--line);vertical-align:middle}
+.bank{display:flex;align-items:center;gap:10px;font-weight:700}
+.ini{width:32px;height:32px;border-radius:16px;background:var(--priSoft);color:var(--pri);display:grid;place-items:center;font-size:0.8125rem;flex:none}
+.rate{color:var(--acc);font-weight:900;font-size:1.1875rem}
+.best td{background:var(--accSoft)}
+.barw{height:8px;border-radius:4px;background:var(--bg);min-width:90px}.bar{height:8px;border-radius:4px;background:var(--pri)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.calc{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:24px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px}
+.fields{display:grid;gap:14px}
+.unit{position:relative}.unit span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:0.875rem;pointer-events:none}.unit input{padding-right:44px}
+.unit input.auto{background:var(--priSoft);border-color:transparent;color:var(--pri);font-weight:700;cursor:default}
+.fields select{width:100%;min-width:0;text-overflow:ellipsis}
+@media (max-width:480px){.selrow{flex-direction:column;align-items:stretch}.selrow>div{width:100%}}
+.result{background:var(--band);color:#fff;border-radius:20px;padding:28px 30px}
+.result .big{font-size:min(clamp(2.125rem,5vw,3.25rem),12vw);font-weight:900;line-height:1.1;white-space:normal}
+h1,h2,h3,.result .big{word-break:keep-all;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:14px}.stats small{display:block;opacity:.8;font-size:0.8125rem}.stats b{font-size:1.125rem}
+.bars{display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:14px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bars i{display:block;width:100%;max-width:30px;border-radius:5px 5px 0 0;background:var(--priSoft)}
+.bars div:first-child i{background:var(--pri)}
+.bars small{font-size:0.6875rem;color:var(--sub);white-space:nowrap;letter-spacing:-.04em}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.noavg .avgcol{display:none}
+@media(min-width:601px) and (max-width:1199px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:8px}
+.tag{align-self:flex-start;background:var(--accSoft);color:var(--acc);font-weight:700;font-size:0.75rem;padding:3px 10px;border-radius:6px}
+.consult{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:40px;align-items:start}
+.form{background:var(--band);border-radius:20px;padding:32px;color:#fff;display:grid;gap:12px}
+.form input,.form select{background:#fff;color:#16202a;border:0;color-scheme:light}
+.form select,.form input:not([type=checkbox]){width:100%}
+a.out{display:inline-flex;align-items:center;min-height:44px;margin-top:auto}
+.prate{line-height:1.5}.prate b{font-size:1.375rem;color:var(--pri)}
+.facts{list-style:none;margin:0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:6px;font-size:0.875rem;line-height:1.45}
+.facts li{display:grid;grid-template-columns:3.4em 1fr;gap:6px}.facts span{color:var(--sub)}
+.form label{color:#dfeee8}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:0.875rem}
+.check input{width:20px;min-height:20px;margin-top:3px}
+.msg{border-radius:10px;padding:12px 14px;font-size:0.875rem;background:#fff;color:#16202a;display:none}
+.news li{display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.news ul{list-style:none;margin:0;padding:0}
+footer{background:#16202a;color:#cfd6d2;padding:40px 0 56px;font-size:0.8125rem}
+footer b{color:#fff;font-size:1.0625rem}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:12px;top:-60px;z-index:20;background:var(--pri);color:var(--priInk);padding:10px 16px;border-radius:10px;font-weight:700;text-decoration:none}.skip:focus{top:12px}
+main:focus{outline:none}
+.sortb{all:unset;cursor:pointer;font:inherit;color:inherit}.sortb:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:4px}
+@media(max-width:1023px){.calc,.consult{grid-template-columns:minmax(0,1fr)}}
+@media print{
+:root{color-scheme:light;--acc:#b8441f}
+@page{margin:14mm 12mm}
+body{background:#fff;color:#16202a}
+header,.mnav,.tabs,.hero .row,#cform,.btn,.mbtn{display:none!important}
+.band{padding:14pt 0}.wrap{padding:0}
+.board,.panel,.card{box-shadow:none;border-color:#c9cfcc}
+.panel,.card,.result,.idx,tr,.news li,.facts li,.board{break-inside:avoid}
+h2,h3{break-after:avoid}
+.tablebox{overflow:visible;border-color:#c9cfcc}
+.result{background:none;color:#16202a;border:2px solid #0e5a4a}.stats small{opacity:1;color:#4a5550}
+select,input{background:none;border-color:#c9cfcc}
+.bar,.bars i,.best td,.tag,.mark,.unit input.auto{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+a.out{display:block;min-height:0}a.out::after{content:attr(href);display:block;margin-top:2pt;font-size:8.5pt;color:#4a5550;word-break:break-all}
+footer{background:none;color:#4a5550;border-top:1px solid #c9cfcc;padding:12pt 0 0}footer b{color:#16202a}
+}
+@media(max-width:900px){.hero,.calc,.consult{grid-template-columns:minmax(0,1fr)}nav.main{display:none}.mbtn{display:flex}.hd .btn.pri{margin-left:auto;min-width:0;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;padding:0 14px}.hd{gap:12px}}
+@media(min-width:901px){.mnav{display:none!important}}
+@media(max-width:600px){table{font-size:0.8125rem}.hide-s{display:none}td,th{padding:11px 10px}.rate{font-size:1rem}.hd .btn{padding:0 12px}}
+@media(prefers-reduced-motion:no-preference){.bar,.bars i{transition:width .4s,height .4s}}
+</style>
+</head>
+<body>
+<a class="skip" href="#top">본문 바로가기</a>
+<div class="sr" id="srLive" aria-live="polite" aria-atomic="true"></div>
+<header><div class="wrap hd">
+  <a class="logo" href="#top"><span class="mark" aria-hidden="true">%</span>금리노트</a>
+  <nav class="main" aria-label="주 메뉴"><a href="#rates">금리비교</a><a href="#calc">대출 계산기</a><a href="#policy">정책대출</a><a href="#guide">금리 읽는 법</a></nav>
+  <a class="btn pri" href="#consult">무료 상담신청</a>
+  <button class="mbtn" id="mbtn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav"><span></span><span></span><span></span></button>
+</div>
+<nav class="mnav" id="mnav" hidden aria-label="모바일 메뉴"><div class="wrap"><a href="#rates">금리비교</a><a href="#calc">대출 계산기</a><a href="#policy">정책대출</a><a href="#guide">금리 읽는 법</a><a href="#consult">상담신청</a></div></nav>
+</header>
+
+<main id="top" tabindex="-1">
+<section class="band"><div class="wrap hero">
+  <div>
+    <span class="pill">공시 금리 기준 · 2026년 12월 3일 확인</span>
+    <h1>오늘 공시된 대출금리,<br>한 화면에서 비교하세요</h1>
+    <p class="lead">은행연합회·한국은행·한국주택금융공사가 공시한 금리를 모아 은행별로 비교하고, 내 조건에 맞는 월 상환액과 한도까지 바로 계산해 보세요.</p>
+    <div class="row" style="margin-top:22px">
+      <a class="btn pri" href="#rates" data-go="mortgage">주택담보대출 금리 보기</a>
+      <a class="btn" href="#rates" data-go="jeonse">전세대출</a>
+      <a class="btn" href="#rates" data-go="credit">신용대출</a>
+    </div>
+  </div>
+  <div class="board" aria-label="오늘의 기준 지표">
+    <div class="top"><h3>오늘의 기준 지표</h3><span class="muted">2026.12.03 확인</span></div>
+    <div id="idx"></div>
+    <div class="top" style="margin-top:14px;flex-wrap:wrap;row-gap:2px"><span class="muted">코픽스 1년 추이 (대상월 기준)</span><span class="muted" style="white-space:nowrap"><span style="color:var(--acc)">●</span> 신규취급액 <span style="color:var(--pri)">●</span> 잔액</span></div>
+    <div class="fig" id="spark"><svg role="img" aria-label="코픽스 1년 추이 그래프. 신규취급액 코픽스는 2025년 12월 2.89%에서 2026년 10월 3.62%로, 잔액 코픽스는 2.84%에서 3.26%로 올랐습니다."></svg></div>
+    <p class="muted" style="margin:6px 0 0">출처: 한국은행 기준금리 추이, 은행연합회 COFIX 공시</p>
+  </div>
+</div></section>
+
+<section class="band white" id="rates"><div class="wrap">
+  <div class="head"><div><div class="eyebrow">금리비교</div><h2 id="rtTitle">은행별 주택담보대출 평균금리</h2>
+    <p class="lead" style="font-size:15px;margin:0">2026년 11월 공시 · 10월 신규취급액 기준 · 내 신용점수 구간을 고르면 그 구간 금리로 정렬됩니다.</p></div></div>
+  <div class="ctrl">
+    <div class="tabs" style="margin:0" id="ptabs">
+      <button class="btn" data-p="mortgage">주택담보대출(분할상환)</button>
+      <button class="btn" data-p="jeonse">전세자금대출</button>
+      <button class="btn" data-p="credit">일반신용대출</button>
+    </div>
+  </div>
+  <div class="ctrl">
+    <div><label for="tier">내 신용점수 구간</label><select id="tier"></select></div>
+    <div style="flex:1;max-width:260px"><label for="q">은행 검색</label><input id="q" type="search" placeholder="예: 국민, 카카오"></div>
+  </div>
+  <div class="tablebox"><table aria-labelledby="rtTitle" aria-describedby="rtNote">
+    <thead><tr><th data-s="name"><button type="button" class="sortb">은행</button></th><th class="r" data-s="rate"><button type="button" class="sortb" id="thRate">평균금리</button></th><th class="r hide-s avgcol" data-s="avg"><button type="button" class="sortb">전체 평균</button></th><th class="hide-s">금리 수준</th><th class="r hide-s" data-s="score"><button type="button" class="sortb">평균 신용점수</button></th></tr></thead>
+    <tbody id="rtBody"></tbody>
+  </table></div>
+  <p class="muted" id="rtNote"></p>
+  <p class="muted">출처: 은행연합회 소비자포털 「가계대출금리 은행별 비교공시」(2026년 11월 공시). 공시금리는 직전 1개월 신규취급 대출의 가중평균이며, 실제 적용 금리는 은행 자체 심사·우대조건에 따라 다릅니다. 다음 공시: 2026년 12월 29일.</p>
+</div></section>
+
+<section class="band" id="calc"><div class="wrap">
+  <div class="eyebrow">대출 계산기</div><h2>숫자만 넣으면 바로 계산돼요</h2>
+  <p class="lead" style="margin-top:0">입력하는 즉시 결과가 바뀝니다. 결과는 참고용이며 실제 상환액은 금융회사 약정에 따릅니다.</p>
+  <div class="tabs" id="ctabs" style="margin-top:18px">
+    <button class="btn" data-c="pay">월 상환액</button>
+    <button class="btn" data-c="limit">한도 (LTV·DSR)</button>
+    <button class="btn" data-c="refi">대환·중도상환수수료</button>
+  </div>
+
+  <div class="calc" data-pane="pay">
+    <div class="panel fields">
+      <div><label for="pA">대출 금액</label><div class="unit"><input id="pA" inputmode="numeric" value="300,000,000"><span>원</span></div></div>
+      <div><label for="pR">연 금리</label><div class="unit"><input id="pR" inputmode="decimal" value="4.95"><span>%</span></div></div>
+      <div><label for="pN">대출 기간</label><div class="unit"><input id="pN" inputmode="numeric" value="30"><span>년</span></div></div>
+      <div><label for="pM">상환 방식</label><select id="pM"><option value="eq">원리금균등</option><option value="pr">원금균등</option><option value="bl">만기일시</option></select></div>
+      <p class="muted" style="margin:0">기본 금리 4.95%는 11월 공시 KB국민은행 주담대 평균금리입니다.</p>
+    </div>
+    <div style="display:grid;gap:20px">
+      <div class="result"><div id="pLabel" style="opacity:.85">매월 내는 돈</div><div class="big num" id="pBig">-</div>
+        <div class="stats" id="pStats"></div></div>
+      <div class="panel"><h3>상환 방식별 비교</h3><div class="tablebox" style="border:0"><table class="cmp" aria-label="상환 방식별 비교">
+        <thead><tr><th>상환 방식</th><th class="r">첫 달</th><th class="r hide-s">마지막 달</th><th class="r">총 이자</th></tr></thead><tbody id="pCmp"></tbody></table></div>
+        <p class="muted" id="pTip" style="margin-bottom:0"></p></div>
+      <div class="panel"><h3>연도별 남은 원금</h3><div class="bars" id="pBars" role="img"></div></div>
+    </div>
+  </div>
+
+  <div class="calc" data-pane="limit" hidden>
+    <div class="panel fields">
+      <div class="row selrow" style="gap:12px">
+        <div style="flex:1"><label for="lZ">규제지역 여부</label><select id="lZ"><option value="reg">규제지역</option><option value="non" selected>비규제지역</option></select></div>
+        <div style="flex:1"><label for="lA">주택 소재지</label><select id="lA"><option value="cap" selected>수도권</option><option value="loc">지방</option></select></div>
+      </div>
+      <div class="row selrow" style="gap:12px">
+        <div style="flex:1"><label for="lH">주택 보유</label><select id="lH"><option value="none" selected>무주택</option><option value="first">생애최초 구입</option><option value="cond">1주택 처분조건</option><option value="one">1주택 추가구입</option><option value="multi">다주택</option></select></div>
+        <div style="flex:1"><label for="lB">은행권</label><select id="lB"><option value="1" selected>1금융 (은행)</option><option value="2">2금융</option></select></div>
+      </div>
+      <p class="muted" style="margin:-6px 0 0;font-size:13px">수도권 = 서울·경기·인천 · 처분조건 = 기존 주택 6개월 내 처분 약정 · 2금융 = 보험·저축은행·상호금융 등</p>
+      <div><label for="lP">주택 가격(시세)</label><div class="unit"><input id="lP" inputmode="numeric" value="600,000,000"><span>원</span></div></div>
+      <div><label for="lI">연 소득</label><div class="unit"><input id="lI" inputmode="numeric" value="70,000,000"><span>원</span></div></div>
+      <div><label for="lD">기존 대출 연간 원리금</label><div class="unit"><input id="lD" inputmode="numeric" value="0"><span>원</span></div></div>
+      <div class="row" style="gap:12px">
+        <div style="flex:1"><label for="lR">예상 금리</label><div class="unit"><input id="lR" inputmode="decimal" value="4.95"><span>%</span></div></div>
+        <div style="flex:1"><label for="lN">기간</label><div class="unit"><input id="lN" inputmode="numeric" value="30"><span>년</span></div></div>
+      </div>
+      <div class="row" style="gap:12px">
+        <div style="flex:1"><label for="lL">LTV (자동)</label><div class="unit"><input id="lL" inputmode="decimal" value="70" readonly tabindex="-1" class="auto"><span>%</span></div></div>
+        <div style="flex:1"><label for="lS">DSR (자동)</label><div class="unit"><input id="lS" inputmode="decimal" value="40" readonly tabindex="-1" class="auto"><span>%</span></div></div>
+        <div style="flex:1"><label for="lX">스트레스</label><div class="unit"><input id="lX" inputmode="decimal" value="3"><span>%p</span></div></div>
+      </div>
+      <p class="muted" style="margin:0" id="lRule"></p>
+    </div>
+    <div style="display:grid;gap:20px">
+      <div class="result"><div style="opacity:.85">예상 최대 대출 한도</div><div class="big num" id="lBig">-</div><div class="stats" id="lStats"></div></div>
+      <div class="panel"><h3>어떤 규제가 한도를 정했나</h3><div id="lWhy"></div></div>
+    </div>
+  </div>
+
+  <div class="calc" data-pane="refi" hidden>
+    <div class="panel fields">
+      <div><label for="rB">남은 대출 원금</label><div class="unit"><input id="rB" inputmode="numeric" value="250,000,000"><span>원</span></div></div>
+      <div class="row" style="gap:12px">
+        <div style="flex:1"><label for="rO">지금 금리</label><div class="unit"><input id="rO" inputmode="decimal" value="5.6"><span>%</span></div></div>
+        <div style="flex:1"><label for="rN">새 금리</label><div class="unit"><input id="rN" inputmode="decimal" value="4.86"><span>%</span></div></div>
+      </div>
+      <div><label for="rY">남은 기간</label><div class="unit"><input id="rY" inputmode="numeric" value="25"><span>년</span></div></div>
+      <div class="row" style="gap:12px">
+        <div style="flex:1"><label for="rF">중도상환수수료율</label><div class="unit"><input id="rF" inputmode="decimal" value="1.2"><span>%</span></div></div>
+        <div style="flex:1"><label for="rE">대출 후 지난 기간</label><div class="unit"><input id="rE" inputmode="numeric" value="14"><span>개월</span></div></div>
+      </div>
+      <div class="row" style="gap:12px">
+        <div style="flex:1"><label for="rP">수수료 면제 기간</label><div class="unit"><input id="rP" inputmode="numeric" value="36"><span>개월</span></div></div>
+        <div style="flex:1"><label for="rC">기타 비용(인지세 등)</label><div class="unit"><input id="rC" inputmode="numeric" value="150,000"><span>원</span></div></div>
+      </div>
+    </div>
+    <div style="display:grid;gap:20px">
+      <div class="result"><div style="opacity:.85">갈아타면 남은 기간 동안 아끼는 돈 (비용 차감)</div><div class="big num" id="rBig">-</div><div class="stats" id="rStats"></div></div>
+      <div class="panel"><h3>판단 요약</h3><div id="rWhy"></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band white" id="policy"><div class="wrap">
+  <div class="eyebrow">정책대출</div><h2>조건만 맞으면 더 낮은 금리</h2>
+  <p class="lead" style="margin-top:0">공공기관이 운영하는 정책대출입니다. 금리는 소득·만기·우대조건에 따라 범위 안에서 정해집니다. 2026년 12월 4일 각 기관 홈페이지 기준이며, 신청 전 기관 공지를 꼭 확인하세요.</p>
+  <div class="grid4" style="margin-top:20px">
+    <div class="card"><span class="tag">한국주택금융공사</span><h3>보금자리론</h3><div class="prate"><span class="muted">연</span> <b>4.0%~</b></div><p class="muted" style="margin:0">만기까지 금리가 변하지 않는 고정금리 주택담보대출.</p><ul class="facts"><li><span>한도</span>최대 4.2억원</li><li><span>기간</span>최장 50년</li></ul><a class="out" href="https://www.hf.go.kr" target="_blank" rel="noopener">공사 홈페이지에서 확인<span aria-hidden="true"> →</span><span class="sr"> (새 창)</span></a></div>
+    <div class="card"><span class="tag">주택도시기금</span><h3>디딤돌대출</h3><div class="prate"><span class="muted">연</span> <b>2.85~4.15%</b></div><p class="muted" style="margin:0">무주택 세대주의 내 집 마련 구입자금 대출.</p><ul class="facts"><li><span>한도</span><div>2억원<br>생애최초 2.4억<br>신혼·2자녀 3.2억</div></li><li><span>소득</span><div>부부합산 6천만원 이하<br>생애최초·2자녀 7천만원<br>신혼 8.5천만원</div></li><li><span>주택</span><div>85㎡ · 5억원 이하<br>신혼·2자녀 6억</div></li></ul><a class="out" href="https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp" target="_blank" rel="noopener">주택도시기금에서 확인<span aria-hidden="true"> →</span><span class="sr"> (새 창)</span></a></div>
+    <div class="card"><span class="tag">주택도시기금</span><h3>신생아 특례 대출</h3><div class="prate"><span class="muted">구입</span> <b>1.8~4.5%</b><br><span class="muted">전세</span> <b>1.3~4.3%</b></div><p class="muted" style="margin:0">대출 신청일 기준 2년 안에 출산한 가구(2023.1.1 이후 출생).</p><ul class="facts"><li><span>한도</span><div>구입 4억원 (9억 이하 주택)<br>전세 2.4억원</div></li><li><span>소득</span><div>부부합산 1.3억원 이하<br>맞벌이 2억</div></li></ul><a class="out" href="https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp" target="_blank" rel="noopener">주택도시기금에서 확인<span aria-hidden="true"> →</span><span class="sr"> (새 창)</span></a></div>
+    <div class="card"><span class="tag">주택도시기금</span><h3>버팀목 전세자금</h3><div class="prate"><span class="muted">연</span> <b>2.5~3.5%</b></div><p class="muted" style="margin:0">무주택 세대주의 전세보증금 대출.</p><ul class="facts"><li><span>한도</span><div>수도권 1.2억 · 지방 0.8억<br>신혼·2자녀 2.5억 · 1.6억</div></li><li><span>소득</span>부부합산 5천만원 이하</li><li><span>보증금</span>수도권 3억 · 지방 2억 이하</li></ul><a class="out" href="https://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020101.jsp" target="_blank" rel="noopener">주택도시기금에서 확인<span aria-hidden="true"> →</span><span class="sr"> (새 창)</span></a></div>
+  </div>
+</div></section>
+
+<section class="band" id="consult"><div class="wrap consult">
+  <div id="guide" class="news">
+    <div class="eyebrow">금리 읽는 법</div><h2>이번 달 금리, 이렇게 보세요</h2>
+    <ul>
+      <li><span class="eyebrow">기준금리</span><span>한국은행이 11월 26일 기준금리를 <b>3.00% → 3.25%</b>로 올렸습니다. 변동금리 대출은 몇 달에 걸쳐 영향을 받습니다.</span></li>
+      <li><span class="eyebrow">코픽스</span><span>10월 신규취급액 코픽스는 <b>3.62%</b>로 한 달 새 0.19%p 올랐습니다. 다음 공시는 12월 15일입니다.</span></li>
+      <li><span class="eyebrow">공시금리</span><span>은행별 공시금리는 지난달 실제로 나간 대출의 평균입니다. 내 금리는 신용점수·소득·우대조건에 따라 달라집니다.</span></li>
+      <li><span class="eyebrow">갈아타기</span><span>새 금리만 보지 말고 중도상환수수료와 인지세까지 빼고 남는 금액으로 판단하세요. 위 계산기에서 바로 확인할 수 있습니다.</span></li>
+    </ul>
+  </div>
+  <form class="form" id="cform" novalidate style="position:relative">
+    <div style="font-weight:700;color:#cfe8de">1:1 무료 상담</div>
+    <h2 style="color:#fff;margin:0">내 조건으로 받을 수 있는 금리, 상담사가 알려드려요</h2>
+    <p style="margin:0;color:#dfeee8;font-size:15px">연락처와 상담 내용을 남겨 주시면 담당 상담사가 연락드립니다. 상담 신청은 신용점수에 영향이 없습니다.</p>
+    <div><label for="fN">이름</label><input id="fN" autocomplete="name" required></div>
+    <div><label for="fP">휴대폰 번호</label><input id="fP" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" required></div>
+    <div><label for="fK">상담 희망 상품</label><select id="fK"><option>주택담보대출</option><option>전세자금대출</option><option>신용대출</option><option>대환대출</option><option>정책대출</option></select></div>
+    <div><label for="fT">연락 가능 시간</label><select id="fT"><option>언제든</option><option>오전 (9~12시)</option><option>오후 (12~18시)</option><option>저녁 (18시 이후)</option></select></div>
+    <input type="text" id="fW" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+    <label class="check"><input type="checkbox" id="fC"> <span>상담을 위한 개인정보 수집·이용에 동의합니다. (필수)</span></label>
+    <details style="font-size:13px;color:#dfeee8"><summary style="cursor:pointer">개인정보 수집·이용 안내 보기</summary>
+      <p style="margin:8px 0 0">수집 항목: 이름, 휴대폰 번호, 상담 희망 상품, 연락 가능 시간<br>이용 목적: 대출 상담 연락 및 상담 진행<br>보유 기간: 상담 종료 후 6개월 이내 파기 (관련 법령에 따라 보관이 필요한 경우 그 기간까지)<br>동의를 거부할 수 있으며, 거부 시 상담 신청이 제한됩니다.</p>
+    </details>
+    <button class="btn acc" type="submit">상담 신청하기</button>
+    <div class="msg" id="fMsg" role="status"></div>
+  </form>
+</div></section>
+</main>
+
+<footer><div class="wrap" style="display:grid;gap:10px">
+  <b>금리노트</b>
+  <div>금리 정보는 은행연합회·한국은행·한국주택금융공사·주택도시기금 공시를 바탕으로 제공하며, 실제 적용 금리와 한도는 금융회사 심사 결과에 따라 달라집니다. 이 사이트는 대출 상품을 직접 판매하지 않습니다.</div>
+  <div>상호 · 대표자 · 사업자등록번호 · 대출모집인 등록번호 · 소속 금융회사: 운영 정보 확정 후 기재</div>
+  <div style="color:#8b958f">© 2026 금리노트</div>
+</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+const man=n=>{n=Math.round(n/10000);const e=Math.floor(n/10000),m=n%10000;const s=((e?e+'억 ':'')+(m?m.toLocaleString('ko-KR')+'만':'')).trim();return s?s+'원':'0원'};
+const numv=id=>parseFloat(String($(id).value).replace(/[^0-9.]/g,''))||0;
+
+/* ---- 기준 지표 (2026-12-03 확인) ---- */
+const IDX=[['한국은행 기준금리','3.25%','▲0.25%p','11.26 결정',1],['코픽스 신규취급액','3.62%','▲0.19%p','11.16 공시',1],['코픽스 잔액','3.26%','▲0.11%p','11.16 공시',1],['신 잔액 코픽스','2.93%','▲0.14%p','11.16 공시',1],['단기 코픽스','3.60%','▲0.20%p','12.02 공시',1]];
+$('idx').innerHTML=IDX.map(([n,v,d,w,u])=>`<div class="idx"><span>${esc(n)}<br><span class="muted">${esc(w)}</span></span><span class="${u?'up':'dn'}"><span class="sr">${u?'상승':'하락'} </span><span aria-hidden="true">${esc(d)}</span><span class="sr">${esc(d.replace(/[▲▼]/,'').replace('%p','%포인트'))}, </span></span><b class="num">${esc(v)}</b></div>`).join('');
+const CM=['25.12','1','2','3','4','5','6','7','8','9','10'];
+const CN=[2.89,2.77,2.82,2.81,2.89,2.90,3.05,3.18,3.18,3.43,3.62],CB=[2.84,2.85,2.85,2.85,2.87,2.89,2.94,3.00,3.05,3.15,3.26];
+const sp=$('spark').querySelector('svg');
+const drawSpark=()=>{const W=sp.clientWidth,H=sp.clientHeight;if(!W)return;const lo=2.7,hi=3.7,pl=4,pr=40,pt=8,pb=20;
+ const x=i=>pl+i*(W-pl-pr)/(CN.length-1),y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+ const path=a=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1)).join('');
+ let s=`<path d="${path(CB)}" fill="none" stroke="var(--pri)" stroke-width="2.5"/><path d="${path(CN)}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+ s+=`<text x="${x(10)+6}" y="${y(3.62)+4}" font-size="12" font-weight="700" fill="var(--acc)">3.62</text><text x="${x(10)+6}" y="${y(3.26)+8}" font-size="12" font-weight="700" fill="var(--pri)">3.26</text>`;
+ CM.forEach((m,i)=>{if(W<420&&i%2)return;s+=`<text x="${x(i)}" y="${H-4}" font-size="11" text-anchor="${i?'middle':'start'}" fill="var(--sub)">${m}${i?'월':''}</text>`});
+ sp.innerHTML=s};
+const roSpark=new ResizeObserver(drawSpark);roSpark.observe(sp);
+
+/* ---- 은행별 공시금리 (은행연합회 2026년 11월 공시, 신규취급액 기준) ----
+   [은행, 951~1000, 901~950, 851~900, 801~850, 751~800, 701~750, 651~700, 601~650, 600이하, 평균금리, 평균신용점수] */
+const RATES={
+mortgage:{t:'주택담보대출(분할상환)',d:[["NH농협은행",5.16,5.2,5.25,5.28,5.32,5.35,5.36,5.14,5.2,5.19,947],["신한은행",5.12,5.15,5.19,5.28,5.28,5.37,5.73,5.64,5.43,5.14,959],["우리은행",4.84,4.88,4.89,5.09,4.93,4.97,4.91,5.09,5.11,4.86,959],["SC제일은행",5.13,5.18,5.16,5.24,5.2,5.22,5.2,5.25,5.23,5.15,957],["하나은행",5.42,5.45,5.43,5.53,5.54,5.57,5.6,5.71,5.3,5.44,947],["IBK기업은행",4.83,4.9,4.93,5.09,5.18,4.94,5.66,null,null,4.87,942],["KB국민은행",4.94,4.96,4.96,4.95,5,5.1,5.13,5.13,null,4.95,956],["Sh수협은행",4.72,5.28,5.68,5.62,4.79,null,5.69,null,null,4.91,944],["iM뱅크",4.77,4.8,4.83,4.78,4.66,4.8,4.64,6.01,4.41,4.78,958],["BNK부산은행",4.9,4.95,5.03,5.1,5.07,5.02,4.93,null,9.85,4.94,953],["광주은행",5.41,5.32,5.42,5.49,null,null,5.15,5.74,6.62,5.43,899],["제주은행",5.28,5.68,5.59,5.8,null,null,null,null,5.57,5.49,924],["전북은행",5.47,4.11,null,null,null,null,null,null,null,4.99,960],["BNK경남은행",4.94,4.98,4.97,5.03,4.98,4.95,5.51,null,null,4.96,957],["케이뱅크",5,5,5.2,5.33,5.43,5.25,5.42,5.33,5.55,5.01,973],["카카오뱅크",4.99,4.99,5.04,5.07,4.99,4.86,5.54,5.2,null,4.99,970],["토스뱅크",4.73,4.49,null,null,null,null,null,null,null,4.65,972]]},
+jeonse:{t:'전세자금대출',d:[["NH농협은행",4.78,4.79,4.81,4.86,4.83,4.87,4.97,5.26,4.94,4.79,941],["신한은행",4.9,4.94,4.91,5.07,5.07,5.22,5.28,6.04,null,4.93,943],["우리은행",4.26,4.3,4.4,4.49,4.67,4.63,4.86,5.59,5.86,4.31,943],["SC제일은행",5.39,5.49,5.14,5.83,null,null,null,null,null,5.41,956],["하나은행",4.15,3.98,3.97,3.42,4.04,3.6,4.29,3.22,5.24,4.04,934],["IBK기업은행",4.61,4.69,4.76,4.84,5.07,4.92,null,null,null,4.68,931],["KB국민은행",4.62,4.64,4.67,4.59,4.69,4.72,4.75,4.81,4.56,4.63,940],["Sh수협은행",5.31,null,null,null,null,null,null,null,null,5.31,990],["iM뱅크",6.12,5.69,null,6.2,null,null,null,null,6.11,5.95,940],["BNK부산은행",4.49,4.49,4.48,4.47,4.67,null,null,null,4.67,4.49,958],["광주은행",null,3.93,null,null,null,null,null,null,null,3.93,944],["제주은행",null,null,null,null,6.63,null,null,null,null,6.63,791],["BNK경남은행",5.15,null,5.35,null,null,null,null,null,null,5.23,946],["케이뱅크",4.57,4.61,4.75,4.78,4.76,4.62,4.84,5.09,5.01,4.61,943],["카카오뱅크",4.57,4.53,4.51,4.59,4.45,4.5,4.67,4.49,4.24,4.56,950],["토스뱅크",4.52,4.56,4.64,4.62,4.66,4.77,4.78,4.97,4.79,4.56,936]]},
+credit:{t:'일반신용대출',d:[["NH농협은행",5.48,5.87,6.33,6.63,7.2,7.41,8.1,8.2,8.42,5.9,null],["신한은행",5.44,5.78,6.29,6.79,7.12,7.23,7.27,7.19,7.1,5.96,null],["우리은행",5.31,4.54,6.44,6.86,7.03,7.27,7.38,7.45,7.35,4.95,null],["SC제일은행",5.72,6.58,8.17,9.84,10.5,10.5,10.5,5.05,null,6.21,null],["하나은행",5.72,6.21,6.88,7.25,7.7,8.22,8.38,8.84,9.64,6.63,null],["IBK기업은행",5.77,5.97,6.31,6.85,6.3,7.09,8.31,7.57,null,5.97,null],["KB국민은행",5.44,5.81,6.24,6.59,6.93,7.49,8.37,8.81,7.49,5.84,null],["Sh수협은행",5.45,5.64,5.82,6.22,6.78,8.24,9.43,8.5,8.96,5.56,null],["iM뱅크",6.11,6.94,7.35,7.83,7.94,8.25,9.65,9.56,13.14,6.95,null],["BNK부산은행",5.34,6.17,7.01,7.48,7.89,9.4,10.35,11.63,11.89,5.84,null],["광주은행",6.94,7.64,8.48,9.05,9.81,10.79,11.07,11.99,12.2,8.22,null],["제주은행",5.9,5.71,5.65,6.3,5.86,null,9.53,null,12.24,5.87,null],["전북은행",6.57,8.7,12.45,14.11,14.53,14.95,14.9,15.17,15.88,12.56,null],["BNK경남은행",6,6.16,6.91,7.62,8.79,8.83,9.68,10.2,9.73,7.11,null],["케이뱅크",6.49,6.93,7.12,7.06,7.46,7.51,7.9,7.88,7.65,6.96,null],["카카오뱅크",5.7,6.15,6.92,7.38,7.66,7.91,8.11,9.12,10.38,6.31,null],["토스뱅크",5.74,5.92,6.68,7.24,7.88,8.12,9.01,8.23,8.74,6.23,null]]}};
+const TIERS=['951~1000점','901~950점','851~900점','801~850점','751~800점','701~750점','651~700점','601~650점','600점 이하'];
+$('tier').innerHTML='<option value="9">전체 평균</option>'+TIERS.map((t,i)=>`<option value="${i}">${t}</option>`).join('');
+let prod='mortgage',sortK='rate',sortDir=1;
+try{const s=localStorage.getItem('gn-tier');if(s)$('tier').value=s}catch(e){}
+const renderRates=()=>{
+ const P=RATES[prod],ti=+$('tier').value,q=$('q').value.trim();
+ $('rtTitle').textContent='은행별 '+P.t+' 평균금리';$('rtBody').closest('table').classList.toggle('noavg',ti===9);
+ $('thRate').innerHTML=esc(ti===9?'평균금리':TIERS[ti]+' 금리')+(sortK==='rate'?`<span aria-hidden="true">${sortDir>0?' ↑':' ↓'}</span>`:'');
+ document.querySelectorAll('th[data-s]').forEach(th=>th.setAttribute('aria-sort',th.dataset.s===sortK?(sortDir>0?'ascending':'descending'):'none'));
+ let rows=P.d.map(r=>({name:r[0],rate:ti===9?r[10]:r[ti+1],avg:r[10],score:r[11]})).filter(r=>!q||r.name.includes(q));
+ const have=rows.filter(r=>r.rate!=null),none=rows.filter(r=>r.rate==null);
+ have.sort((a,b)=>sortK==='name'?a.name.localeCompare(b.name,'ko')*sortDir:((a[sortK]??99)-(b[sortK]??99))*sortDir);
+ const vals=have.map(r=>r.rate),mn=Math.min(...vals,99),mx=Math.max(...vals,0);
+ const best=Math.min(...vals);
+ $('rtBody').innerHTML=have.concat(none).map(r=>{const w=r.rate==null?0:Math.max(6,(r.rate-mn+0.3)/(mx-mn+0.3)*100);
+  return `<tr class="${r.rate===best?'best':''}"><td><span class="bank"><span class="ini" aria-hidden="true">${esc(r.name.replace(/^(NH|IBK|KB|Sh|SC|BNK|iM)/,'').slice(0,1))}</span>${esc(r.name)}</span></td>
+  <td class="r num">${r.rate==null?'<span class="muted">취급 없음</span>':`<span class="rate">${r.rate.toFixed(2)}%</span>${r.rate===best?'<span class="sr"> (최저)</span>':''}`}</td>
+  <td class="r num hide-s avgcol">${r.avg!=null?r.avg.toFixed(2)+'%':'-'}</td>
+  <td class="hide-s"><div class="barw"><div class="bar" style="width:${w}%"></div></div></td>
+  <td class="r num hide-s">${r.score?esc(r.score)+'점':'-'}</td></tr>`}).join('')||'<tr><td colspan="5" class="muted">검색 결과가 없습니다.</td></tr>';
+ $('rtNote').textContent=have.length?`${ti===9?'전체 평균':TIERS[ti]} 기준 최저 ${best.toFixed(2)}% · 최고 ${mx.toFixed(2)}% · ${have.length}개 은행`:'';
+ document.querySelectorAll('#ptabs .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===prod));
+};
+document.querySelectorAll('#ptabs .btn').forEach(b=>b.addEventListener('click',()=>{prod=b.dataset.p;renderRates()}));
+document.querySelectorAll('[data-go]').forEach(a=>a.addEventListener('click',()=>{prod=a.dataset.go;renderRates()}));
+$('tier').addEventListener('change',()=>{try{localStorage.setItem('gn-tier',$('tier').value)}catch(e){}renderRates()});
+$('q').addEventListener('input',renderRates);
+document.querySelectorAll('th[data-s]').forEach(th=>th.querySelector('button').addEventListener('click',()=>{const k=th.dataset.s;sortDir=sortK===k?-sortDir:1;sortK=k;renderRates()}));
+renderRates();
+
+/* ---- 계산기 ---- */
+const pmt=(P,ry,n)=>{const r=ry/1200;return r?P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):P/n};
+const schedule=(P,ry,n,m)=>{const r=ry/1200,out=[];let b=P,first=0,last=0,ti=0;const A=pmt(P,ry,n);
+ for(let k=1;k<=n;k++){const it=b*r;let p=m==='eq'?A-it:m==='pr'?P/n:(k===n?b:0);const pay=p+it;if(k===1)first=pay;if(k===n)last=pay;ti+=it;b-=p;if(k%12===0)out.push(Math.max(b,0))}
+ return {first,last,ti,bal:[P,...out]}};
+const NAMES={eq:'원리금균등',pr:'원금균등',bl:'만기일시'};
+const calcPay=()=>{const P=numv('pA'),R=numv('pR'),Y=numv('pN'),n=Math.round(Y*12),m=$('pM').value;
+ if(!P||!n){$('pBig').textContent='-';return}
+ const all={eq:schedule(P,R,n,'eq'),pr:schedule(P,R,n,'pr'),bl:schedule(P,R,n,'bl')},s=all[m];
+ $('pLabel').textContent=`매월 내는 돈 (${NAMES[m]} · ${Y}년${m==='eq'?'':' · 첫 달 기준'})`;
+ $('pBig').textContent=won(s.first);
+ $('pStats').innerHTML=[['총 이자',man(s.ti)],['총 상환액',man(P+s.ti)],['첫 달 이자',won(P*R/1200)]].map(([a,b])=>`<div><small>${a}</small><b class="num">${b}</b></div>`).join('');
+ $('pCmp').innerHTML=Object.keys(all).map(k=>`<tr style="${k===m?'background:var(--priSoft)':''}"><td><b>${NAMES[k]}</b></td><td class="r num">${won(all[k].first)}</td><td class="r num hide-s">${won(all[k].last)}</td><td class="r num">${man(all[k].ti)}</td></tr>`).join('');
+ $('pTip').textContent=`원금균등은 원리금균등보다 첫 달 부담이 ${man(all.pr.first-all.eq.first)} 크지만, 총이자는 ${man(all.eq.ti-all.pr.ti)} 적습니다.`;
+ const step=Math.max(1,Math.ceil(s.bal.length/12)),pts=s.bal.filter((_,i)=>i%step===0||i===s.bal.length-1);
+ const yrs=pts.map((v,i)=>i===pts.length-1?s.bal.length-1:i*step);
+ $('pBars').innerHTML=pts.map((v,i)=>`<div title="${yrs[i]}년 후 ${man(v)}"><i style="height:${Math.max(2,v/P*100)}%"></i><small>${yrs[i]}년</small></div>`).join('');
+ $('pBars').setAttribute('aria-label','연도별 남은 원금: '+pts.map((v,i)=>`${yrs[i]}년 후 ${man(v)}`).join(', '));
+};
+/* 대출규제 (2026.12.3 금융위원회 보도자료 기준)
+   - LTV 무주택·처분조건부: 규제 40% / 비규제 70% (25.10.15 주택시장 안정화 대책, 26.6.30 규제지역 추가 지정)
+   - 생애최초: 수도권·규제 70%, 지방 80% (25.6.27 가계부채 관리 강화 방안)
+   - 1주택(처분 안 함)·다주택 추가 구입: 수도권·규제 0%, 그 외 60% (25.6.27)
+   - 수도권·규제 주택구입 주담대 한도: 시가 15억 이하 6억, 25억 이하 4억, 초과 2억 (25.10.15) / 만기 30년 이내 (25.6.27)
+   - DSR: 은행 40%, 2금융 50% / 스트레스 금리: 수도권·규제 주담대 하한 3.0%(25.10.15), 지방 주담대 0.75%(2단계 유지: 25.12.10 발표 26년 상반기, 26.6.30 은행연합회 발표 26.12.31까지 연장) */
+const RULE_DATE='2026.12.3';
+const limitRule=()=>{const z=$('lZ').value,a=$('lA').value,h=$('lH').value,b=$('lB').value,reg=z==='reg',strict=reg||a==='cap',price=numv('lP');
+ let ltv,why;
+ if(h==='none'||h==='cond'){ltv=reg?40:70;why=(h==='cond'?'기존 주택을 6개월 안에 처분하는 조건이면 무주택자와 같은 비율이 적용됩니다. ':'')+(reg?'규제지역 LTV 40%':'비규제지역 LTV 70%')}
+ else if(h==='first'){ltv=strict?70:80;why=strict?'생애최초 구입은 수도권·규제지역 LTV 70% (6개월 내 전입 의무)':'생애최초 구입은 지방(비규제) LTV 80%'}
+ else {ltv=strict?0:60;why=strict?'수도권·규제지역에서 '+(h==='multi'?'다주택자':'처분하지 않는 1주택자')+'의 추가 주택 구입 주담대는 금지(LTV 0%)':'지방 비규제지역 '+(h==='multi'?'다주택자':'1주택자 추가 구입')+' LTV 60%'}
+ let cap=Infinity,capTxt='';
+ if(strict&&ltv>0){cap=price<=15e8?6e8:price<=25e8?4e8:2e8;capTxt=`수도권·규제지역 시가 ${price<=15e8?'15억원 이하':price<=25e8?'15억~25억원':'25억원 초과'} 주택은 최대 ${man(cap)}`}
+ return {ltv,why,cap,capTxt,dsr:b==='1'?40:50,st:strict?3:0.75,maxY:strict?30:null,strict,bank:b==='1'?'1금융(은행)':'2금융'}};
+const applyRule=()=>{const r=limitRule();$('lL').value=r.ltv;$('lS').value=r.dsr;$('lX').value=r.st;
+ $('lRule').innerHTML=`자동 적용: LTV ${r.ltv}% · DSR ${r.dsr}% (${r.bank}) · 스트레스 금리 ${r.st}%p${r.strict?' (수도권·규제지역 주담대 하한)':' (지방 주담대 2단계, 2026.12.31까지 적용)'}. 스트레스 금리는 변동금리 기준이며, 혼합·주기형은 더 낮게 적용되니 직접 고칠 수 있습니다.`;
+ calcLimit()};
+const calcLimit=()=>{const r=limitRule(),price=numv('lP'),inc=numv('lI'),debt=numv('lD'),R=numv('lR'),yIn=numv('lN'),y=r.maxY?Math.min(yIn,r.maxY):yIn,n=Math.round(y*12),ltv=r.ltv,dsr=r.dsr,st=numv('lX');
+ if(!n){return}
+ const ltvAmt=price*ltv/100,byLtv=Math.min(ltvAmt,r.cap),room=inc*dsr/100-debt,f=pmt(1,R+st,n)*12,byDsr=room>0?room/f:0,lim=Math.max(0,Math.min(byLtv,byDsr));
+ $('lBig').textContent=man(lim);
+ $('lStats').innerHTML=[['LTV 기준',man(byLtv)],['DSR 기준',man(byDsr)],['이 한도의 월 상환액',won(pmt(lim,R,n))]].map(([a,b])=>`<div><small>${a}</small><b class="num">${b}</b></div>`).join('');
+ const bind=ltv===0?'LTV':byLtv<=byDsr?(ltvAmt>r.cap?'주택가격별 한도':'LTV'):'DSR';
+ const tips={LTV:ltv===0?'이 조건에서는 주택 구입 목적 주담대를 받을 수 없습니다. 기존 주택을 6개월 안에 처분하는 조건이면 무주택자와 같은 LTV가 적용됩니다.':'LTV는 지역·주택 수·생애최초 여부에 따라 달라집니다.','주택가격별 한도':'수도권·규제지역은 LTV와 별도로 주택 가격에 따라 대출 총액 상한이 있습니다.',DSR:'대출 기간을 늘리거나 기존 대출을 줄이면 DSR 한도가 올라갑니다.'+(r.dsr===40?' 2금융권은 DSR 50%까지 가능하지만 금리가 높습니다.':'')};
+ $('lWhy').innerHTML=`<p style="margin-top:0"><b>${bind}</b> 규제가 한도를 정했습니다.</p><p class="muted">LTV: ${r.why}. 주택 가격 ${man(price)} × ${ltv}% = ${man(ltvAmt)}${r.capTxt?`<br>주택가격별 한도: ${r.capTxt}`:''}<br>DSR: 연소득 ${man(inc)} × ${dsr}% − 기존 원리금 ${man(debt)} = 연 ${man(Math.max(room,0))}까지 갚을 수 있음. 금리 ${R}% + 스트레스 ${st}%p = ${(R+st).toFixed(2)}%, ${y}년으로 계산하면 ${man(byDsr)}.${r.maxY&&yIn>r.maxY?`<br>수도권·규제지역 주담대는 만기 ${r.maxY}년까지라 ${r.maxY}년으로 계산했습니다.`:''}</p><p class="muted">${tips[bind]}</p><p class="muted" style="margin-bottom:0;font-size:13px">근거: 금융위원회 25.6.27 가계부채 관리 강화 방안 · 25.10.15 주택시장 안정화 대책 · 25.12.10 스트레스 DSR 운영방안 · 26.6.30 규제지역 추가 지정 · 26.6.30 은행연합회 지방 주담대 2단계 연장 (${RULE_DATE} 확인). 실제 한도는 금융회사 심사와 정책상품(디딤돌·보금자리론) 기준에 따라 다릅니다.</p>`;
+};
+['lZ','lA','lH','lB'].forEach(id=>$(id).addEventListener('change',applyRule));
+const calcRefi=()=>{const B=numv('rB'),o=numv('rO'),nr=numv('rN'),n=Math.round(numv('rY')*12),fr=numv('rF'),el=numv('rE'),per=numv('rP'),etc=numv('rC');
+ if(!B||!n)return;
+ const mo=pmt(B,o,n),mn2=pmt(B,nr,n),save=mo-mn2,fee=per>0?B*fr/100*Math.max(0,per-el)/per:0,cost=fee+etc,net=save*n-cost,be=save>0?Math.ceil(cost/save):Infinity;
+ $('rBig').textContent=(net<0?'−':'')+man(Math.abs(net));
+ $('rStats').innerHTML=[['월 납입액 차이',(save>=0?'−':'+')+won(Math.abs(save))],['중도상환수수료',won(fee)],['본전 시점',isFinite(be)?be+'개월':'없음']].map(([a,b])=>`<div><small>${a}</small><b class="num">${b}</b></div>`).join('');
+ $('rWhy').innerHTML=net>0?`<p style="margin-top:0"><b style="color:var(--pri)">갈아타는 쪽이 유리합니다.</b></p><p class="muted" style="margin-bottom:0">매월 ${won(save)}씩 줄고, 수수료·비용 ${won(cost)}은 ${be}개월이면 회수됩니다. 수수료 면제까지 ${Math.max(0,per-el)}개월 남았으니, 차이가 작다면 면제 후 갈아타는 것도 검토하세요.</p>`:`<p style="margin-top:0"><b style="color:var(--acc)">지금 갈아타면 손해입니다.</b></p><p class="muted" style="margin-bottom:0">금리 차이로 아끼는 이자보다 수수료·비용이 더 큽니다. 수수료 면제 기간(${Math.max(0,per-el)}개월 남음)이 지난 뒤 다시 계산해 보세요.</p>`;
+};
+const fmtInput=e=>{const t=e.target;if(t.inputMode!=='numeric')return;const d=t.value.replace(/[^0-9]/g,'');t.value=d?(+d).toLocaleString('ko-KR'):''};
+document.querySelectorAll('#calc input').forEach(i=>i.addEventListener('input',e=>{fmtInput(e);calcAll()}));
+$('pM').addEventListener('change',calcPay);
+let srT;const announce=()=>{if(!$('calc').contains(document.activeElement))return;clearTimeout(srT);srT=setTimeout(()=>{const r=document.querySelector('[data-pane]:not([hidden]) .result');if(!r)return;const big=r.querySelector('.big');$('srLive').textContent=r.firstElementChild.textContent.trim()+' '+big.textContent.trim()},900)};
+const calcAll=()=>{calcPay();calcLimit();calcRefi();announce()};
+let pane='pay';
+const showPane=p=>{pane=p;document.querySelectorAll('[data-pane]').forEach(d=>d.hidden=d.dataset.pane!==p);document.querySelectorAll('#ctabs .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===p))};
+document.querySelectorAll('#ctabs .btn').forEach(b=>b.addEventListener('click',()=>{showPane(b.dataset.c);announce();const t=$('ctabs').getBoundingClientRect().top;if(t<60||t>innerHeight*0.5)$('ctabs').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}));
+showPane('pay');applyRule();calcAll();
+/* 휴대폰 메뉴 */
+const mbtn=$('mbtn'),mnav=$('mnav');
+const setMenu=open=>{mnav.hidden=!open;mbtn.setAttribute('aria-expanded',open);mbtn.setAttribute('aria-label',open?'메뉴 닫기':'메뉴 열기')};
+mbtn.addEventListener('click',e=>{e.stopPropagation();setMenu(mnav.hidden)});
+mnav.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
+document.addEventListener('click',e=>{if(!mnav.hidden&&!e.target.closest('header'))setMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mnav.hidden){setMenu(false);mbtn.focus()}});
+matchMedia('(min-width:901px)').addEventListener('change',m=>{if(m.matches)setMenu(false)});
+
+/* ---- 상담신청 ----
+   공개 사이트: 구글폼 "금리노트 상담신청"으로 전송 → 응답이 구글시트 "금리노트 상담신청 접수"에 쌓임.
+   claude.ai 아티팩트 안에서는 외부 전송이 막혀 있어 공유 DB에 저장. */
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSdzvHAgdb2ydOUYur48LZFYeoZ-eaOCxF28WRj9-w6We6166g/formResponse';
+const ENTRY={name:'entry.649637365',phone:'entry.1334701645',product:'entry.1579934754',time:'entry.1869935424',consent:'entry.1588966265'};
+const inArtifact=!!(window.claude&&window.claude.use);
+let db=null,usr=null;
+if(inArtifact){claude.use('db').then(d=>{db=d}).catch(()=>{});claude.use('user').then(u=>{usr=u}).catch(()=>{});}
+const msg=(t,ok)=>{const m=$('fMsg');m.style.display='block';m.style.color=ok?'#0e5a4a':'#b3401c';m.textContent=t};
+$('cform').addEventListener('submit',async e=>{e.preventDefault();
+ const name=$('fN').value.trim(),phone=$('fP').value.replace(/[^0-9]/g,'');
+ if(!name)return msg('이름을 입력해 주세요.');
+ if(!/^01[0-9]{8,9}$/.test(phone))return msg('휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)');
+ if(!$('fC').checked)return msg('개인정보 수집·이용에 동의해 주셔야 접수할 수 있습니다.');
+ const rec={name,phone,product:$('fK').value,time:$('fT').value,consent:true,website:$('fW').value,createdAt:new Date().toISOString(),status:'접수'};
+ if(navigator.onLine===false)return msg('인터넷 연결이 끊겨 있습니다. 연결을 확인한 뒤 다시 눌러 주세요.');
+ const btn=e.submitter||e.target.querySelector('button');btn.disabled=true;const label=btn.textContent;btn.textContent='접수 중…';
+ try{
+  if(rec.website){/* 스팸 봇: 보내지 않음 */}
+  else if(!inArtifact){
+   const phoneFmt=phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3');
+   const body=new URLSearchParams({[ENTRY.name]:name,[ENTRY.phone]:phoneFmt,[ENTRY.product]:rec.product,[ENTRY.time]:rec.time,[ENTRY.consent]:'동의함'});
+   const ac=new AbortController();const to=setTimeout(()=>ac.abort(),25000);
+   try{await fetch(FORM,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,signal:ac.signal});}finally{clearTimeout(to)}
+  }
+  else if(db&&usr){const id=await usr.id();await db.doc('consults/'+id).set(rec);}
+  else{btn.disabled=false;btn.textContent=label;return msg('이 화면에서는 접수할 수 없습니다. 공개 사이트에서 신청해 주세요.');}
+  msg(`${name}님, 상담 신청이 접수되었습니다. 담당 상담사가 ${rec.time==='언제든'?'곧':rec.time+'에'} 연락드리겠습니다.`,true);e.target.reset();
+ }catch(err){msg(err&&err.name==='AbortError'?'인터넷이 느려 접수 확인이 늦어지고 있습니다. 잠시 후 다시 눌러 주세요.':'접수 중 문제가 생겼습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');}
+ btn.disabled=false;btn.textContent=label;
+});
+}
+</script>
+</body>
+</html>
