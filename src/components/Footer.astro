@@ -1,6 +1,7 @@
 ---
 /* 푸터 (8-4, 14-2 "지금" 단계): 운영 정보 + 고지 + 링크.
-   등록번호 등 아직 없는 정보는 지어내지 않고 "확정 후 기재"로 둔다. */
+   운영 정보 출처: 드라이브 "회사운영관련/뱅크아파트공인" 사업자등록증(2018.12.24)·중개사무소 등록증·통신판매업신고증,
+   브이월드 부동산중개업 조회(2026-12-04, 영업 중) 대조. */
 import { url } from '../lib/nav';
 const year = 2026;
 ---
@@ -8,7 +9,14 @@ const year = 2026;
   <div class="wrap grid">
     <b class="brand">금리노트</b>
     <p>금리 정보는 은행연합회·한국은행·한국주택금융공사·주택도시기금 공시를 바탕으로 제공하며, 실제 적용 금리와 한도는 금융회사 심사 결과에 따라 달라집니다. 이 사이트는 대출 상품을 판매·중개하지 않습니다.</p>
-    <p>상호 · 대표자 · 사업자등록번호 · 대출모집인 등록번호 · 소속 금융회사: 운영 정보 확정 후 기재</p>
+    <dl class="biz">
+      <div><dt>상호</dt><dd>뱅크아파트공인중개사사무소</dd></div>
+      <div><dt>대표자</dt><dd>장선영</dd></div>
+      <div><dt>사업자등록번호</dt><dd class="num">122-35-25716</dd></div>
+      <div><dt>중개사무소 등록번호</dt><dd class="num">가3360-6784</dd></div>
+      <div><dt>통신판매업 신고</dt><dd class="num">제2016-인천부평-0843호</dd></div>
+      <div><dt>주소</dt><dd>인천광역시 부평구 부평대로 144, 305호 (부평동, 신한타워)</dd></div>
+    </dl>
     <ul class="links">
       <li><a href={url('about/')}>운영 정보</a></li>
       <li><a href={url('privacy/')}><b>개인정보처리방침</b></a></li>
@@ -23,6 +31,10 @@ const year = 2026;
   .grid { display: grid; gap: 10px; }
   .brand { color: var(--footHead); font-size: 1.0625rem; }
   p { margin: 0; max-width: 72ch; }
+  .biz { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; max-width: 80ch; }
+  .biz div { display: flex; gap: 6px; }
+  .biz dt { color: var(--footHead); font-weight: 700; }
+  .biz dd { margin: 0; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; margin: 4px 0 0; padding: 0; }
   .links a { color: var(--footHead); display: inline-flex; min-height: 44px; align-items: center; }
   @media print {
