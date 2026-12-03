@@ -363,7 +363,7 @@ const calcPay=()=>{const P=numv('pA'),R=numv('pR'),Y=numv('pN'),n=Math.round(Y*1
    - 생애최초: 수도권·규제 70%, 지방 80% (25.6.27 가계부채 관리 강화 방안)
    - 1주택(처분 안 함)·다주택 추가 구입: 수도권·규제 0%, 그 외 60% (25.6.27)
    - 수도권·규제 주택구입 주담대 한도: 시가 15억 이하 6억, 25억 이하 4억, 초과 2억 (25.10.15) / 만기 30년 이내 (25.6.27)
-   - DSR: 은행 40%, 2금융 50% / 스트레스 금리: 수도권·규제 주담대 하한 3.0%(25.10.15), 지방 주담대 0.75%(25.12.10 발표, 2단계 유지) */
+   - DSR: 은행 40%, 2금융 50% / 스트레스 금리: 수도권·규제 주담대 하한 3.0%(25.10.15), 지방 주담대 0.75%(2단계 유지: 25.12.10 발표 26년 상반기, 26.6.30 은행연합회 발표 26.12.31까지 연장) */
 const RULE_DATE='2026.12.3';
 const limitRule=()=>{const z=$('lZ').value,a=$('lA').value,h=$('lH').value,b=$('lB').value,reg=z==='reg',strict=reg||a==='cap',price=numv('lP');
  let ltv,why;
@@ -374,7 +374,7 @@ const limitRule=()=>{const z=$('lZ').value,a=$('lA').value,h=$('lH').value,b=$('
  if(strict&&ltv>0){cap=price<=15e8?6e8:price<=25e8?4e8:2e8;capTxt=`수도권·규제지역 시가 ${price<=15e8?'15억원 이하':price<=25e8?'15억~25억원':'25억원 초과'} 주택은 최대 ${man(cap)}`}
  return {ltv,why,cap,capTxt,dsr:b==='1'?40:50,st:strict?3:0.75,maxY:strict?30:null,strict,bank:b==='1'?'1금융(은행)':'2금융'}};
 const applyRule=()=>{const r=limitRule();$('lL').value=r.ltv;$('lS').value=r.dsr;$('lX').value=r.st;
- $('lRule').innerHTML=`자동 적용: LTV ${r.ltv}% · DSR ${r.dsr}% (${r.bank}) · 스트레스 금리 ${r.st}%p${r.strict?' (수도권·규제지역 주담대 하한)':' (지방 주담대)'}. 스트레스 금리는 변동금리 기준이며, 혼합·주기형은 더 낮게 적용되니 직접 고칠 수 있습니다.`;
+ $('lRule').innerHTML=`자동 적용: LTV ${r.ltv}% · DSR ${r.dsr}% (${r.bank}) · 스트레스 금리 ${r.st}%p${r.strict?' (수도권·규제지역 주담대 하한)':' (지방 주담대 2단계, 2026.12.31까지 적용)'}. 스트레스 금리는 변동금리 기준이며, 혼합·주기형은 더 낮게 적용되니 직접 고칠 수 있습니다.`;
  calcLimit()};
 const calcLimit=()=>{const r=limitRule(),price=numv('lP'),inc=numv('lI'),debt=numv('lD'),R=numv('lR'),yIn=numv('lN'),y=r.maxY?Math.min(yIn,r.maxY):yIn,n=Math.round(y*12),ltv=r.ltv,dsr=r.dsr,st=numv('lX');
  if(!n){return}
@@ -383,7 +383,7 @@ const calcLimit=()=>{const r=limitRule(),price=numv('lP'),inc=numv('lI'),debt=nu
  $('lStats').innerHTML=[['LTV 기준',man(byLtv)],['DSR 기준',man(byDsr)],['이 한도의 월 상환액',won(pmt(lim,R,n))]].map(([a,b])=>`<div><small>${a}</small><b class="num">${b}</b></div>`).join('');
  const bind=ltv===0?'LTV':byLtv<=byDsr?(ltvAmt>r.cap?'주택가격별 한도':'LTV'):'DSR';
  const tips={LTV:ltv===0?'이 조건에서는 주택 구입 목적 주담대를 받을 수 없습니다. 기존 주택을 6개월 안에 처분하는 조건이면 무주택자와 같은 LTV가 적용됩니다.':'LTV는 지역·주택 수·생애최초 여부에 따라 달라집니다.','주택가격별 한도':'수도권·규제지역은 LTV와 별도로 주택 가격에 따라 대출 총액 상한이 있습니다.',DSR:'대출 기간을 늘리거나 기존 대출을 줄이면 DSR 한도가 올라갑니다.'+(r.dsr===40?' 2금융권은 DSR 50%까지 가능하지만 금리가 높습니다.':'')};
- $('lWhy').innerHTML=`<p style="margin-top:0"><b>${bind}</b> 규제가 한도를 정했습니다.</p><p class="muted">LTV: ${r.why}. 주택 가격 ${man(price)} × ${ltv}% = ${man(ltvAmt)}${r.capTxt?`<br>주택가격별 한도: ${r.capTxt}`:''}<br>DSR: 연소득 ${man(inc)} × ${dsr}% − 기존 원리금 ${man(debt)} = 연 ${man(Math.max(room,0))}까지 갚을 수 있음. 금리 ${R}% + 스트레스 ${st}%p = ${(R+st).toFixed(2)}%, ${y}년으로 계산하면 ${man(byDsr)}.${r.maxY&&yIn>r.maxY?`<br>수도권·규제지역 주담대는 만기 ${r.maxY}년까지라 ${r.maxY}년으로 계산했습니다.`:''}</p><p class="muted">${tips[bind]}</p><p class="muted" style="margin-bottom:0;font-size:13px">근거: 금융위원회 25.6.27 가계부채 관리 강화 방안 · 25.10.15 주택시장 안정화 대책 · 25.12.10 스트레스 DSR 운영방안 · 26.6.30 규제지역 추가 지정 (${RULE_DATE} 확인). 실제 한도는 금융회사 심사와 정책상품(디딤돌·보금자리론) 기준에 따라 다릅니다.</p>`;
+ $('lWhy').innerHTML=`<p style="margin-top:0"><b>${bind}</b> 규제가 한도를 정했습니다.</p><p class="muted">LTV: ${r.why}. 주택 가격 ${man(price)} × ${ltv}% = ${man(ltvAmt)}${r.capTxt?`<br>주택가격별 한도: ${r.capTxt}`:''}<br>DSR: 연소득 ${man(inc)} × ${dsr}% − 기존 원리금 ${man(debt)} = 연 ${man(Math.max(room,0))}까지 갚을 수 있음. 금리 ${R}% + 스트레스 ${st}%p = ${(R+st).toFixed(2)}%, ${y}년으로 계산하면 ${man(byDsr)}.${r.maxY&&yIn>r.maxY?`<br>수도권·규제지역 주담대는 만기 ${r.maxY}년까지라 ${r.maxY}년으로 계산했습니다.`:''}</p><p class="muted">${tips[bind]}</p><p class="muted" style="margin-bottom:0;font-size:13px">근거: 금융위원회 25.6.27 가계부채 관리 강화 방안 · 25.10.15 주택시장 안정화 대책 · 25.12.10 스트레스 DSR 운영방안 · 26.6.30 규제지역 추가 지정 · 26.6.30 은행연합회 지방 주담대 2단계 연장 (${RULE_DATE} 확인). 실제 한도는 금융회사 심사와 정책상품(디딤돌·보금자리론) 기준에 따라 다릅니다.</p>`;
 };
 ['lZ','lA','lH','lB'].forEach(id=>$(id).addEventListener('change',applyRule));
 const calcRefi=()=>{const B=numv('rB'),o=numv('rO'),nr=numv('rN'),n=Math.round(numv('rY')*12),fr=numv('rF'),el=numv('rE'),per=numv('rP'),etc=numv('rC');
