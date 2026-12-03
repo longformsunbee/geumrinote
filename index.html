@@ -96,6 +96,8 @@ td{padding:13px 16px;border-top:1px solid var(--line);vertical-align:middle}
 .bars div:first-child i{background:var(--pri)}
 .bars small{font-size:11px;color:var(--sub);white-space:nowrap;letter-spacing:-.04em}
 .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.noavg .avgcol{display:none}
+@media(min-width:601px) and (max-width:1199px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:8px}
 .tag{align-self:flex-start;background:var(--accSoft);color:var(--acc);font-weight:700;font-size:12px;padding:3px 10px;border-radius:6px}
 .consult{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:40px;align-items:start}
@@ -166,7 +168,7 @@ footer b{color:#fff;font-size:17px}
     <div style="flex:1;max-width:260px"><label for="q">은행 검색</label><input id="q" type="search" placeholder="예: 국민, 카카오"></div>
   </div>
   <div class="tablebox"><table>
-    <thead><tr><th data-s="name">은행</th><th class="r" data-s="rate" id="thRate">선택 구간 금리 ↑</th><th class="r hide-s" data-s="avg">전체 평균</th><th class="hide-s">금리 수준</th><th class="r hide-s" data-s="score">평균 신용점수</th></tr></thead>
+    <thead><tr><th data-s="name">은행</th><th class="r" data-s="rate" id="thRate">선택 구간 금리 ↑</th><th class="r hide-s avgcol" data-s="avg">전체 평균</th><th class="hide-s">금리 수준</th><th class="r hide-s" data-s="score">평균 신용점수</th></tr></thead>
     <tbody id="rtBody"></tbody>
   </table></div>
   <p class="muted" id="rtNote"></p>
@@ -337,7 +339,7 @@ let prod='mortgage',sortK='rate',sortDir=1;
 try{const s=localStorage.getItem('gn-tier');if(s)$('tier').value=s}catch(e){}
 const renderRates=()=>{
  const P=RATES[prod],ti=+$('tier').value,q=$('q').value.trim();
- $('rtTitle').textContent='은행별 '+P.t+' 평균금리';
+ $('rtTitle').textContent='은행별 '+P.t+' 평균금리';$('rtBody').closest('table').classList.toggle('noavg',ti===9);
  $('thRate').textContent=(ti===9?'평균금리':TIERS[ti]+' 금리')+(sortK==='rate'?(sortDir>0?' ↑':' ↓'):'');
  let rows=P.d.map(r=>({name:r[0],rate:ti===9?r[10]:r[ti+1],avg:r[10],score:r[11]})).filter(r=>!q||r.name.includes(q));
  const have=rows.filter(r=>r.rate!=null),none=rows.filter(r=>r.rate==null);
@@ -347,7 +349,7 @@ const renderRates=()=>{
  $('rtBody').innerHTML=have.concat(none).map(r=>{const w=r.rate==null?0:Math.max(6,(r.rate-mn+0.3)/(mx-mn+0.3)*100);
   return `<tr class="${r.rate===best?'best':''}"><td><span class="bank"><span class="ini">${esc(r.name.replace(/^(NH|IBK|KB|Sh|SC|BNK|iM)/,'').slice(0,1))}</span>${esc(r.name)}</span></td>
   <td class="r num">${r.rate==null?'<span class="muted">취급 없음</span>':`<span class="rate">${r.rate.toFixed(2)}%</span>`}</td>
-  <td class="r num hide-s">${r.avg!=null?r.avg.toFixed(2)+'%':'-'}</td>
+  <td class="r num hide-s avgcol">${r.avg!=null?r.avg.toFixed(2)+'%':'-'}</td>
   <td class="hide-s"><div class="barw"><div class="bar" style="width:${w}%"></div></div></td>
   <td class="r num hide-s">${r.score?esc(r.score)+'점':'-'}</td></tr>`}).join('')||'<tr><td colspan="5" class="muted">검색 결과가 없습니다.</td></tr>';
  $('rtNote').textContent=have.length?`${ti===9?'전체 평균':TIERS[ti]} 기준 최저 ${best.toFixed(2)}% · 최고 ${mx.toFixed(2)}% · ${have.length}개 은행`:'';
