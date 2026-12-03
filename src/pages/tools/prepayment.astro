@@ -1,0 +1,100 @@
+---
+/* /tools/prepayment/ 중도상환수수료 · 단기상환 총비용 계산기 (GUIDE 9-5, 11-7, 11-8).
+   두 상품을 나란히 놓고 "m개월 쓰고 전액 갚을 때 총비용"을 비교한다. 총비용은 100원 단위 반올림. */
+import ToolShell from '../../components/tools/ToolShell.astro';
+import Field from '../../components/tools/Field.astro';
+import Seg from '../../components/tools/Seg.astro';
+import { MONEY_CHIPS } from '../../lib/tool-chips';
+const EX = [{ value: 'none', label: '면제 없음' }, { value: 'annual10', label: '연 10% 면제' }, { value: 'half', label: '수수료 50% 면제' }];
+---
+<ToolShell slug="prepayment" title="중도상환수수료 계산기" lead="잠깐 쓰고 갚을 대출이라면 금리만큼 중도상환수수료가 중요합니다. 두 상품의 이자와 수수료를 더한 총비용을 상환 시점별로 비교합니다." note="참고용이며 실제 수수료는 금융회사 약정(면제 조건·계산 일수)에 따릅니다.">
+  <Fragment slot="form">
+    <Field id="amount" label="대출금(전액 상환 금액)" kind="money" value={584500000} unit="원" max={50000000000} chips={MONEY_CHIPS} />
+    <Field id="months" label="상환 시점(대출 후)" kind="int" value={2} unit="개월" min={1} max={120}
+      chips={[{ label: '2개월', set: 2 }, { label: '4개월', set: 4 }, { label: '6개월', set: 6 }, { label: '12개월', set: 12 }]} />
+    <Field id="period" label="수수료 기준기간" kind="int" value={36} unit="개월" min={1} max={120} hint="대출기간이 3년을 넘으면 보통 3년(36개월)을 기준으로 남은 기간 비율을 계산합니다." />
+
+    <fieldset class="prod">
+      <legend>상품 A</legend>
+      <div class="row2">
+        <Field id="rateA" label="금리" kind="decimal" value={5.1} unit="%" max={30} />
+        <Field id="feeA" label="중도상환수수료율" kind="decimal" value={0.4} unit="%" max={5} />
+      </div>
+      <Seg id="exA" legend="면제 조건" value="annual10" options={EX} />
+    </fieldset>
+    <fieldset class="prod">
+      <legend>상품 B</legend>
+      <div class="row2">
+        <Field id="rateB" label="금리" kind="decimal" value={5.3} unit="%" max={30} />
+        <Field id="feeB" label="중도상환수수료율" kind="decimal" value={1.0} unit="%" max={5} />
+      </div>
+      <Seg id="exB" legend="면제 조건" value="half" options={EX} />
+    </fieldset>
+  </Fragment>
+
+  <Fragment slot="result">
+    <h2 id="result-title" data-out="label">총 발생비용</h2>
+    <p class="big num" data-out="big" aria-live="polite">-</p>
+    <p class="big-sub" data-out="sub"></p>
+    <table class="ttable">
+      <caption data-out="cap">상품별 총비용</caption>
+      <thead><tr><th scope="col">상품</th><th scope="col">기간 이자</th><th scope="col">중도상환수수료</th><th scope="col">총 발생비용</th></tr></thead>
+      <tbody data-out="cmp"></tbody>
+    </table>
+    <table class="ttable">
+      <caption>상환 시점별 총 발생비용</caption>
+      <thead><tr><th scope="col">상환 시점</th><th scope="col">상품 A</th><th scope="col">상품 B</th></tr></thead>
+      <tbody data-out="byMonth"></tbody>
+    </table>
+  </Fragment>
+
+  <section class="tool-explain" aria-labelledby="ex-title">
+    <h2 id="ex-title">이렇게 계산합니다</h2>
+    <ul>
+      <li>기간 이자 = 대출금 × 금리 ÷ 12 × 쓴 개월 수 (만기일시처럼 이자만 냈다고 가정)</li>
+      <li>중도상환수수료 = 과금 대상 금액 × 수수료율 × (1 − 경과 개월 ÷ 기준기간)</li>
+      <li>연 10% 면제: 잔액의 10%까지는 수수료 없이 갚을 수 있어 그만큼 뺀 금액에만 수수료를 매깁니다.</li>
+      <li>수수료 50% 면제: 계산한 수수료의 절반만 냅니다. 금융회사는 일 단위로 계산하므로 몇백 원 차이가 날 수 있습니다.</li>
+    </ul>
+  </section>
+</ToolShell>
+
+<script>
+  import { initTool } from '../../scripts/tool-form';
+  import { shortTermCost, won, type Exemption } from '../../lib/calc';
+
+  const $ = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+  const POINTS = [2, 4, 6, 12, 24, 36];
+
+  initTool((v) => {
+    const P = v.amount as number, m = v.months as number, per = v.period as number;
+    const prod = (k: 'A' | 'B', months: number) => shortTermCost(P, v[`rate${k}`] as number, months, { feeRatePct: v[`fee${k}`] as number, periodMonths: per, exemption: v[`ex${k}`] as Exemption });
+    if (!P || !m) {
+      $('big').textContent = '-'; $('sub').textContent = '대출금과 상환 시점을 넣어 주세요.';
+      $('cmp').innerHTML = ''; $('byMonth').innerHTML = '';
+      return;
+    }
+    const a = prod('A', m), b = prod('B', m);
+    const low = a.totalRounded <= b.totalRounded ? 'A' : 'B';
+    const diff = Math.abs(a.totalRounded - b.totalRounded);
+    $('label').textContent = `${m}개월 후 전액 상환 시 총 발생비용`;
+    $('big').textContent = won(Math.min(a.totalRounded, b.totalRounded));
+    $('sub').textContent = diff === 0 ? '두 상품의 총비용이 같습니다.' : `상품 ${low}가 ${won(diff)} 적게 듭니다 (100원 단위 반올림).`;
+    $('cap').textContent = `${m}개월 후 전액 상환할 때 상품별 총비용`;
+    $('cmp').innerHTML = (['A', 'B'] as const).map((k) => {
+      const r = k === 'A' ? a : b;
+      return `<tr class="${k === low && diff ? 'on' : ''}"><td>상품 ${k}${k === low && diff ? '<span class="sr"> (적게 듦)</span>' : ''}</td><td>${won(r.interest)}</td><td>${won(r.fee)}</td><td><b>${won(r.totalRounded)}</b></td></tr>`;
+    }).join('');
+    const pts = [...new Set([...POINTS, m])].sort((x, y) => x - y);
+    $('byMonth').innerHTML = pts.map((mm) => {
+      const ra = prod('A', mm).totalRounded, rb = prod('B', mm).totalRounded;
+      const ck = '<span aria-hidden="true"> ✓</span><span class="sr"> (적게 듦)</span>';
+      return `<tr class="${mm === m ? 'on' : ''}"><td>${mm}개월${mm === m ? '<span class="sr"> (선택함)</span>' : ''}</td><td>${won(ra)}${ra < rb ? ck : ''}</td><td>${won(rb)}${rb < ra ? ck : ''}</td></tr>`;
+    }).join('');
+  });
+</script>
+
+<style is:global>
+  .tool .prod { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 16px; margin: 0; display: grid; gap: 14px; min-width: 0; }
+  .tool .prod > legend { font-weight: 900; padding: 0 6px; }
+</style>

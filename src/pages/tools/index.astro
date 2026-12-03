@@ -1,0 +1,44 @@
+---
+/* /tools/ 계산기 허브 (GUIDE 7-3, 9-5) */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { TOOLS } from '../../lib/tools';
+import { url } from '../../lib/nav';
+---
+<BaseLayout title="대출 계산기" description="월 상환액, 대출 한도(LTV·스트레스 DSR), 갈아타기 손익, 중도상환수수료, 잔금 일정을 계산해 보세요.">
+  <div class="wrap section">
+    <h1>대출 계산기</h1>
+    <p class="lead">입력하는 즉시 다시 계산합니다. 결과는 링크로 복사해 두었다가 그대로 다시 열 수 있습니다.</p>
+    <ul class="tools">
+      {TOOLS.map((t) => (
+        <li>
+          <a href={url(`tools/${t.slug}/`)}>
+            <img src={url(`images/icons/${t.icon}.png`)} alt="" width="56" height="56" decoding="async" loading="lazy" />
+            <span class="txt">
+              <b>{t.title}</b>
+              <span>{t.desc}</span>
+            </span>
+            <span class="arr" aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="note">계산 결과는 참고용이며, 실제 금리·한도·수수료는 금융회사 심사와 약정에 따릅니다.</p>
+  </div>
+</BaseLayout>
+
+<style>
+  .lead { color: var(--sub); max-width: 46em; }
+  .tools { list-style: none; padding: 0; margin: 24px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  @media (max-width: 360px) { .tools { grid-template-columns: 1fr; } }
+  .tools a {
+    display: flex; align-items: center; gap: 14px; height: 100%; padding: 18px 20px; text-decoration: none; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow);
+  }
+  .tools a:hover { border-color: var(--pri); }
+  .tools img { flex-shrink: 0; }
+  .txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .txt b { font-size: 1.0625rem; }
+  .txt span { color: var(--sub); font-size: .875rem; }
+  .arr { margin-left: auto; color: var(--pri); font-weight: 900; }
+  .note { font-size: .8125rem; color: var(--sub); margin-top: 20px; }
+</style>

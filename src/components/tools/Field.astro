@@ -1,0 +1,43 @@
+---
+/* 계산기 입력 칸 (GUIDE 9-5). kind=money 면 쉼표 표시 + 한글 금액 미리보기.
+   chips: add(더하기) 또는 set(그 값으로) 버튼. 값 읽기·링크 복원은 src/scripts/tool-form.ts 가 맡는다. */
+interface Chip { label: string; add?: number; set?: number; aria?: string }
+interface Props {
+  id: string;            // 쿼리스트링 키로도 쓴다
+  label: string;
+  kind?: 'money' | 'decimal' | 'int';
+  value: number;
+  unit?: string;
+  min?: number;
+  max?: number;
+  chips?: Chip[];
+  hint?: string;
+}
+const { id, label, kind = 'decimal', value, unit, min = 0, max, chips = [], hint } = Astro.props;
+const shown = kind === 'money' ? value.toLocaleString('ko-KR') : String(value);
+const hintId = hint ? `${id}-hint` : undefined;
+const koId = kind === 'money' ? `${id}-ko` : undefined;
+const described = [hintId, koId].filter(Boolean).join(' ') || undefined;
+---
+<div class="fld">
+  <label for={id}>{label}</label>
+  <div class="box">
+    <input
+      id={id} name={id} type="text" autocomplete="off"
+      inputmode={kind === 'decimal' ? 'decimal' : 'numeric'}
+      value={shown}
+      data-key={id} data-kind={kind} data-default={value} data-min={min} data-max={max}
+      aria-describedby={described}
+    />
+    {unit && <span class="unit" aria-hidden="true">{unit}</span>}
+  </div>
+  {kind === 'money' && <p class="ko" id={koId} data-ko-for={id}></p>}
+  {chips.length > 0 && (
+    <div class="chips" role="group" aria-label={`${label} 빠른 입력`}>
+      {chips.map((c) => (
+        <button type="button" data-chip-for={id} data-add={c.add} data-set={c.set} aria-label={c.aria}>{c.label}</button>
+      ))}
+    </div>
+  )}
+  {hint && <p class="hint" id={hintId}>{hint}</p>}
+</div>

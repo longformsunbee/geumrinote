@@ -1,0 +1,14 @@
+---
+/* 몇 개 중 하나 고르기 (라디오 묶음). 큰 터치 영역, 키보드 화살표로 이동 가능. */
+interface Props { id: string; legend: string; options: { value: string; label: string }[]; value: string }
+const { id, legend, options, value } = Astro.props;
+---
+<fieldset class="seg" data-key={id} data-kind="radio" data-default={value}>
+  <legend>{legend}</legend>
+  {options.map((o) => (
+    <label>
+      <input type="radio" name={id} value={o.value} checked={o.value === value} />
+      <span>{o.label}</span>
+    </label>
+  ))}
+</fieldset>

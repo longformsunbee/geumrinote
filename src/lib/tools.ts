@@ -1,0 +1,8 @@
+// 계산기 목록 (허브 · "다른 계산기" 링크에서 같이 쓴다)
+export const TOOLS = [
+  { slug: 'payment', title: '월 상환액 계산기', short: '월 상환액', icon: 'calculator', desc: '원리금균등·원금균등·만기일시와 거치기간까지, 매달 내는 돈과 총이자를 비교합니다.' },
+  { slug: 'limit', title: '대출 한도 계산기', short: '대출 한도', icon: 'mortgage', desc: '지역·주택 보유·소득으로 LTV와 스트레스 DSR을 적용해 한도를 어림합니다.' },
+  { slug: 'refinance', title: '갈아타기 손익 계산기', short: '갈아타기 손익', icon: 'refinance', desc: '금리 차이로 아끼는 이자와 중도상환수수료·비용을 비교해 순이익과 본전 시점을 봅니다.' },
+  { slug: 'prepayment', title: '중도상환수수료 계산기', short: '중도상환수수료', icon: 'credit', desc: '면제 조건별 수수료와, 몇 달 쓰고 갚을 때 드는 총비용을 계산합니다.' },
+  { slug: 'timeline', title: '잔금 일정 계산기', short: '잔금 일정', icon: 'guide', desc: '잔금일에서 거꾸로 계산한 준비 단계 날짜를 보고 캘린더(.ics)로 저장합니다.' },
+] as const;

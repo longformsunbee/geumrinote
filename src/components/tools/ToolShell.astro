@@ -1,0 +1,48 @@
+---
+/* 계산기 페이지 틀 (GUIDE 9-5): 이동 경로 · 제목 · [입력 | 결과] · 링크 복사/초기화 · 참고 문구 · 다른 계산기 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/tools.css';
+import { url } from '../../lib/nav';
+import { TOOLS } from '../../lib/tools';
+
+interface Props {
+  slug: string;
+  title: string;
+  lead: string;
+  description?: string;
+  note?: string;
+}
+const { slug, title, lead, description, note = '참고용이며 실제 상환액은 금융회사 약정에 따릅니다.' } = Astro.props;
+const others = TOOLS.filter((t) => t.slug !== slug);
+---
+<BaseLayout title={title} description={description ?? lead}>
+  <div class="wrap section tool">
+    <nav aria-label="이동 경로" class="crumb"><a href={url('tools/')}>계산기</a><span aria-hidden="true"> › </span><span aria-current="page">{title}</span></nav>
+    <h1>{title}</h1>
+    <p class="lead">{lead}</p>
+
+    <div class="tool-grid">
+      <form class="tool-form" id="tool-form" novalidate aria-label={`${title} 입력`}>
+        <slot name="form" />
+      </form>
+      <section class="tool-result" aria-labelledby="result-title">
+        <slot name="result" />
+        <div class="tool-actions">
+          <button type="button" data-copy>이 결과 링크 복사</button>
+          <button type="button" data-reset>초기화</button>
+        </div>
+        <p class="tool-status" data-status aria-live="polite"></p>
+        <p class="tool-note">{note}</p>
+      </section>
+    </div>
+
+    <slot />
+
+    <nav class="tool-more" aria-labelledby="more-title">
+      <h2 id="more-title">다른 계산기</h2>
+      <ul>
+        {others.map((t) => <li><a href={url(`tools/${t.slug}/`)}>{t.title}</a></li>)}
+      </ul>
+    </nav>
+  </div>
+</BaseLayout>

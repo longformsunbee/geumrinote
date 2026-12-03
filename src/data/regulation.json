@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-12-03",
+  "sources": [
+    { "title": "금융위원회 「가계부채 관리 강화 방안」 (생애최초 LTV, 수도권·규제지역 추가 구입 제한, 만기 30년)", "date": "2025-06-27" },
+    { "title": "금융위원회 「주택시장 안정화 대책」 (규제지역 LTV 40%, 주택가격별 한도, 수도권·규제 스트레스 금리 하한 3%)", "date": "2025-10-15" },
+    { "title": "금융위원회 스트레스 DSR 운영 방향 (지방 주담대 2단계 유지)", "date": "2025-12-10" },
+    { "title": "금융위원회 규제지역 추가 지정 · 은행연합회 지방 스트레스 금리 2026.12.31까지 연장 발표", "date": "2026-06-30" }
+  ],
+  "ltv": {
+    "noHome": { "regulated": 40, "other": 70 },
+    "firstHome": { "strict": 70, "other": 80 },
+    "additional": { "strict": 0, "other": 60 }
+  },
+  "priceCaps": [
+    { "maxPrice": 1500000000, "cap": 600000000 },
+    { "maxPrice": 2500000000, "cap": 400000000 },
+    { "maxPrice": null, "cap": 200000000 }
+  ],
+  "dsrCap": { "bank": 40, "nonBank": 50 },
+  "stress": {
+    "strict": { "value": 3, "validUntil": null, "note": "수도권·규제지역 주담대 하한" },
+    "local": { "value": 0.75, "validUntil": "2026-12-31", "note": "지방 주담대 2단계, 2026.12.31까지 적용" }
+  },
+  "maxTermYearsStrict": 30
+}

@@ -1,0 +1,94 @@
+---
+/* /tools/payment/ 월 상환액 계산기 (GUIDE 9-5, 11-2~11-5). ?rate= 로 금리비교에서 넘어온 금리를 받는다. */
+import ToolShell from '../../components/tools/ToolShell.astro';
+import Field from '../../components/tools/Field.astro';
+import Seg from '../../components/tools/Seg.astro';
+import { MONEY_CHIPS, YEAR_CHIPS } from '../../lib/tool-chips';
+---
+<ToolShell slug="payment" title="월 상환액 계산기" lead="대출 금액·금리·기간을 넣으면 상환 방식별로 매달 내는 돈과 총이자를 바로 계산합니다. 거치기간을 넣으면 거치 중 이자와 거치 후 상환액을 함께 보여 드립니다.">
+  <Fragment slot="form">
+    <Field id="amount" label="대출 금액" kind="money" value={300000000} unit="원" max={50000000000} chips={MONEY_CHIPS} />
+    <div class="row2">
+      <Field id="rate" label="연 금리" kind="decimal" value={4.95} unit="%" max={30} />
+      <Field id="years" label="대출 기간" kind="int" value={30} unit="년" min={1} max={50} />
+    </div>
+    <div class="chips" role="group" aria-label="대출 기간 빠른 입력">
+      {YEAR_CHIPS.map((c) => <button type="button" data-chip-for="years" data-add={c.add} data-set={c.set}>{c.label}</button>)}
+    </div>
+    <Seg id="method" legend="상환 방식" value="eq" options={[{ value: 'eq', label: '원리금균등' }, { value: 'pr', label: '원금균등' }, { value: 'bl', label: '만기일시' }]} />
+    <Field id="grace" label="거치기간" kind="int" value={0} unit="개월" max={120}
+      chips={[{ label: '없음', set: 0 }, { label: '6개월', set: 6 }, { label: '12개월', set: 12 }, { label: '24개월', set: 24 }]}
+      hint="거치기간에는 이자만 내고, 남은 기간 동안 원금을 나눠 갚습니다. 만기일시에는 적용하지 않습니다." />
+  </Fragment>
+
+  <Fragment slot="result">
+    <h2 id="result-title" data-out="label">매월 내는 돈</h2>
+    <p class="big num" data-out="big" aria-live="polite">-</p>
+    <p class="big-sub" data-out="sub"></p>
+    <dl class="stats" data-out="stats"></dl>
+    <div class="why" data-out="grace" hidden></div>
+    <table class="ttable">
+      <caption>상환 방식별 비교</caption>
+      <thead><tr><th scope="col">방식</th><th scope="col">첫 달</th><th scope="col" class="hide-s">마지막 달</th><th scope="col">총 이자</th></tr></thead>
+      <tbody data-out="cmp"></tbody>
+    </table>
+    <p class="tool-note" data-out="tip"></p>
+    <div class="chart" data-out="chart"></div>
+  </Fragment>
+
+  <section class="tool-explain" aria-labelledby="ex-title">
+    <h2 id="ex-title">상환 방식 한눈에</h2>
+    <ul>
+      <li><b>원리금균등</b>: 매달 같은 금액을 냅니다. 처음엔 이자 비중이 크고 갈수록 원금 비중이 커집니다.</li>
+      <li><b>원금균등</b>: 원금을 똑같이 나눠 갚아 처음 부담이 크지만 총이자가 적습니다.</li>
+      <li><b>만기일시</b>: 매달 이자만 내고 마지막 달에 원금을 한꺼번에 갚습니다. 총이자가 가장 큽니다.</li>
+    </ul>
+  </section>
+</ToolShell>
+
+<script>
+  import { initTool } from '../../scripts/tool-form';
+  import { balanceChart } from '../../scripts/charts';
+  import { schedule, won, manwon, METHOD_LABEL, type Method } from '../../lib/calc';
+
+  const $ = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+  const fromRates = new URLSearchParams(location.search).has('rate') && !new URLSearchParams(location.search).has('amount');
+
+  initTool((v) => {
+    const P = v.amount as number, R = v.rate as number, Y = v.years as number, m = v.method as Method;
+    const n = Math.round(Y * 12);
+    const g = Math.min(v.grace as number, Math.max(0, n - 1));
+    if (!P || !n) {
+      $('big').textContent = '-';
+      $('sub').textContent = '대출 금액과 기간을 넣어 주세요.';
+      $('stats').innerHTML = ''; $('cmp').innerHTML = ''; $('chart').innerHTML = ''; $('tip').textContent = '';
+      $('grace').hidden = true;
+      return;
+    }
+    const all = { eq: schedule(P, R, n, 'eq', g), pr: schedule(P, R, n, 'pr', g), bl: schedule(P, R, n, 'bl') };
+    const s = all[m];
+    const useGrace = s.grace > 0;
+    $('label').textContent = `매월 내는 돈 (${METHOD_LABEL[m]} · ${Y}년${useGrace ? ` · 거치 ${s.grace}개월 후` : ''}${m === 'pr' ? ' · 첫 달 기준' : ''})`;
+    $('big').textContent = won(s.first);
+    $('sub').textContent = m === 'eq' ? `${n - s.grace}개월 동안 같은 금액` : m === 'pr' ? `마지막 달 ${won(s.last)}까지 점점 줄어듭니다` : `마지막 달에는 원금 포함 ${won(s.last)}`;
+    const stats: [string, string][] = [['총 이자', manwon(s.totalInterest)], ['총 상환액', manwon(s.total)], ['첫 달 이자', won((P * R) / 1200)]];
+    $('stats').innerHTML = stats.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+
+    const gEl = $('grace');
+    if (useGrace) {
+      const noGrace = schedule(P, R, n, m);
+      gEl.hidden = false;
+      gEl.innerHTML = `<p>거치 ${s.grace}개월 동안은 이자만 <b class="num">월 ${won(s.graceMonthly!)}</b>, 그 뒤 ${n - s.grace}개월은 <b class="num">월 ${won(s.first)}</b>${m === 'pr' ? '(첫 달)' : ''}을 냅니다.</p>`
+        + `<p class="muted">거치 없이 ${Y}년 ${METHOD_LABEL[m]}이면 ${m === 'pr' ? '첫 달 ' : '월 '}${won(noGrace.first)}, 총이자 ${manwon(noGrace.totalInterest)} (거치하면 총이자 ${manwon(s.totalInterest - noGrace.totalInterest)} 더 냄)</p>`;
+    } else if ((v.grace as number) > 0 && m === 'bl') {
+      gEl.hidden = false;
+      gEl.innerHTML = '<p>만기일시는 매달 이자만 내므로 거치기간을 따로 계산하지 않습니다.</p>';
+    } else gEl.hidden = true;
+
+    $('cmp').innerHTML = (Object.keys(all) as Method[]).map((k) =>
+      `<tr class="${k === m ? 'on' : ''}"><td>${METHOD_LABEL[k]}${k === m ? '<span class="sr"> (선택함)</span>' : ''}</td><td>${won(all[k].first)}</td><td class="hide-s">${won(all[k].last)}</td><td>${manwon(all[k].totalInterest)}</td></tr>`).join('');
+    $('tip').textContent = `원금균등은 원리금균등보다 상환 첫 달 부담이 ${manwon(all.pr.first - all.eq.first)} 크지만, 총이자는 ${manwon(all.eq.totalInterest - all.pr.totalInterest)} 적습니다.`
+      + (fromRates ? ` 금리비교에서 고른 금리 ${R}%를 넣었습니다.` : '');
+    $('chart').innerHTML = balanceChart(s.yearBalances, { title: `연도별 남은 원금 (${METHOD_LABEL[m]})`, unitLabel: (i) => (i === s.yearBalances.length - 1 && n % 12 ? `${(n / 12).toFixed(1)}년` : `${i}년`) });
+  });
+</script>
