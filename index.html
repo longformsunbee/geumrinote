@@ -37,6 +37,15 @@ header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px 
 nav.main{display:flex;gap:24px;flex:1;overflow-x:auto}
 nav.main a{color:var(--ink);text-decoration:none;font-weight:500;white-space:nowrap}
 nav.main a:hover{color:var(--pri)}
+.mbtn{display:none;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:0;flex:none}
+.mbtn span{display:block;width:20px;height:2px;border-radius:2px;background:var(--ink);transition:transform .2s,opacity .2s}
+.mbtn[aria-expanded=true] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.mbtn[aria-expanded=true] span:nth-child(2){opacity:0}
+.mbtn[aria-expanded=true] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mnav{border-top:1px solid var(--line);background:var(--card);box-shadow:0 12px 24px rgba(0,0,0,.08)}
+.mnav .wrap{display:grid;padding-top:6px;padding-bottom:10px}
+.mnav a{display:flex;align-items:center;min-height:48px;color:var(--ink);text-decoration:none;font-weight:600;font-size:17px;border-bottom:1px solid var(--line)}
+.mnav a:last-child{border-bottom:0;color:var(--pri)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 15px "Noto Sans KR",sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn.pri{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
 .btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -105,7 +114,8 @@ a.out{display:inline-flex;align-items:center;min-height:44px;margin-top:auto}
 .news ul{list-style:none;margin:0;padding:0}
 footer{background:#16202a;color:#cfd6d2;padding:40px 0 56px;font-size:13px}
 footer b{color:#fff;font-size:17px}
-@media(max-width:900px){.hero,.calc,.consult{grid-template-columns:minmax(0,1fr)}nav.main{display:none}}
+@media(max-width:900px){.hero,.calc,.consult{grid-template-columns:minmax(0,1fr)}nav.main{display:none}.mbtn{display:flex}.hd .btn.pri{margin-left:auto}.hd{gap:12px}}
+@media(min-width:901px){.mnav{display:none!important}}
 @media(max-width:600px){table{font-size:13px}.hide-s{display:none}td,th{padding:11px 10px}.rate{font-size:16px}.hd .btn{padding:0 12px}}
 @media(prefers-reduced-motion:no-preference){.bar,.bars i{transition:width .4s,height .4s}}
 </style>
@@ -115,7 +125,10 @@ footer b{color:#fff;font-size:17px}
   <a class="logo" href="#top"><span class="mark">%</span>금리노트</a>
   <nav class="main"><a href="#rates">금리비교</a><a href="#calc">대출 계산기</a><a href="#policy">정책대출</a><a href="#guide">금리 읽는 법</a></nav>
   <a class="btn pri" href="#consult">무료 상담신청</a>
-</div></header>
+  <button class="mbtn" id="mbtn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav"><span></span><span></span><span></span></button>
+</div>
+<nav class="mnav" id="mnav" hidden aria-label="모바일 메뉴"><div class="wrap"><a href="#rates">금리비교</a><a href="#calc">대출 계산기</a><a href="#policy">정책대출</a><a href="#guide">금리 읽는 법</a><a href="#consult">상담신청</a></div></nav>
+</header>
 
 <main id="top">
 <section class="band"><div class="wrap hero">
@@ -407,6 +420,14 @@ let pane='pay';
 const showPane=p=>{pane=p;document.querySelectorAll('[data-pane]').forEach(d=>d.hidden=d.dataset.pane!==p);document.querySelectorAll('#ctabs .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===p))};
 document.querySelectorAll('#ctabs .btn').forEach(b=>b.addEventListener('click',()=>{showPane(b.dataset.c);const t=$('ctabs').getBoundingClientRect().top;if(t<60||t>innerHeight*0.5)$('ctabs').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}));
 showPane('pay');applyRule();calcAll();
+/* 휴대폰 메뉴 */
+const mbtn=$('mbtn'),mnav=$('mnav');
+const setMenu=open=>{mnav.hidden=!open;mbtn.setAttribute('aria-expanded',open);mbtn.setAttribute('aria-label',open?'메뉴 닫기':'메뉴 열기')};
+mbtn.addEventListener('click',e=>{e.stopPropagation();setMenu(mnav.hidden)});
+mnav.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
+document.addEventListener('click',e=>{if(!mnav.hidden&&!e.target.closest('header'))setMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mnav.hidden){setMenu(false);mbtn.focus()}});
+matchMedia('(min-width:901px)').addEventListener('change',m=>{if(m.matches)setMenu(false)});
 
 /* ---- 상담신청 ----
    공개 사이트: 구글폼 "금리노트 상담신청"으로 전송 → 응답이 구글시트 "금리노트 상담신청 접수"에 쌓임.
