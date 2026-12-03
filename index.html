@@ -119,6 +119,10 @@ a.out{display:inline-flex;align-items:center;min-height:44px;margin-top:auto}
 .news ul{list-style:none;margin:0;padding:0}
 footer{background:#16202a;color:#cfd6d2;padding:40px 0 56px;font-size:0.8125rem}
 footer b{color:#fff;font-size:1.0625rem}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:12px;top:-60px;z-index:20;background:var(--pri);color:var(--priInk);padding:10px 16px;border-radius:10px;font-weight:700;text-decoration:none}.skip:focus{top:12px}
+main:focus{outline:none}
+.sortb{all:unset;cursor:pointer;font:inherit;color:inherit}.sortb:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:4px}
 @media(max-width:1023px){.calc,.consult{grid-template-columns:minmax(0,1fr)}}
 @media print{
 :root{color-scheme:light;--acc:#b8441f}
@@ -143,16 +147,18 @@ footer{background:none;color:#4a5550;border-top:1px solid #c9cfcc;padding:12pt 0
 </style>
 </head>
 <body>
+<a class="skip" href="#top">본문 바로가기</a>
+<div class="sr" id="srLive" aria-live="polite" aria-atomic="true"></div>
 <header><div class="wrap hd">
-  <a class="logo" href="#top"><span class="mark">%</span>금리노트</a>
-  <nav class="main"><a href="#rates">금리비교</a><a href="#calc">대출 계산기</a><a href="#policy">정책대출</a><a href="#guide">금리 읽는 법</a></nav>
+  <a class="logo" href="#top"><span class="mark" aria-hidden="true">%</span>금리노트</a>
+  <nav class="main" aria-label="주 메뉴"><a href="#rates">금리비교</a><a href="#calc">대출 계산기</a><a href="#policy">정책대출</a><a href="#guide">금리 읽는 법</a></nav>
   <a class="btn pri" href="#consult">무료 상담신청</a>
   <button class="mbtn" id="mbtn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav"><span></span><span></span><span></span></button>
 </div>
 <nav class="mnav" id="mnav" hidden aria-label="모바일 메뉴"><div class="wrap"><a href="#rates">금리비교</a><a href="#calc">대출 계산기</a><a href="#policy">정책대출</a><a href="#guide">금리 읽는 법</a><a href="#consult">상담신청</a></div></nav>
 </header>
 
-<main id="top">
+<main id="top" tabindex="-1">
 <section class="band"><div class="wrap hero">
   <div>
     <span class="pill">공시 금리 기준 · 2026년 12월 3일 확인</span>
@@ -168,7 +174,7 @@ footer{background:none;color:#4a5550;border-top:1px solid #c9cfcc;padding:12pt 0
     <div class="top"><h3>오늘의 기준 지표</h3><span class="muted">2026.12.03 확인</span></div>
     <div id="idx"></div>
     <div class="top" style="margin-top:14px;flex-wrap:wrap;row-gap:2px"><span class="muted">코픽스 1년 추이 (대상월 기준)</span><span class="muted" style="white-space:nowrap"><span style="color:var(--acc)">●</span> 신규취급액 <span style="color:var(--pri)">●</span> 잔액</span></div>
-    <div class="fig" id="spark"><svg role="img" aria-label="코픽스 추이 그래프"></svg></div>
+    <div class="fig" id="spark"><svg role="img" aria-label="코픽스 1년 추이 그래프. 신규취급액 코픽스는 2025년 12월 2.89%에서 2026년 10월 3.62%로, 잔액 코픽스는 2.84%에서 3.26%로 올랐습니다."></svg></div>
     <p class="muted" style="margin:6px 0 0">출처: 한국은행 기준금리 추이, 은행연합회 COFIX 공시</p>
   </div>
 </div></section>
@@ -187,8 +193,8 @@ footer{background:none;color:#4a5550;border-top:1px solid #c9cfcc;padding:12pt 0
     <div><label for="tier">내 신용점수 구간</label><select id="tier"></select></div>
     <div style="flex:1;max-width:260px"><label for="q">은행 검색</label><input id="q" type="search" placeholder="예: 국민, 카카오"></div>
   </div>
-  <div class="tablebox"><table>
-    <thead><tr><th data-s="name">은행</th><th class="r" data-s="rate" id="thRate">선택 구간 금리 ↑</th><th class="r hide-s avgcol" data-s="avg">전체 평균</th><th class="hide-s">금리 수준</th><th class="r hide-s" data-s="score">평균 신용점수</th></tr></thead>
+  <div class="tablebox"><table aria-labelledby="rtTitle" aria-describedby="rtNote">
+    <thead><tr><th data-s="name"><button type="button" class="sortb">은행</button></th><th class="r" data-s="rate"><button type="button" class="sortb" id="thRate">평균금리</button></th><th class="r hide-s avgcol" data-s="avg"><button type="button" class="sortb">전체 평균</button></th><th class="hide-s">금리 수준</th><th class="r hide-s" data-s="score"><button type="button" class="sortb">평균 신용점수</button></th></tr></thead>
     <tbody id="rtBody"></tbody>
   </table></div>
   <p class="muted" id="rtNote"></p>
@@ -215,10 +221,10 @@ footer{background:none;color:#4a5550;border-top:1px solid #c9cfcc;padding:12pt 0
     <div style="display:grid;gap:20px">
       <div class="result"><div id="pLabel" style="opacity:.85">매월 내는 돈</div><div class="big num" id="pBig">-</div>
         <div class="stats" id="pStats"></div></div>
-      <div class="panel"><h3>상환 방식별 비교</h3><div class="tablebox" style="border:0"><table class="cmp">
+      <div class="panel"><h3>상환 방식별 비교</h3><div class="tablebox" style="border:0"><table class="cmp" aria-label="상환 방식별 비교">
         <thead><tr><th>상환 방식</th><th class="r">첫 달</th><th class="r hide-s">마지막 달</th><th class="r">총 이자</th></tr></thead><tbody id="pCmp"></tbody></table></div>
         <p class="muted" id="pTip" style="margin-bottom:0"></p></div>
-      <div class="panel"><h3>연도별 남은 원금</h3><div class="bars" id="pBars"></div></div>
+      <div class="panel"><h3>연도별 남은 원금</h3><div class="bars" id="pBars" role="img"></div></div>
     </div>
   </div>
 
@@ -281,10 +287,10 @@ footer{background:none;color:#4a5550;border-top:1px solid #c9cfcc;padding:12pt 0
   <div class="eyebrow">정책대출</div><h2>조건만 맞으면 더 낮은 금리</h2>
   <p class="lead" style="margin-top:0">공공기관이 운영하는 정책대출입니다. 금리는 소득·만기·우대조건에 따라 범위 안에서 정해집니다. 2026년 12월 4일 각 기관 홈페이지 기준이며, 신청 전 기관 공지를 꼭 확인하세요.</p>
   <div class="grid4" style="margin-top:20px">
-    <div class="card"><span class="tag">한국주택금융공사</span><h3>보금자리론</h3><div class="prate"><span class="muted">연</span> <b>4.0%~</b></div><p class="muted" style="margin:0">만기까지 금리가 변하지 않는 고정금리 주택담보대출.</p><ul class="facts"><li><span>한도</span>최대 4.2억원</li><li><span>기간</span>최장 50년</li></ul><a class="out" href="https://www.hf.go.kr" target="_blank" rel="noopener">공사 홈페이지에서 확인 →</a></div>
-    <div class="card"><span class="tag">주택도시기금</span><h3>디딤돌대출</h3><div class="prate"><span class="muted">연</span> <b>2.85~4.15%</b></div><p class="muted" style="margin:0">무주택 세대주의 내 집 마련 구입자금 대출.</p><ul class="facts"><li><span>한도</span><div>2억원<br>생애최초 2.4억<br>신혼·2자녀 3.2억</div></li><li><span>소득</span><div>부부합산 6천만원 이하<br>생애최초·2자녀 7천만원<br>신혼 8.5천만원</div></li><li><span>주택</span><div>85㎡ · 5억원 이하<br>신혼·2자녀 6억</div></li></ul><a class="out" href="https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp" target="_blank" rel="noopener">주택도시기금에서 확인 →</a></div>
-    <div class="card"><span class="tag">주택도시기금</span><h3>신생아 특례 대출</h3><div class="prate"><span class="muted">구입</span> <b>1.8~4.5%</b><br><span class="muted">전세</span> <b>1.3~4.3%</b></div><p class="muted" style="margin:0">대출 신청일 기준 2년 안에 출산한 가구(2023.1.1 이후 출생).</p><ul class="facts"><li><span>한도</span><div>구입 4억원 (9억 이하 주택)<br>전세 2.4억원</div></li><li><span>소득</span><div>부부합산 1.3억원 이하<br>맞벌이 2억</div></li></ul><a class="out" href="https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp" target="_blank" rel="noopener">주택도시기금에서 확인 →</a></div>
-    <div class="card"><span class="tag">주택도시기금</span><h3>버팀목 전세자금</h3><div class="prate"><span class="muted">연</span> <b>2.5~3.5%</b></div><p class="muted" style="margin:0">무주택 세대주의 전세보증금 대출.</p><ul class="facts"><li><span>한도</span><div>수도권 1.2억 · 지방 0.8억<br>신혼·2자녀 2.5억 · 1.6억</div></li><li><span>소득</span>부부합산 5천만원 이하</li><li><span>보증금</span>수도권 3억 · 지방 2억 이하</li></ul><a class="out" href="https://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020101.jsp" target="_blank" rel="noopener">주택도시기금에서 확인 →</a></div>
+    <div class="card"><span class="tag">한국주택금융공사</span><h3>보금자리론</h3><div class="prate"><span class="muted">연</span> <b>4.0%~</b></div><p class="muted" style="margin:0">만기까지 금리가 변하지 않는 고정금리 주택담보대출.</p><ul class="facts"><li><span>한도</span>최대 4.2억원</li><li><span>기간</span>최장 50년</li></ul><a class="out" href="https://www.hf.go.kr" target="_blank" rel="noopener">공사 홈페이지에서 확인<span aria-hidden="true"> →</span><span class="sr"> (새 창)</span></a></div>
+    <div class="card"><span class="tag">주택도시기금</span><h3>디딤돌대출</h3><div class="prate"><span class="muted">연</span> <b>2.85~4.15%</b></div><p class="muted" style="margin:0">무주택 세대주의 내 집 마련 구입자금 대출.</p><ul class="facts"><li><span>한도</span><div>2억원<br>생애최초 2.4억<br>신혼·2자녀 3.2억</div></li><li><span>소득</span><div>부부합산 6천만원 이하<br>생애최초·2자녀 7천만원<br>신혼 8.5천만원</div></li><li><span>주택</span><div>85㎡ · 5억원 이하<br>신혼·2자녀 6억</div></li></ul><a class="out" href="https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp" target="_blank" rel="noopener">주택도시기금에서 확인<span aria-hidden="true"> →</span><span class="sr"> (새 창)</span></a></div>
+    <div class="card"><span class="tag">주택도시기금</span><h3>신생아 특례 대출</h3><div class="prate"><span class="muted">구입</span> <b>1.8~4.5%</b><br><span class="muted">전세</span> <b>1.3~4.3%</b></div><p class="muted" style="margin:0">대출 신청일 기준 2년 안에 출산한 가구(2023.1.1 이후 출생).</p><ul class="facts"><li><span>한도</span><div>구입 4억원 (9억 이하 주택)<br>전세 2.4억원</div></li><li><span>소득</span><div>부부합산 1.3억원 이하<br>맞벌이 2억</div></li></ul><a class="out" href="https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp" target="_blank" rel="noopener">주택도시기금에서 확인<span aria-hidden="true"> →</span><span class="sr"> (새 창)</span></a></div>
+    <div class="card"><span class="tag">주택도시기금</span><h3>버팀목 전세자금</h3><div class="prate"><span class="muted">연</span> <b>2.5~3.5%</b></div><p class="muted" style="margin:0">무주택 세대주의 전세보증금 대출.</p><ul class="facts"><li><span>한도</span><div>수도권 1.2억 · 지방 0.8억<br>신혼·2자녀 2.5억 · 1.6억</div></li><li><span>소득</span>부부합산 5천만원 이하</li><li><span>보증금</span>수도권 3억 · 지방 2억 이하</li></ul><a class="out" href="https://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020101.jsp" target="_blank" rel="noopener">주택도시기금에서 확인<span aria-hidden="true"> →</span><span class="sr"> (새 창)</span></a></div>
   </div>
 </div></section>
 
@@ -334,7 +340,7 @@ const numv=id=>parseFloat(String($(id).value).replace(/[^0-9.]/g,''))||0;
 
 /* ---- 기준 지표 (2026-12-03 확인) ---- */
 const IDX=[['한국은행 기준금리','3.25%','▲0.25%p','11.26 결정',1],['코픽스 신규취급액','3.62%','▲0.19%p','11.16 공시',1],['코픽스 잔액','3.26%','▲0.11%p','11.16 공시',1],['신 잔액 코픽스','2.93%','▲0.14%p','11.16 공시',1],['단기 코픽스','3.60%','▲0.20%p','12.02 공시',1]];
-$('idx').innerHTML=IDX.map(([n,v,d,w,u])=>`<div class="idx"><span>${esc(n)}<br><span class="muted">${esc(w)}</span></span><span class="${u?'up':'dn'}">${esc(d)}</span><b class="num">${esc(v)}</b></div>`).join('');
+$('idx').innerHTML=IDX.map(([n,v,d,w,u])=>`<div class="idx"><span>${esc(n)}<br><span class="muted">${esc(w)}</span></span><span class="${u?'up':'dn'}"><span class="sr">${u?'상승':'하락'} </span><span aria-hidden="true">${esc(d)}</span><span class="sr">${esc(d.replace(/[▲▼]/,'').replace('%p','%포인트'))}, </span></span><b class="num">${esc(v)}</b></div>`).join('');
 const CM=['25.12','1','2','3','4','5','6','7','8','9','10'];
 const CN=[2.89,2.77,2.82,2.81,2.89,2.90,3.05,3.18,3.18,3.43,3.62],CB=[2.84,2.85,2.85,2.85,2.87,2.89,2.94,3.00,3.05,3.15,3.26];
 const sp=$('spark').querySelector('svg');
@@ -360,15 +366,16 @@ try{const s=localStorage.getItem('gn-tier');if(s)$('tier').value=s}catch(e){}
 const renderRates=()=>{
  const P=RATES[prod],ti=+$('tier').value,q=$('q').value.trim();
  $('rtTitle').textContent='은행별 '+P.t+' 평균금리';$('rtBody').closest('table').classList.toggle('noavg',ti===9);
- $('thRate').textContent=(ti===9?'평균금리':TIERS[ti]+' 금리')+(sortK==='rate'?(sortDir>0?' ↑':' ↓'):'');
+ $('thRate').innerHTML=esc(ti===9?'평균금리':TIERS[ti]+' 금리')+(sortK==='rate'?`<span aria-hidden="true">${sortDir>0?' ↑':' ↓'}</span>`:'');
+ document.querySelectorAll('th[data-s]').forEach(th=>th.setAttribute('aria-sort',th.dataset.s===sortK?(sortDir>0?'ascending':'descending'):'none'));
  let rows=P.d.map(r=>({name:r[0],rate:ti===9?r[10]:r[ti+1],avg:r[10],score:r[11]})).filter(r=>!q||r.name.includes(q));
  const have=rows.filter(r=>r.rate!=null),none=rows.filter(r=>r.rate==null);
  have.sort((a,b)=>sortK==='name'?a.name.localeCompare(b.name,'ko')*sortDir:((a[sortK]??99)-(b[sortK]??99))*sortDir);
  const vals=have.map(r=>r.rate),mn=Math.min(...vals,99),mx=Math.max(...vals,0);
  const best=Math.min(...vals);
  $('rtBody').innerHTML=have.concat(none).map(r=>{const w=r.rate==null?0:Math.max(6,(r.rate-mn+0.3)/(mx-mn+0.3)*100);
-  return `<tr class="${r.rate===best?'best':''}"><td><span class="bank"><span class="ini">${esc(r.name.replace(/^(NH|IBK|KB|Sh|SC|BNK|iM)/,'').slice(0,1))}</span>${esc(r.name)}</span></td>
-  <td class="r num">${r.rate==null?'<span class="muted">취급 없음</span>':`<span class="rate">${r.rate.toFixed(2)}%</span>`}</td>
+  return `<tr class="${r.rate===best?'best':''}"><td><span class="bank"><span class="ini" aria-hidden="true">${esc(r.name.replace(/^(NH|IBK|KB|Sh|SC|BNK|iM)/,'').slice(0,1))}</span>${esc(r.name)}</span></td>
+  <td class="r num">${r.rate==null?'<span class="muted">취급 없음</span>':`<span class="rate">${r.rate.toFixed(2)}%</span>${r.rate===best?'<span class="sr"> (최저)</span>':''}`}</td>
   <td class="r num hide-s avgcol">${r.avg!=null?r.avg.toFixed(2)+'%':'-'}</td>
   <td class="hide-s"><div class="barw"><div class="bar" style="width:${w}%"></div></div></td>
   <td class="r num hide-s">${r.score?esc(r.score)+'점':'-'}</td></tr>`}).join('')||'<tr><td colspan="5" class="muted">검색 결과가 없습니다.</td></tr>';
@@ -379,7 +386,7 @@ document.querySelectorAll('#ptabs .btn').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-go]').forEach(a=>a.addEventListener('click',()=>{prod=a.dataset.go;renderRates()}));
 $('tier').addEventListener('change',()=>{try{localStorage.setItem('gn-tier',$('tier').value)}catch(e){}renderRates()});
 $('q').addEventListener('input',renderRates);
-document.querySelectorAll('th[data-s]').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.s;sortDir=sortK===k?-sortDir:1;sortK=k;renderRates()}));
+document.querySelectorAll('th[data-s]').forEach(th=>th.querySelector('button').addEventListener('click',()=>{const k=th.dataset.s;sortDir=sortK===k?-sortDir:1;sortK=k;renderRates()}));
 renderRates();
 
 /* ---- 계산기 ---- */
@@ -397,7 +404,9 @@ const calcPay=()=>{const P=numv('pA'),R=numv('pR'),Y=numv('pN'),n=Math.round(Y*1
  $('pCmp').innerHTML=Object.keys(all).map(k=>`<tr style="${k===m?'background:var(--priSoft)':''}"><td><b>${NAMES[k]}</b></td><td class="r num">${won(all[k].first)}</td><td class="r num hide-s">${won(all[k].last)}</td><td class="r num">${man(all[k].ti)}</td></tr>`).join('');
  $('pTip').textContent=`원금균등은 원리금균등보다 첫 달 부담이 ${man(all.pr.first-all.eq.first)} 크지만, 총이자는 ${man(all.eq.ti-all.pr.ti)} 적습니다.`;
  const step=Math.max(1,Math.ceil(s.bal.length/12)),pts=s.bal.filter((_,i)=>i%step===0||i===s.bal.length-1);
- $('pBars').innerHTML=pts.map((v,i)=>{const yr=i===pts.length-1?s.bal.length-1:i*step;return `<div title="${yr}년 후 ${man(v)}"><i style="height:${Math.max(2,v/P*100)}%"></i><small>${yr}년</small></div>`}).join('');
+ const yrs=pts.map((v,i)=>i===pts.length-1?s.bal.length-1:i*step);
+ $('pBars').innerHTML=pts.map((v,i)=>`<div title="${yrs[i]}년 후 ${man(v)}"><i style="height:${Math.max(2,v/P*100)}%"></i><small>${yrs[i]}년</small></div>`).join('');
+ $('pBars').setAttribute('aria-label','연도별 남은 원금: '+pts.map((v,i)=>`${yrs[i]}년 후 ${man(v)}`).join(', '));
 };
 /* 대출규제 (2026.12.3 금융위원회 보도자료 기준)
    - LTV 무주택·처분조건부: 규제 40% / 비규제 70% (25.10.15 주택시장 안정화 대책, 26.6.30 규제지역 추가 지정)
@@ -437,10 +446,11 @@ const calcRefi=()=>{const B=numv('rB'),o=numv('rO'),nr=numv('rN'),n=Math.round(n
 const fmtInput=e=>{const t=e.target;if(t.inputMode!=='numeric')return;const d=t.value.replace(/[^0-9]/g,'');t.value=d?(+d).toLocaleString('ko-KR'):''};
 document.querySelectorAll('#calc input').forEach(i=>i.addEventListener('input',e=>{fmtInput(e);calcAll()}));
 $('pM').addEventListener('change',calcPay);
-const calcAll=()=>{calcPay();calcLimit();calcRefi()};
+let srT;const announce=()=>{if(!$('calc').contains(document.activeElement))return;clearTimeout(srT);srT=setTimeout(()=>{const r=document.querySelector('[data-pane]:not([hidden]) .result');if(!r)return;const big=r.querySelector('.big');$('srLive').textContent=r.firstElementChild.textContent.trim()+' '+big.textContent.trim()},900)};
+const calcAll=()=>{calcPay();calcLimit();calcRefi();announce()};
 let pane='pay';
 const showPane=p=>{pane=p;document.querySelectorAll('[data-pane]').forEach(d=>d.hidden=d.dataset.pane!==p);document.querySelectorAll('#ctabs .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===p))};
-document.querySelectorAll('#ctabs .btn').forEach(b=>b.addEventListener('click',()=>{showPane(b.dataset.c);const t=$('ctabs').getBoundingClientRect().top;if(t<60||t>innerHeight*0.5)$('ctabs').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}));
+document.querySelectorAll('#ctabs .btn').forEach(b=>b.addEventListener('click',()=>{showPane(b.dataset.c);announce();const t=$('ctabs').getBoundingClientRect().top;if(t<60||t>innerHeight*0.5)$('ctabs').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}));
 showPane('pay');applyRule();calcAll();
 /* 휴대폰 메뉴 */
 const mbtn=$('mbtn'),mnav=$('mnav');
