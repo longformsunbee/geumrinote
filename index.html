@@ -75,6 +75,8 @@ td{padding:13px 16px;border-top:1px solid var(--line);vertical-align:middle}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px}
 .fields{display:grid;gap:14px}
 .unit{position:relative}.unit span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:14px;pointer-events:none}.unit input{padding-right:44px}
+.unit input.auto{background:var(--priSoft);border-color:transparent;color:var(--pri);font-weight:700;cursor:default}
+.fields select{width:100%;min-width:0;text-overflow:ellipsis}
 .result{background:var(--band);color:#fff;border-radius:20px;padding:28px 30px}
 .result .big{font-size:clamp(34px,5vw,52px);font-weight:900;line-height:1.1}
 .stats{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:14px}.stats small{display:block;opacity:.8;font-size:13px}.stats b{font-size:18px}
@@ -181,6 +183,15 @@ footer b{color:#fff;font-size:17px}
 
   <div class="calc" data-pane="limit" hidden>
     <div class="panel fields">
+      <div class="row" style="gap:12px">
+        <div style="flex:1"><label for="lZ">규제지역 여부</label><select id="lZ"><option value="reg">규제지역</option><option value="non" selected>비규제지역</option></select></div>
+        <div style="flex:1"><label for="lA">주택 소재지</label><select id="lA"><option value="cap" selected>수도권</option><option value="loc">지방</option></select></div>
+      </div>
+      <div class="row" style="gap:12px">
+        <div style="flex:1"><label for="lH">주택 보유</label><select id="lH"><option value="none" selected>무주택</option><option value="first">생애최초 구입</option><option value="cond">1주택 처분조건</option><option value="one">1주택 추가구입</option><option value="multi">다주택</option></select></div>
+        <div style="flex:1"><label for="lB">은행권</label><select id="lB"><option value="1" selected>1금융 (은행)</option><option value="2">2금융</option></select></div>
+      </div>
+      <p class="muted" style="margin:-6px 0 0;font-size:13px">수도권 = 서울·경기·인천 · 처분조건 = 기존 주택 6개월 내 처분 약정 · 2금융 = 보험·저축은행·상호금융 등</p>
       <div><label for="lP">주택 가격(시세)</label><div class="unit"><input id="lP" inputmode="numeric" value="600,000,000"><span>원</span></div></div>
       <div><label for="lI">연 소득</label><div class="unit"><input id="lI" inputmode="numeric" value="70,000,000"><span>원</span></div></div>
       <div><label for="lD">기존 대출 연간 원리금</label><div class="unit"><input id="lD" inputmode="numeric" value="0"><span>원</span></div></div>
@@ -189,11 +200,11 @@ footer b{color:#fff;font-size:17px}
         <div style="flex:1"><label for="lN">기간</label><div class="unit"><input id="lN" inputmode="numeric" value="30"><span>년</span></div></div>
       </div>
       <div class="row" style="gap:12px">
-        <div style="flex:1"><label for="lL">LTV</label><div class="unit"><input id="lL" inputmode="decimal" value="70"><span>%</span></div></div>
-        <div style="flex:1"><label for="lS">DSR</label><div class="unit"><input id="lS" inputmode="decimal" value="40"><span>%</span></div></div>
-        <div style="flex:1"><label for="lX">스트레스</label><div class="unit"><input id="lX" inputmode="decimal" value="1.5"><span>%p</span></div></div>
+        <div style="flex:1"><label for="lL">LTV (자동)</label><div class="unit"><input id="lL" inputmode="decimal" value="70" readonly tabindex="-1" class="auto"><span>%</span></div></div>
+        <div style="flex:1"><label for="lS">DSR (자동)</label><div class="unit"><input id="lS" inputmode="decimal" value="40" readonly tabindex="-1" class="auto"><span>%</span></div></div>
+        <div style="flex:1"><label for="lX">스트레스</label><div class="unit"><input id="lX" inputmode="decimal" value="3"><span>%p</span></div></div>
       </div>
-      <p class="muted" style="margin:0">LTV·DSR·스트레스 금리는 지역(규제지역 여부), 주택 수, 금융권에 따라 달라집니다. 본인 상황에 맞게 바꿔 넣으세요.</p>
+      <p class="muted" style="margin:0" id="lRule"></p>
     </div>
     <div style="display:grid;gap:20px">
       <div class="result"><div style="opacity:.85">예상 최대 대출 한도</div><div class="big num" id="lBig">-</div><div class="stats" id="lStats"></div></div>
@@ -347,14 +358,34 @@ const calcPay=()=>{const P=numv('pA'),R=numv('pR'),Y=numv('pN'),n=Math.round(Y*1
  const step=Math.max(1,Math.ceil(s.bal.length/12)),pts=s.bal.filter((_,i)=>i%step===0||i===s.bal.length-1);
  $('pBars').innerHTML=pts.map((v,i)=>{const yr=i===pts.length-1?s.bal.length-1:i*step;return `<div title="${yr}년 후 ${man(v)}"><i style="height:${Math.max(2,v/P*100)}%"></i><small>${yr}년</small></div>`}).join('');
 };
-const calcLimit=()=>{const price=numv('lP'),inc=numv('lI'),debt=numv('lD'),R=numv('lR'),n=Math.round(numv('lN')*12),ltv=numv('lL'),dsr=numv('lS'),st=numv('lX');
+/* 대출규제 (2026.12.3 금융위원회 보도자료 기준)
+   - LTV 무주택·처분조건부: 규제 40% / 비규제 70% (25.10.15 주택시장 안정화 대책, 26.6.30 규제지역 추가 지정)
+   - 생애최초: 수도권·규제 70%, 지방 80% (25.6.27 가계부채 관리 강화 방안)
+   - 1주택(처분 안 함)·다주택 추가 구입: 수도권·규제 0%, 그 외 60% (25.6.27)
+   - 수도권·규제 주택구입 주담대 한도: 시가 15억 이하 6억, 25억 이하 4억, 초과 2억 (25.10.15) / 만기 30년 이내 (25.6.27)
+   - DSR: 은행 40%, 2금융 50% / 스트레스 금리: 수도권·규제 주담대 하한 3.0%(25.10.15), 지방 주담대 0.75%(25.12.10 발표, 2단계 유지) */
+const RULE_DATE='2026.12.3';
+const limitRule=()=>{const z=$('lZ').value,a=$('lA').value,h=$('lH').value,b=$('lB').value,reg=z==='reg',strict=reg||a==='cap',price=numv('lP');
+ let ltv,why;
+ if(h==='none'||h==='cond'){ltv=reg?40:70;why=(h==='cond'?'기존 주택을 6개월 안에 처분하는 조건이면 무주택자와 같은 비율이 적용됩니다. ':'')+(reg?'규제지역 LTV 40%':'비규제지역 LTV 70%')}
+ else if(h==='first'){ltv=strict?70:80;why=strict?'생애최초 구입은 수도권·규제지역 LTV 70% (6개월 내 전입 의무)':'생애최초 구입은 지방(비규제) LTV 80%'}
+ else {ltv=strict?0:60;why=strict?'수도권·규제지역에서 '+(h==='multi'?'다주택자':'처분하지 않는 1주택자')+'의 추가 주택 구입 주담대는 금지(LTV 0%)':'지방 비규제지역 '+(h==='multi'?'다주택자':'1주택자 추가 구입')+' LTV 60%'}
+ let cap=Infinity,capTxt='';
+ if(strict&&ltv>0){cap=price<=15e8?6e8:price<=25e8?4e8:2e8;capTxt=`수도권·규제지역 시가 ${price<=15e8?'15억원 이하':price<=25e8?'15억~25억원':'25억원 초과'} 주택은 최대 ${man(cap)}`}
+ return {ltv,why,cap,capTxt,dsr:b==='1'?40:50,st:strict?3:0.75,maxY:strict?30:null,strict,bank:b==='1'?'1금융(은행)':'2금융'}};
+const applyRule=()=>{const r=limitRule();$('lL').value=r.ltv;$('lS').value=r.dsr;$('lX').value=r.st;
+ $('lRule').innerHTML=`자동 적용: LTV ${r.ltv}% · DSR ${r.dsr}% (${r.bank}) · 스트레스 금리 ${r.st}%p${r.strict?' (수도권·규제지역 주담대 하한)':' (지방 주담대)'}. 스트레스 금리는 변동금리 기준이며, 혼합·주기형은 더 낮게 적용되니 직접 고칠 수 있습니다.`;
+ calcLimit()};
+const calcLimit=()=>{const r=limitRule(),price=numv('lP'),inc=numv('lI'),debt=numv('lD'),R=numv('lR'),yIn=numv('lN'),y=r.maxY?Math.min(yIn,r.maxY):yIn,n=Math.round(y*12),ltv=r.ltv,dsr=r.dsr,st=numv('lX');
  if(!n){return}
- const byLtv=price*ltv/100,room=inc*dsr/100-debt,f=pmt(1,R+st,n)*12,byDsr=room>0?room/f:0,lim=Math.max(0,Math.min(byLtv,byDsr));
+ const ltvAmt=price*ltv/100,byLtv=Math.min(ltvAmt,r.cap),room=inc*dsr/100-debt,f=pmt(1,R+st,n)*12,byDsr=room>0?room/f:0,lim=Math.max(0,Math.min(byLtv,byDsr));
  $('lBig').textContent=man(lim);
  $('lStats').innerHTML=[['LTV 기준',man(byLtv)],['DSR 기준',man(byDsr)],['이 한도의 월 상환액',won(pmt(lim,R,n))]].map(([a,b])=>`<div><small>${a}</small><b class="num">${b}</b></div>`).join('');
- const bind=byLtv<=byDsr?'LTV':'DSR';
- $('lWhy').innerHTML=`<p style="margin-top:0"><b>${bind}</b> 규제가 한도를 정했습니다.</p><p class="muted">LTV: 주택 가격 ${man(price)} × ${ltv}% = ${man(byLtv)}<br>DSR: 연소득 ${man(inc)} × ${dsr}% − 기존 원리금 ${man(debt)} = 연 ${man(Math.max(room,0))}까지 갚을 수 있음. 스트레스 금리 ${(R+st).toFixed(2)}%로 계산하면 ${man(byDsr)}.</p>${bind==='DSR'?'<p class="muted" style="margin-bottom:0">대출 기간을 늘리거나 기존 대출을 줄이면 DSR 한도가 올라갑니다.</p>':'<p class="muted" style="margin-bottom:0">LTV는 지역·주택 수·생애최초 여부에 따라 달라집니다.</p>'}`;
+ const bind=ltv===0?'LTV':byLtv<=byDsr?(ltvAmt>r.cap?'주택가격별 한도':'LTV'):'DSR';
+ const tips={LTV:ltv===0?'이 조건에서는 주택 구입 목적 주담대를 받을 수 없습니다. 기존 주택을 6개월 안에 처분하는 조건이면 무주택자와 같은 LTV가 적용됩니다.':'LTV는 지역·주택 수·생애최초 여부에 따라 달라집니다.','주택가격별 한도':'수도권·규제지역은 LTV와 별도로 주택 가격에 따라 대출 총액 상한이 있습니다.',DSR:'대출 기간을 늘리거나 기존 대출을 줄이면 DSR 한도가 올라갑니다.'+(r.dsr===40?' 2금융권은 DSR 50%까지 가능하지만 금리가 높습니다.':'')};
+ $('lWhy').innerHTML=`<p style="margin-top:0"><b>${bind}</b> 규제가 한도를 정했습니다.</p><p class="muted">LTV: ${r.why}. 주택 가격 ${man(price)} × ${ltv}% = ${man(ltvAmt)}${r.capTxt?`<br>주택가격별 한도: ${r.capTxt}`:''}<br>DSR: 연소득 ${man(inc)} × ${dsr}% − 기존 원리금 ${man(debt)} = 연 ${man(Math.max(room,0))}까지 갚을 수 있음. 금리 ${R}% + 스트레스 ${st}%p = ${(R+st).toFixed(2)}%, ${y}년으로 계산하면 ${man(byDsr)}.${r.maxY&&yIn>r.maxY?`<br>수도권·규제지역 주담대는 만기 ${r.maxY}년까지라 ${r.maxY}년으로 계산했습니다.`:''}</p><p class="muted">${tips[bind]}</p><p class="muted" style="margin-bottom:0;font-size:13px">근거: 금융위원회 25.6.27 가계부채 관리 강화 방안 · 25.10.15 주택시장 안정화 대책 · 25.12.10 스트레스 DSR 운영방안 · 26.6.30 규제지역 추가 지정 (${RULE_DATE} 확인). 실제 한도는 금융회사 심사와 정책상품(디딤돌·보금자리론) 기준에 따라 다릅니다.</p>`;
 };
+['lZ','lA','lH','lB'].forEach(id=>$(id).addEventListener('change',applyRule));
 const calcRefi=()=>{const B=numv('rB'),o=numv('rO'),nr=numv('rN'),n=Math.round(numv('rY')*12),fr=numv('rF'),el=numv('rE'),per=numv('rP'),etc=numv('rC');
  if(!B||!n)return;
  const mo=pmt(B,o,n),mn2=pmt(B,nr,n),save=mo-mn2,fee=per>0?B*fr/100*Math.max(0,per-el)/per:0,cost=fee+etc,net=save*n-cost,be=save>0?Math.ceil(cost/save):Infinity;
@@ -369,7 +400,7 @@ const calcAll=()=>{calcPay();calcLimit();calcRefi()};
 let pane='pay';
 const showPane=p=>{pane=p;document.querySelectorAll('[data-pane]').forEach(d=>d.hidden=d.dataset.pane!==p);document.querySelectorAll('#ctabs .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===p))};
 document.querySelectorAll('#ctabs .btn').forEach(b=>b.addEventListener('click',()=>{showPane(b.dataset.c);const t=$('ctabs').getBoundingClientRect().top;if(t<60||t>innerHeight*0.5)$('ctabs').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}));
-showPane('pay');calcAll();
+showPane('pay');applyRule();calcAll();
 
 /* ---- 상담신청 ----
    공개 사이트: 구글폼 "금리노트 상담신청"으로 전송 → 응답이 구글시트 "금리노트 상담신청 접수"에 쌓임.
