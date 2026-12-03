@@ -1,0 +1,25 @@
+---
+/* 배지 (8-4): 연한 배경 + 진한 글자, 높이 24, 모서리 6.
+   up/down은 색만으로 구분하지 않도록 ▲/▼ 기호를 붙인다(8-2). */
+interface Props { tone?: 'info' | 'warn' | 'neutral' | 'up' | 'down'; class?: string }
+const { tone = 'info', class: cls } = Astro.props;
+---
+<span class:list={['badge', tone, cls]}>
+  {tone === 'up' && <><span aria-hidden="true">▲</span><span class="sr">상승 </span></>}
+  {tone === 'down' && <><span aria-hidden="true">▼</span><span class="sr">하락 </span></>}
+  <slot />
+</span>
+
+<style>
+  .badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    min-height: 24px; padding: 2px 8px; border-radius: 8px;
+    font-size: .75rem; font-weight: 700; line-height: 1.3; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .info    { background: var(--priSoft); color: var(--pri); }
+  .warn    { background: var(--accSoft); color: var(--accStrong); }
+  .neutral { background: var(--muted);   color: var(--sub); }
+  .up      { background: var(--accSoft); color: var(--up); }
+  .down    { background: light-dark(#e6eefb, #1b2638); color: var(--down); }
+</style>

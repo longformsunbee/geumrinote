@@ -1,0 +1,55 @@
+/* 금리노트 디자인 토큰 (docs/GUIDE.md 8-2)
+   2026-12-04 디자인 개편: Figma 시안 "A안 · 민트 프레시" 채택
+   (Figma: https://www.figma.com/design/ulTcJvOJ3q4SzTaFr6GB8S)
+   흰 바탕 + 연회색 카드 + 맑은 민트 + 앰버 포인트, 둥근 모서리 크게.
+   색 대비: 작은 글씨에 쓰는 색은 배경 대비 4.5 이상(WCAG AA, 16-2).
+   --brand·--acc 는 아이콘·큰 숫자·장식용. 작은 글씨와 채움 버튼은 --pri, --accStrong 을 쓴다. */
+:root {
+  color-scheme: light dark;
+
+  /* 바탕·글자 */
+  --bg:       light-dark(#ffffff, #111816);
+  --card:     light-dark(#ffffff, #1a2320);
+  --muted:    light-dark(#f3f6f8, #1a2320);   /* 연회색 카드 면 */
+  --ink:      light-dark(#191f28, #e8edf0);
+  --sub:      light-dark(#5f6b78, #9aa5af);   /* 흰 5.44 · 연회색 5.01 */
+  --line:     light-dark(#e8ebee, #26312d);
+
+  /* 주색 (민트) */
+  --brand:    light-dark(#0fa678, #3dd3a3);   /* 장식·아이콘·큰 면 */
+  --pri:      light-dark(#087f5b, #3dd3a3);   /* 글자·채움 버튼 (흰 글자 5.00) */
+  --priInk:   light-dark(#ffffff, #0b1a15);
+  --priSoft:  light-dark(#eef9f4, #17302a);   /* --pri 글자 4.64 */
+  --band:     light-dark(#087f5b, #12332a);
+
+  /* 강조 (앰버) */
+  --acc:      light-dark(#ff9f1c, #ffb547);   /* 장식·그래프 */
+  --accStrong:light-dark(#a85800, #ffb547);   /* 작은 앰버 글씨·앰버 채움 버튼 */
+  --accInk:   light-dark(#ffffff, #1f1300);
+  --accSoft:  light-dark(#fff4e2, #3a2a12);   /* --accStrong 글자 4.75 */
+
+  /* 상태 */
+  --up:       light-dark(#c23a2e, #ff7b6e);   /* 상승 ▲ */
+  --down:     light-dark(#2563c9, #7aa7ff);   /* 하락 ▼ */
+  --warn:     light-dark(#9a6700, #e3b341);
+
+  --footBg: #191f28; --footInk: #cfd6dc; --footHead: #ffffff;
+
+  /* 그림자 (아주 옅게) */
+  --shadow:     0 4px 16px rgb(15 25 40 / .06);
+  --shadow-top: 0 -4px 16px rgb(15 25 40 / .07);
+
+  /* 모양·간격·폭 */
+  --radius-sm: 10px; --radius: 16px; --radius-lg: 22px; --radius-pill: 999px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 72px;
+  --content: 1120px;
+  --narrow: 760px;
+  --header-h: 64px;
+  --tabbar-h: 64px;
+  --sticky-h: 72px;
+
+  --font: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }

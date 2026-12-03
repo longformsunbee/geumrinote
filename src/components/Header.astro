@@ -1,0 +1,61 @@
+---
+/* 헤더 (8-4): 64px, 로고 · 메뉴 4개 · 상담 버튼. 스크롤하면 아래 1px 선.
+   모바일(900px 이하)에서는 메뉴·상담 버튼을 숨기고 하단 탭바가 대신한다. */
+import Button from './Button.astro';
+import { url, isCurrent, MAIN_NAV } from '../lib/nav';
+interface Props { preview?: boolean }
+const { preview = false } = Astro.props;
+const path = Astro.url.pathname;
+---
+<header class:list={['hd', { preview }]} data-hd={!preview ? '' : undefined} data-print="hide">
+  <div class="wrap row">
+    <a class="logo" href={url('')}><span class="mark" aria-hidden="true">%</span>금리노트</a>
+    <nav aria-label={preview ? '주 메뉴 (미리보기)' : '주 메뉴'}>
+      <ul>
+        {MAIN_NAV.map((i) => (
+          <li><a href={url(i.href)} aria-current={!preview && isCurrent(path, i.href) ? 'page' : undefined}>{i.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+    <div class="cta"><Button href={url('consult/')} variant="pri">무료 상담신청</Button></div>
+  </div>
+</header>
+
+{!preview && (
+  <script>
+    const h = document.querySelector('[data-hd]');
+    const onScroll = () => h?.toggleAttribute('data-scrolled', window.scrollY > 0);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  </script>
+)}
+
+<style>
+  .hd {
+    position: sticky; top: 0; z-index: 30;
+    background: var(--card); border-bottom: 1px solid transparent;
+  }
+  .hd[data-scrolled], .hd.preview { border-bottom-color: var(--line); }
+  .hd.preview { position: relative; z-index: auto; }
+  .row { display: flex; align-items: center; gap: 28px; min-height: var(--header-h); }
+  .logo {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap;
+    font-weight: 900; font-size: 1.25rem; color: var(--ink); text-decoration: none;
+  }
+  .mark {
+    width: 1.875rem; height: 1.875rem; border-radius: 9px; flex-shrink: 0;
+    background: var(--brand); color: var(--priInk); display: grid; place-items: center; font-size: 1rem;
+  }
+  ul { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; }
+  nav a {
+    display: inline-flex; align-items: center; min-height: 44px;
+    color: var(--ink); text-decoration: none; font-weight: 500; white-space: nowrap;
+  }
+  nav a:hover { color: var(--pri); }
+  nav a[aria-current="page"] { color: var(--pri); font-weight: 700; box-shadow: inset 0 -2px 0 var(--pri); }
+  .cta { margin-left: auto; }
+  @media (max-width: 900px) {
+    nav, .cta { display: none; }
+    .hd.preview nav, .hd.preview .cta { display: none; }
+  }
+</style>

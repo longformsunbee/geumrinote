@@ -1,0 +1,32 @@
+---
+/* 하단 고정 CTA 바 (8-4, A19): 안심 문구 + 버튼.
+   모바일에서는 하단 탭바 바로 위에 붙는다(16-1). 쓰는 페이지는 BaseLayout에 sticky를 켠다.
+   preview는 /styleguide용(고정 위치 아님). */
+import Button from './Button.astro';
+interface Props { text: string; button: string; href: string; preview?: boolean }
+const { text, button, href, preview = false } = Astro.props;
+---
+<div class:list={['sticky', { preview }]} role="region" aria-label={preview ? '하단 고정 안내 (미리보기)' : '하단 고정 안내'} data-print="hide">
+  <div class="wrap row">
+    <p>{text}</p>
+    <Button href={href} variant="pri">{button}</Button>
+  </div>
+</div>
+
+<style>
+  .sticky {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+    background: var(--card); border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 18px rgb(10 30 25 / .06);
+  }
+  .sticky.preview { position: relative; z-index: auto; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: calc(var(--sticky-h) - 1px); padding-top: 10px; padding-bottom: 10px; }
+  p { margin: 0; font-size: .875rem; color: var(--sub); }
+  @media (max-width: 900px) {
+    .sticky:not(.preview) { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 420px) {
+    .row { gap: 8px; }
+    p { font-size: .8125rem; }
+  }
+</style>

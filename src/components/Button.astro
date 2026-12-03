@@ -1,0 +1,52 @@
+---
+/* 버튼 (8-4). href가 있으면 링크, 없으면 button.
+   state는 /styleguide에서 hover·focus 모습을 고정해 보여 줄 때만 쓴다. */
+interface Props {
+  href?: string;
+  variant?: 'pri' | 'acc' | 'line' | 'ghost';
+  size?: 'md' | 'lg' | 'sm';
+  type?: 'button' | 'submit';
+  disabled?: boolean;
+  newTab?: boolean;
+  state?: 'hover' | 'focus';
+  class?: string;
+  [key: string]: unknown;
+}
+const { href, variant = 'line', size = 'md', type = 'button', disabled = false, newTab = false, state, class: cls, ...rest } = Astro.props;
+const classes = ['btn', variant, size, state && `is-${state}`, cls];
+---
+{href && !disabled ? (
+  <a class:list={classes} href={href} target={newTab ? '_blank' : undefined} rel={newTab ? 'noopener' : undefined} {...rest}>
+    <slot />{newTab && <span class="sr"> (새 창)</span>}
+  </a>
+) : href && disabled ? (
+  <a class:list={classes} role="link" aria-disabled="true" {...rest}><slot /></a>
+) : (
+  <button class:list={classes} type={type} disabled={disabled} {...rest}><slot /></button>
+)}
+
+<style>
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 0 20px; border-radius: 14px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    font: 700 .9375rem/1.2 var(--font); text-decoration: none; white-space: nowrap;
+    cursor: pointer;
+  }
+  .sm { min-height: 36px; padding: 0 14px; font-size: .875rem; }
+  .lg { min-height: 52px; padding: 0 26px; font-size: 1.0625rem; border-radius: 16px; }
+  .sm { border-radius: 12px; }
+  .pri { background: var(--pri); border-color: var(--pri); color: var(--priInk); }
+  .acc { background: var(--accStrong); border-color: var(--accStrong); color: var(--accInk); }
+  .ghost { background: transparent; border-color: transparent; color: var(--pri); }
+
+  .btn:hover, .btn.is-hover { border-color: var(--pri); }
+  .pri:hover, .pri.is-hover, .acc:hover, .acc.is-hover { filter: brightness(1.08); }
+  .ghost:hover, .ghost.is-hover { background: var(--priSoft); border-color: transparent; }
+  .btn:focus-visible, .btn.is-focus { outline: 3px solid var(--accStrong); outline-offset: 2px; }
+
+  .btn:disabled, .btn[aria-disabled="true"] {
+    cursor: not-allowed; filter: none;
+    background: var(--muted); border-color: var(--line); color: var(--sub);
+  }
+</style>

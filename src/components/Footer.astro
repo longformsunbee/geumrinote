@@ -1,0 +1,32 @@
+---
+/* 푸터 (8-4, 14-2 "지금" 단계): 운영 정보 + 고지 + 링크.
+   등록번호 등 아직 없는 정보는 지어내지 않고 "확정 후 기재"로 둔다. */
+import { url } from '../lib/nav';
+const year = 2026;
+---
+<footer class="ft">
+  <div class="wrap grid">
+    <b class="brand">금리노트</b>
+    <p>금리 정보는 은행연합회·한국은행·한국주택금융공사·주택도시기금 공시를 바탕으로 제공하며, 실제 적용 금리와 한도는 금융회사 심사 결과에 따라 달라집니다. 이 사이트는 대출 상품을 판매·중개하지 않습니다.</p>
+    <p>상호 · 대표자 · 사업자등록번호 · 대출모집인 등록번호 · 소속 금융회사: 운영 정보 확정 후 기재</p>
+    <ul class="links">
+      <li><a href={url('about/')}>운영 정보</a></li>
+      <li><a href={url('privacy/')}><b>개인정보처리방침</b></a></li>
+      <li><a href={url('terms/')}>이용안내</a></li>
+    </ul>
+    <small>© {year} 금리노트</small>
+  </div>
+</footer>
+
+<style>
+  .ft { background: var(--footBg); color: var(--footInk); padding: 40px 0 48px; font-size: .8125rem; }
+  .grid { display: grid; gap: 10px; }
+  .brand { color: var(--footHead); font-size: 1.0625rem; }
+  p { margin: 0; max-width: 72ch; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; margin: 4px 0 0; padding: 0; }
+  .links a { color: var(--footHead); display: inline-flex; min-height: 44px; align-items: center; }
+  @media print {
+    .ft { background: none; color: #4a5550; border-top: 1px solid #c9cfcc; padding: 12pt 0 0; }
+    .brand, .links a { color: #16202a; }
+  }
+</style>

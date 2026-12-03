@@ -1,0 +1,42 @@
+---
+/* 공통 레이아웃: 본문 바로가기 · 헤더 · 본문 · 푸터 · 모바일 하단 탭바 */
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import MobileTabBar from '../components/MobileTabBar.astro';
+import { url } from '../lib/nav';
+
+interface Props {
+  title: string;              // 페이지 제목 (뒤에 " | 금리노트"가 붙는다)
+  description?: string;
+  noindex?: boolean;
+  sticky?: boolean;           // 하단 고정 CTA가 있는 페이지
+}
+const { title, description = '공시된 대출금리를 한 화면에서 비교하고, 내 조건으로 월 상환액·한도·갈아타기 손익·잔금 일정까지 계산해 보세요.', noindex = false, sticky = false } = Astro.props;
+const fullTitle = title.includes('금리노트') ? title : `${title} | 금리노트`;
+const FONT = 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap';
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#18201d" />
+    <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href={FONT} media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href={FONT} /></noscript>
+  </head>
+  <body class:list={{ 'has-sticky': sticky }}>
+    <a class="skip" href="#main">본문 바로가기</a>
+    <Header />
+    <main id="main" tabindex="-1"><slot /></main>
+    <Footer />
+    <MobileTabBar />
+  </body>
+</html>

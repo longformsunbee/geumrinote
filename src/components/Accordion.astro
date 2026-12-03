@@ -1,0 +1,28 @@
+---
+/* 아코디언 (8-4): <details> 기반. FAQ·Q&A용. name을 같게 주면 하나만 열린다. */
+interface Props { summary: string; open?: boolean; name?: string; state?: 'hover' | 'focus' }
+const { summary, open = false, name, state } = Astro.props;
+---
+<details class="acc" open={open} name={name}>
+  <summary class:list={[state && `is-${state}`]}>{summary}</summary>
+  <div class="body"><slot /></div>
+</details>
+
+<style>
+  .acc { border-bottom: 1px solid var(--line); }
+  summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px;
+    min-height: 52px; padding: 12px 4px; font-weight: 700;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: ""; margin-left: auto; flex-shrink: 0; width: 10px; height: 10px;
+    border-right: 2px solid var(--sub); border-bottom: 2px solid var(--sub);
+    transform: translateY(-3px) rotate(45deg);
+  }
+  .acc[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+  summary:hover, summary.is-hover { color: var(--pri); }
+  summary:focus-visible, summary.is-focus { outline: 3px solid var(--accStrong); outline-offset: 2px; border-radius: 6px; }
+  .body { padding: 0 4px 16px; color: var(--ink); }
+  .body :global(p:last-child) { margin-bottom: 0; }
+</style>

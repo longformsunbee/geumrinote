@@ -7,4 +7,5 @@ export default defineConfig({
   base: '/geumrinote/',
   output: 'static',
   trailingSlash: 'always',
+  devToolbar: { enabled: false },
 });

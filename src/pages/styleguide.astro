@@ -1,0 +1,193 @@
+---
+/* /styleguide (Phase 1 완료 기준): 모든 컴포넌트의 기본·hover·focus·disabled 상태를 밝은/어두운 화면에 나란히 보여 준다.
+   예시 숫자는 화면 확인용 표본이며 실제 금리 데이터가 아니다. */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import MobileTabBar from '../components/MobileTabBar.astro';
+import Footer from '../components/Footer.astro';
+import Button from '../components/Button.astro';
+import Badge from '../components/Badge.astro';
+import Card from '../components/Card.astro';
+import SourceStamp from '../components/SourceStamp.astro';
+import Accordion from '../components/Accordion.astro';
+import StickyCTA from '../components/StickyCTA.astro';
+import NoticeBlock from '../components/NoticeBlock.astro';
+import { url } from '../lib/nav';
+
+const COLORS = ['bg', 'card', 'muted', 'ink', 'sub', 'line', 'brand', 'pri', 'priSoft', 'acc', 'accStrong', 'accSoft', 'band', 'up', 'down', 'warn'];
+const ICONS = [
+  { file: 'mortgage', label: '주담대' }, { file: 'jeonse', label: '전세대출' }, { file: 'credit', label: '신용대출' },
+  { file: 'refinance', label: '대환' }, { file: 'calculator', label: '계산기' }, { file: 'guide', label: '가이드' },
+];
+const THEMES = [
+  { key: 'light', label: '밝은 화면' },
+  { key: 'dark', label: '어두운 화면' },
+] as const;
+const VARIANTS = [
+  { v: 'pri', label: '주요' },
+  { v: 'acc', label: '강조' },
+  { v: 'line', label: '기본' },
+  { v: 'ghost', label: '텍스트' },
+] as const;
+const STATES = [
+  { s: undefined, label: '기본' },
+  { s: 'hover', label: 'hover' },
+  { s: 'focus', label: 'focus' },
+  { s: 'disabled', label: '비활성' },
+] as const;
+---
+<BaseLayout title="스타일 가이드" noindex sticky>
+  <div class="wrap section">
+    <p class="eyebrow">Phase 1 · 디자인 시스템</p>
+    <h1>스타일 가이드</h1>
+    <p class="muted">금리노트 공통 컴포넌트를 한곳에 모았습니다. 각 항목은 밝은 화면과 어두운 화면에서 함께 보여 줍니다. 이 페이지의 숫자는 화면 확인용 예시이며 실제 금리가 아닙니다.</p>
+    <nav aria-label="스타일 가이드 목차" class="toc">
+      <a href="#colors">색</a><a href="#type">글자</a><a href="#buttons">버튼</a><a href="#badges">배지</a>
+      <a href="#icons">아이콘</a><a href="#cards">카드</a><a href="#stamp">출처 표기</a><a href="#accordion">아코디언</a>
+      <a href="#notice">고지</a><a href="#sticky">하단 고정 바</a><a href="#frame">헤더·탭바·푸터</a>
+    </nav>
+  </div>
+
+  {THEMES.map((t) => (
+    <section class:list={['theme', t.key]} aria-labelledby={`th-${t.key}`}>
+      <div class="wrap section">
+        <h2 id={`th-${t.key}`} class="theme-title">{t.label}</h2>
+
+        <h3 id={t.key === 'light' ? 'colors' : undefined}>색 토큰</h3>
+        <ul class="swatches">
+          {COLORS.map((c) => (
+            <li><span class="chip" style={`background:var(--${c})`}></span><code>--{c}</code></li>
+          ))}
+        </ul>
+
+        <h3 id={t.key === 'light' ? 'type' : undefined}>글자</h3>
+        <div class="type">
+          <p class="h1like">제목 1 · 40/32</p>
+          <p class="h2like">제목 2 · 28/24</p>
+          <p class="h3like">제목 3 · 20/18</p>
+          <p>본문 16 · 한국어는 낱말 단위로 줄을 바꿉니다. 숫자는 같은 폭으로 맞춥니다: <span class="num">1,601,310원 · 3억 1,951만원</span></p>
+          <p class="small">보조 14 · 계산 결과는 참고용이며 실제 상환액은 금융회사 약정에 따릅니다.</p>
+          <p class="caption">캡션 13 · 출처와 기준일 같은 작은 안내</p>
+          <p><a href={url('styleguide/')}>본문 링크</a> · <span class="up-text">▲ 상승 글씨</span> · <span class="down-text">▼ 하락 글씨</span> · <span class="acc-text">앰버 강조 글씨</span></p>
+        </div>
+
+        <h3 id={t.key === 'light' ? 'buttons' : undefined}>버튼</h3>
+        <div class="matrix" role="table" aria-label={`버튼 상태 (${t.label})`}>
+          <div role="row" class="mrow head"><span role="columnheader">종류</span>{STATES.map((s) => <span role="columnheader">{s.label}</span>)}</div>
+          {VARIANTS.map((v) => (
+            <div role="row" class="mrow">
+              <span role="rowheader" class="muted small">{v.label}</span>
+              {STATES.map((s) => (
+                <span role="cell">
+                  <Button variant={v.v} disabled={s.s === 'disabled'} state={s.s === 'hover' || s.s === 'focus' ? s.s : undefined} tabindex={s.s === 'hover' || s.s === 'focus' ? -1 : undefined}>버튼</Button>
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div class="row-gap">
+          <Button variant="pri" size="lg">큰 버튼</Button>
+          <Button variant="line" size="sm">작은 버튼</Button>
+          <Button variant="line" href="https://www.kfb.or.kr" newTab>새 창 링크 버튼</Button>
+        </div>
+
+        <h3 id={t.key === 'light' ? 'badges' : undefined}>배지</h3>
+        <div class="row-gap">
+          <Badge tone="info">공시 기준월</Badge>
+          <Badge tone="info">고정금리</Badge>
+          <Badge tone="warn">확인 필요</Badge>
+          <Badge tone="neutral">신용구간</Badge>
+          <Badge tone="up">0.25%p</Badge>
+          <Badge tone="down">0.10%p</Badge>
+        </div>
+
+        <h3 id={t.key === 'light' ? 'icons' : undefined}>3D 아이콘 (ChatGPT 이미지 생성)</h3>
+        <ul class="icons">
+          {ICONS.map((i) => (
+            <li><img src={url(`images/icons/${i.file}.png`)} alt="" width="64" height="64" loading="lazy" decoding="async" /><span>{i.label}</span></li>
+          ))}
+        </ul>
+
+        <h3 id={t.key === 'light' ? 'cards' : undefined}>카드</h3>
+        <div class="cards">
+          <Card title="기본 카드">
+            <p class="small muted">흰 면 + 얇은 선. 정보 묶음에 씁니다.</p>
+          </Card>
+          <Card title="연회색 카드" tone="muted">
+            <p class="small muted">연회색 면. 보조 정보나 입력 묶음에 씁니다.</p>
+          </Card>
+          <Card title="링크 카드 (전체 클릭)" href={url('styleguide/')}>
+            <p class="small muted">카드 어디를 눌러도 이동합니다. 키보드 포커스는 카드 테두리로 보입니다.</p>
+          </Card>
+        </div>
+
+        <h3 id={t.key === 'light' ? 'stamp' : undefined}>출처 표기 (SourceStamp)</h3>
+        <Card tone="muted">
+          <p class="small" style="margin:0">값이 있을 때</p>
+          <SourceStamp source="은행연합회 소비자포털" sourceHref="https://portal.kfb.or.kr" date="2026-11 공시" next="2026-12-29" />
+          <p class="small" style="margin:12px 0 0">값이 없을 때 (지어내지 않고 "확인 중")</p>
+          <SourceStamp source="금융위원회" date={null} next={null} />
+        </Card>
+
+        <h3 id={t.key === 'light' ? 'accordion' : undefined}>아코디언</h3>
+        <div class="acc-list">
+          <Accordion summary="닫힌 상태 (기본)"><p>내용입니다.</p></Accordion>
+          <Accordion summary="열린 상태" open><p>펼쳐진 내용입니다. FAQ와 Q&amp;A에 씁니다.</p></Accordion>
+          <Accordion summary="hover 상태" state="hover"><p>내용입니다.</p></Accordion>
+          <Accordion summary="focus 상태" state="focus"><p>내용입니다.</p></Accordion>
+        </div>
+
+        <h3 id={t.key === 'light' ? 'notice' : undefined}>고지 (NoticeBlock)</h3>
+        <NoticeBlock open={t.key === 'light'} />
+
+        <h3 id={t.key === 'light' ? 'sticky' : undefined}>하단 고정 바 (StickyCTA)</h3>
+        <StickyCTA preview text="조회 없이 계산만 해요" button="내 조건으로 계산하기" href={url('styleguide/')} />
+
+        <h3 id={t.key === 'light' ? 'frame' : undefined}>헤더 · 하단 탭바 · 푸터</h3>
+        <div class="frame">
+          <Header preview />
+          <p class="caption">하단 탭바 (현재 메뉴: 금리)</p>
+          <MobileTabBar preview current="rates/" />
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <div class="wrap section">
+    <h2>푸터</h2>
+    <p class="muted small">푸터는 밝은·어두운 화면 모두 같은 짙은 바탕을 씁니다.</p>
+  </div>
+  <Footer />
+
+  <StickyCTA text="조회 없이 계산만 해요" button="내 조건으로 계산하기" href={url('styleguide/')} />
+</BaseLayout>
+
+<style>
+  .eyebrow { color: var(--accStrong); font-weight: 700; font-size: .875rem; margin-bottom: 6px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
+  .toc a { display: inline-flex; align-items: center; min-height: 44px; }
+  .theme { background: var(--bg); color: var(--ink); border-top: 1px solid var(--line); }
+  .theme.light { color-scheme: light; }
+  .theme.dark { color-scheme: dark; }
+  .theme-title { display: inline-block; padding: 4px 12px; border-radius: var(--radius-pill); background: var(--card); border: 1px solid var(--line); font-size: 1.125rem; }
+  h3 { margin-top: 36px; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+  .swatches li { display: flex; align-items: center; gap: 10px; font-size: .8125rem; }
+  .chip { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); flex-shrink: 0; }
+  code { font-family: ui-monospace, Consolas, monospace; color: var(--sub); }
+  .type p { margin: 0 0 8px; }
+  .h1like { font-size: 2.5rem; font-weight: 900; line-height: 1.3; }
+  .h2like { font-size: 1.75rem; font-weight: 900; line-height: 1.3; }
+  .h3like { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+  @media (max-width: 900px) { .h1like { font-size: 2rem; } .h2like { font-size: 1.5rem; } .h3like { font-size: 1.125rem; } }
+  .up-text { color: var(--up); } .down-text { color: var(--down); } .acc-text { color: var(--accStrong); }
+  .matrix { display: grid; gap: 10px; overflow-x: auto; padding: 6px 4px; }
+  .mrow { display: grid; grid-template-columns: 4.5em repeat(4, minmax(84px, 1fr)); gap: 10px; align-items: center; }
+  .mrow.head { font-size: .8125rem; color: var(--sub); }
+  .row-gap { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+  .icons li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 12px; border-radius: var(--radius-lg); background: var(--muted); font-size: .8125rem; font-weight: 700; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .acc-list { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0 16px; }
+  .frame { display: grid; gap: 10px; }
+</style>

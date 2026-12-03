@@ -1,18 +1,11 @@
 ---
-// Phase 0: 빈 시작 페이지. 실제 화면은 Phase 1부터 만든다.
+// Phase 1: 공통 레이아웃 적용. 실제 홈 화면은 Phase 2 이후에 만든다.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../lib/nav';
 ---
-<!doctype html>
-<html lang="ko">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>금리노트 v2 (준비 중)</title>
-  </head>
-  <body>
-    <main>
-      <h1>금리노트 v2 준비 중</h1>
-      <p>새 버전을 만들고 있습니다.</p>
-    </main>
-  </body>
-</html>
+<BaseLayout title="금리노트 v2 (준비 중)" noindex>
+  <div class="wrap section">
+    <h1>금리노트 v2 준비 중</h1>
+    <p>새 버전을 만들고 있습니다. 공통 디자인은 <a href={url('styleguide/')}>스타일 가이드</a>에서 볼 수 있습니다.</p>
+  </div>
+</BaseLayout>

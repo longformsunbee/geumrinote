@@ -1,0 +1,31 @@
+---
+/* 출처 · 기준일 · 다음 공시일 한 줄 (8-4, 절대 원칙 4).
+   date/next가 null이면 "확인 중"으로 표시한다(값을 지어내지 않음). next를 아예 안 넘기면 생략. */
+interface Props {
+  source: string;
+  sourceHref?: string;
+  date: string | null;
+  dateLabel?: string;
+  next?: string | null;
+}
+const { source, sourceHref, date, dateLabel = '기준일', next } = Astro.props;
+---
+<p class="stamp">
+  <span>출처 {sourceHref ? <a href={sourceHref} target="_blank" rel="noopener">{source}<span class="sr"> (새 창)</span></a> : source}</span>
+  <span aria-hidden="true">·</span>
+  <span>{dateLabel} <span class="num">{date ?? '확인 중'}</span></span>
+  {next !== undefined && (
+    <>
+      <span aria-hidden="true">·</span>
+      <span>다음 공시 <span class="num">{next ?? '확인 중'}</span></span>
+    </>
+  )}
+</p>
+
+<style>
+  .stamp {
+    display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 12px 0 0;
+    font-size: .8125rem; color: var(--sub); line-height: 1.5;
+  }
+  a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+</style>
