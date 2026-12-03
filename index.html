@@ -77,6 +77,7 @@ td{padding:13px 16px;border-top:1px solid var(--line);vertical-align:middle}
 .unit{position:relative}.unit span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:14px;pointer-events:none}.unit input{padding-right:44px}
 .unit input.auto{background:var(--priSoft);border-color:transparent;color:var(--pri);font-weight:700;cursor:default}
 .fields select{width:100%;min-width:0;text-overflow:ellipsis}
+@media (max-width:480px){.selrow{flex-direction:column;align-items:stretch}.selrow>div{width:100%}}
 .result{background:var(--band);color:#fff;border-radius:20px;padding:28px 30px}
 .result .big{font-size:clamp(34px,5vw,52px);font-weight:900;line-height:1.1}
 .stats{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:14px}.stats small{display:block;opacity:.8;font-size:13px}.stats b{font-size:18px}
@@ -183,11 +184,11 @@ footer b{color:#fff;font-size:17px}
 
   <div class="calc" data-pane="limit" hidden>
     <div class="panel fields">
-      <div class="row" style="gap:12px">
+      <div class="row selrow" style="gap:12px">
         <div style="flex:1"><label for="lZ">규제지역 여부</label><select id="lZ"><option value="reg">규제지역</option><option value="non" selected>비규제지역</option></select></div>
         <div style="flex:1"><label for="lA">주택 소재지</label><select id="lA"><option value="cap" selected>수도권</option><option value="loc">지방</option></select></div>
       </div>
-      <div class="row" style="gap:12px">
+      <div class="row selrow" style="gap:12px">
         <div style="flex:1"><label for="lH">주택 보유</label><select id="lH"><option value="none" selected>무주택</option><option value="first">생애최초 구입</option><option value="cond">1주택 처분조건</option><option value="one">1주택 추가구입</option><option value="multi">다주택</option></select></div>
         <div style="flex:1"><label for="lB">은행권</label><select id="lB"><option value="1" selected>1금융 (은행)</option><option value="2">2금융</option></select></div>
       </div>
