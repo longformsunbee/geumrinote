@@ -58,8 +58,10 @@ input{width:100%}
 label{font-weight:700;font-size:14px;display:block;margin-bottom:6px}
 .tablebox{border:1px solid var(--line);border-radius:16px;overflow-x:auto;background:var(--card)}
 section[id]{scroll-margin-top:68px}
-#pCmp td{white-space:nowrap}
-table{width:100%;border-collapse:collapse}
+[hidden]{display:none!important}
+#ctabs{scroll-margin-top:84px}
+#pCmp td{white-space:nowrap;padding:12px 10px}
+.cmp th{padding:11px 10px}table{width:100%;border-collapse:collapse}
 th{background:var(--bg);color:var(--sub);font-size:13px;text-align:left;padding:11px 16px;cursor:pointer;white-space:nowrap}
 th.r,td.r{text-align:right}
 td{padding:13px 16px;border-top:1px solid var(--line);vertical-align:middle}
@@ -170,7 +172,7 @@ footer b{color:#fff;font-size:17px}
     <div style="display:grid;gap:20px">
       <div class="result"><div id="pLabel" style="opacity:.85">매월 내는 돈</div><div class="big num" id="pBig">-</div>
         <div class="stats" id="pStats"></div></div>
-      <div class="panel"><h3>상환 방식별 비교</h3><div class="tablebox" style="border:0"><table>
+      <div class="panel"><h3>상환 방식별 비교</h3><div class="tablebox" style="border:0"><table class="cmp">
         <thead><tr><th>상환 방식</th><th class="r">첫 달</th><th class="r">마지막 달</th><th class="r">총 이자</th></tr></thead><tbody id="pCmp"></tbody></table></div>
         <p class="muted" id="pTip" style="margin-bottom:0"></p></div>
       <div class="panel"><h3>연도별 남은 원금</h3><div class="bars" id="pBars"></div></div>
@@ -366,7 +368,7 @@ $('pM').addEventListener('change',calcPay);
 const calcAll=()=>{calcPay();calcLimit();calcRefi()};
 let pane='pay';
 const showPane=p=>{pane=p;document.querySelectorAll('[data-pane]').forEach(d=>d.hidden=d.dataset.pane!==p);document.querySelectorAll('#ctabs .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===p))};
-document.querySelectorAll('#ctabs .btn').forEach(b=>b.addEventListener('click',()=>showPane(b.dataset.c)));
+document.querySelectorAll('#ctabs .btn').forEach(b=>b.addEventListener('click',()=>{showPane(b.dataset.c);const t=$('ctabs').getBoundingClientRect().top;if(t<60||t>innerHeight*0.5)$('ctabs').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}));
 showPane('pay');calcAll();
 
 /* ---- 상담신청 ----
