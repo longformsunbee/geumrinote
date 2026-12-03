@@ -176,7 +176,7 @@ footer b{color:#fff;font-size:17px}
       <div class="result"><div id="pLabel" style="opacity:.85">매월 내는 돈</div><div class="big num" id="pBig">-</div>
         <div class="stats" id="pStats"></div></div>
       <div class="panel"><h3>상환 방식별 비교</h3><div class="tablebox" style="border:0"><table class="cmp">
-        <thead><tr><th>상환 방식</th><th class="r">첫 달</th><th class="r">마지막 달</th><th class="r">총 이자</th></tr></thead><tbody id="pCmp"></tbody></table></div>
+        <thead><tr><th>상환 방식</th><th class="r">첫 달</th><th class="r hide-s">마지막 달</th><th class="r">총 이자</th></tr></thead><tbody id="pCmp"></tbody></table></div>
         <p class="muted" id="pTip" style="margin-bottom:0"></p></div>
       <div class="panel"><h3>연도별 남은 원금</h3><div class="bars" id="pBars"></div></div>
     </div>
@@ -354,7 +354,7 @@ const calcPay=()=>{const P=numv('pA'),R=numv('pR'),Y=numv('pN'),n=Math.round(Y*1
  $('pLabel').textContent=`매월 내는 돈 (${NAMES[m]} · ${Y}년${m==='eq'?'':' · 첫 달 기준'})`;
  $('pBig').textContent=won(s.first);
  $('pStats').innerHTML=[['총 이자',man(s.ti)],['총 상환액',man(P+s.ti)],['첫 달 이자',won(P*R/1200)]].map(([a,b])=>`<div><small>${a}</small><b class="num">${b}</b></div>`).join('');
- $('pCmp').innerHTML=Object.keys(all).map(k=>`<tr style="${k===m?'background:var(--priSoft)':''}"><td><b>${NAMES[k]}</b></td><td class="r num">${won(all[k].first)}</td><td class="r num">${won(all[k].last)}</td><td class="r num">${man(all[k].ti)}</td></tr>`).join('');
+ $('pCmp').innerHTML=Object.keys(all).map(k=>`<tr style="${k===m?'background:var(--priSoft)':''}"><td><b>${NAMES[k]}</b></td><td class="r num">${won(all[k].first)}</td><td class="r num hide-s">${won(all[k].last)}</td><td class="r num">${man(all[k].ti)}</td></tr>`).join('');
  $('pTip').textContent=`원금균등은 원리금균등보다 첫 달 부담이 ${man(all.pr.first-all.eq.first)} 크지만, 총이자는 ${man(all.eq.ti-all.pr.ti)} 적습니다.`;
  const step=Math.max(1,Math.ceil(s.bal.length/12)),pts=s.bal.filter((_,i)=>i%step===0||i===s.bal.length-1);
  $('pBars').innerHTML=pts.map((v,i)=>{const yr=i===pts.length-1?s.bal.length-1:i*step;return `<div title="${yr}년 후 ${man(v)}"><i style="height:${Math.max(2,v/P*100)}%"></i><small>${yr}년</small></div>`}).join('');
