@@ -3,6 +3,8 @@
 order: 6
 short: 정책대출
 title: 정책대출 금리비교
+metaTitle: "정책대출 금리비교 | 보금자리론·디딤돌·신생아 특례·버팀목 금리와 요건"
+metaDescription: "보금자리론·디딤돌·신생아 특례·버팀목 대출의 금리 범위와 요건을 공식 출처와 함께 보고, 내가 해당되는지 간이 확인해 보세요."
 widget: policy
 keyNumbers: [base]
 stickyCta:

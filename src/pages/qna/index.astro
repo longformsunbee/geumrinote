@@ -1,0 +1,10 @@
+---
+/* /qna/ Q&A 목록 (GUIDE 7-3, 9-7) */
+import { getCollection } from 'astro:content';
+import ArticleList from '../../components/ArticleList.astro';
+const items = await getCollection('qna');
+---
+<ArticleList kind="qna" items={items}
+  title="대출 Q&A | 금리·한도·상환 궁금증 답변"
+  h1="대출 Q&A"
+  lead="대출을 알아보며 자주 나오는 궁금증에 답합니다. 실제 금리와 한도는 금융회사 심사 결과에 따라 달라집니다." />

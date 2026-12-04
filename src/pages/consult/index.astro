@@ -5,9 +5,10 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NoticeBlock from '../../components/NoticeBlock.astro';
 import { PRODUCTS, TIMES, CONTACT_PHONE } from '../../lib/consult';
+import { url } from '../../lib/nav';
 const tel = CONTACT_PHONE.replaceAll('-', '');
 ---
-<BaseLayout title="상담신청" description="이름과 연락처, 상담 받을 상품을 남기면 금리노트 운영자가 연락드립니다. 상담 신청은 신용점수에 영향이 없습니다.">
+<BaseLayout title="대출 상담신청 | 금리노트 운영자 연락" description="이름과 연락처, 상담 받을 상품을 남기면 금리노트 운영자가 연락드립니다. 상담 신청은 신용점수에 영향이 없습니다.">
   <div class="wrap section cs">
     <div class="cs-info">
       <h1>상담신청</h1>
@@ -57,7 +58,9 @@ const tel = CONTACT_PHONE.replaceAll('-', '');
             <div><dt>이용 목적</dt><dd>대출 상담 연락 및 상담 진행</dd></div>
             <div><dt>보유 기간</dt><dd>상담 종료 후 6개월 이내 파기 (관련 법령에 따라 보관이 필요한 경우 그 기간까지)</dd></div>
             <div><dt>거부할 권리</dt><dd>동의를 거부할 수 있으며, 거부하면 상담 신청을 할 수 없습니다.</dd></div>
+            <div><dt>보관 위치</dt><dd>Google 설문지·스프레드시트 (Google LLC, 해외 서버에 보관될 수 있음)</dd></div>
           </dl>
+          <p class="pv-more"><a href={url('privacy/')}>개인정보처리방침 전체 보기</a></p>
         </details>
         <p class="err" id="err-consent" data-err="consent"></p>
       </div>
@@ -196,6 +199,8 @@ const tel = CONTACT_PHONE.replaceAll('-', '');
   .pv dl div { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 8px; }
   .pv dt { font-weight: 700; color: var(--ink); }
   .pv dd { margin: 0; }
+  .pv-more { margin: 6px 0 0; }
+  .pv-more a { display: inline-flex; min-height: 32px; align-items: center; }
   .err { margin: 0; color: var(--up); font-size: .8125rem; font-weight: 700; }
   .err:empty { display: none; }
   .hp { position: absolute !important; left: -9999px !important; width: 1px !important; height: 1px !important; opacity: 0; }

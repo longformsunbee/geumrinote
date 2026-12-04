@@ -5,7 +5,7 @@ import Field from '../../components/tools/Field.astro';
 import Seg from '../../components/tools/Seg.astro';
 import { MONEY_CHIPS } from '../../lib/tool-chips';
 ---
-<ToolShell slug="refinance" title="갈아타기 손익 계산기" lead="지금 대출을 더 낮은 금리로 갈아탈 때, 아끼는 이자에서 중도상환수수료와 부대비용을 빼면 얼마가 남는지, 몇 달이면 본전인지 계산합니다." note="참고용이며 실제 수수료·이자는 금융회사 약정에 따릅니다.">
+<ToolShell slug="refinance" metaTitle="갈아타기 손익 계산기 | 대환대출 순이익·손익분기 개월 계산" title="갈아타기 손익 계산기" lead="지금 대출을 더 낮은 금리로 갈아탈 때, 아끼는 이자에서 중도상환수수료와 부대비용을 빼면 얼마가 남는지, 몇 달이면 본전인지 계산합니다." note="참고용이며 실제 수수료·이자는 금융회사 약정에 따릅니다.">
   <Fragment slot="form">
     <Field id="balance" label="남은 대출 원금" kind="money" value={250000000} unit="원" max={50000000000} chips={MONEY_CHIPS} />
     <div class="row2">

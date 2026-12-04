@@ -1,0 +1,11 @@
+---
+/* /qna/{slug}/ 글 (GUIDE 9-7). 내용은 src/content/qna/*.md */
+import { getCollection, type CollectionEntry } from 'astro:content';
+import ArticlePage from '../../components/ArticlePage.astro';
+
+export async function getStaticPaths() {
+  return (await getCollection('qna')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+interface Props { entry: CollectionEntry<'qna'> }
+---
+<ArticlePage entry={Astro.props.entry} kind="qna" />

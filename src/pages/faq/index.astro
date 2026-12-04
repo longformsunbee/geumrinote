@@ -1,0 +1,76 @@
+---
+/* /faq/ 자주 묻는 질문 (GUIDE 9-7, A14): TOP10 + 카테고리 5개 탭. 내용은 src/data/faq.json.
+   JS가 없으면 모든 묶음을 제목과 함께 펼쳐 보여 준다. ?category=data 처럼 열 탭을 고를 수 있다. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Accordion from '../../components/Accordion.astro';
+import faq from '../../data/faq.json';
+import { url } from '../../lib/nav';
+import { breadcrumbLd, faqLd } from '../../lib/seo';
+
+const groups = [
+  { id: 'top', label: 'TOP10', items: faq.items.filter((i) => i.top).slice(0, 10) },
+  ...faq.categories.map((c) => ({ id: c.id, label: c.label, items: faq.items.filter((i) => i.cat === c.id) })),
+];
+const abs = (p: string) => new URL(url(p), Astro.site).href;
+const jsonLd = [breadcrumbLd([{ name: '홈', href: abs('') }, { name: '자주 묻는 질문', href: abs('faq/') }]), faqLd(faq.items)];
+---
+<BaseLayout title="자주 묻는 질문 | 금리 출처·계산 방식·정책대출·상담" description="금리노트의 금리 출처와 갱신 시기, 계산기 계산 방식, 정책대출 판정 기준, 상담 신청과 개인정보 처리를 정리했습니다." jsonLd={jsonLd}>
+  <div class="wrap narrow section fq" data-faq>
+    <nav aria-label="이동 경로" class="crumb"><a href={url('')}>홈</a><span aria-hidden="true"> › </span><span aria-current="page">자주 묻는 질문</span></nav>
+    <h1>자주 묻는 질문</h1>
+    <p class="lead">찾는 답이 없으면 <a href={url('consult/')}>상담신청</a>이나 대표전화 <a href="tel:010-4338-1447">010-4338-1447</a>로 문의해 주세요.</p>
+
+    <div class="tabs" role="tablist" aria-label="질문 묶음" hidden>
+      {groups.map((g, i) => (
+        <button type="button" role="tab" id={`tab-${g.id}`} aria-controls={`panel-${g.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-id={g.id}>{g.label}</button>
+      ))}
+    </div>
+
+    {groups.map((g) => (
+      <section class="panel" id={`panel-${g.id}`} role="tabpanel" aria-labelledby={`tab-${g.id}`} data-id={g.id}>
+        <h2 class="ph-title">{g.label}</h2>
+        {g.items.map((it) => <Accordion summary={it.q} name="faq"><p>{it.a}</p></Accordion>)}
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-faq]');
+  if (root) {
+    const list = root.querySelector<HTMLElement>('[role=tablist]')!;
+    const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[role=tabpanel]')];
+    root.classList.add('js');
+    list.hidden = false;
+    const select = (id: string, focus = false, push = false) => {
+      for (const t of tabs) { const on = t.dataset.id === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); }
+      for (const p of panels) p.hidden = p.dataset.id !== id;
+      if (push) { const u = new URL(location.href); if (id === 'top') u.searchParams.delete('category'); else u.searchParams.set('category', id); history.replaceState(null, '', u); }
+    };
+    const want = new URLSearchParams(location.search).get('category');
+    select(tabs.some((t) => t.dataset.id === want) ? want! : 'top');
+    list.addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLButtonElement>('[role=tab]'); if (t) select(t.dataset.id!, false, true); });
+    list.addEventListener('keydown', (e) => {
+      const i = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+      const go = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (go === undefined) return;
+      e.preventDefault();
+      select(tabs[(go + tabs.length) % tabs.length].dataset.id!, true, true);
+    });
+  }
+</script>
+
+<style>
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
+  .crumb a { color: var(--sub); }
+  .lead { color: var(--sub); }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; margin: 8px 0 12px; padding-bottom: 4px; scrollbar-width: thin; }
+  .tabs[hidden] { display: none; }
+  .tabs button { flex-shrink: 0; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+  .tabs button[aria-selected='true'] { background: var(--pri); border-color: var(--pri); color: var(--priInk); }
+  .panel { margin-bottom: 28px; }
+  .ph-title { font-size: 1.125rem; margin: 0 0 4px; }
+  .js .ph-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .panel p { margin: 0; }
+</style>

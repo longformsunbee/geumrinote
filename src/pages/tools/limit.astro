@@ -10,7 +10,7 @@ import { fmtDateDot, fmtDateKo } from '../../lib/data';
 import regJson from '../../data/regulation.json';
 const reg = regJson;
 ---
-<ToolShell slug="limit" title="대출 한도 계산기" lead="주택담보대출 한도를 LTV(담보 기준)와 스트레스 DSR(소득 기준)로 각각 계산하고, 둘 중 작은 값을 보여 드립니다. 규제 수치는 금융위원회 발표 기준이며 기준일을 함께 표시합니다.">
+<ToolShell slug="limit" metaTitle="대출 한도 계산기 | LTV·스트레스 DSR 주택담보대출 한도 계산" title="대출 한도 계산기" lead="주택담보대출 한도를 LTV(담보 기준)와 스트레스 DSR(소득 기준)로 각각 계산하고, 둘 중 작은 값을 보여 드립니다. 규제 수치는 금융위원회 발표 기준이며 기준일을 함께 표시합니다.">
   <Fragment slot="form">
     <div class="row2">
       <Seg id="zone" legend="규제지역 여부" value="non" options={[{ value: 'reg', label: '규제지역' }, { value: 'non', label: '비규제지역' }]} />

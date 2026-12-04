@@ -1,0 +1,11 @@
+---
+/* /guide/{slug}/ 글 (GUIDE 9-7). 내용은 src/content/guide/*.md */
+import { getCollection, type CollectionEntry } from 'astro:content';
+import ArticlePage from '../../components/ArticlePage.astro';
+
+export async function getStaticPaths() {
+  return (await getCollection('guide')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+interface Props { entry: CollectionEntry<'guide'> }
+---
+<ArticlePage entry={Astro.props.entry} kind="guide" />

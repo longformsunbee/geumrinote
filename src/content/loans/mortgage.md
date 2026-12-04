@@ -3,6 +3,8 @@
 order: 2
 short: 주택담보대출
 title: 주택담보대출 금리비교
+metaTitle: "주택담보대출 금리비교 | 은행별 공시금리·월 상환액·한도 계산"
+metaDescription: "은행연합회가 공시한 은행별 주택담보대출 금리와 코픽스·기준금리를 확인하고, 월 상환액과 LTV·DSR 한도를 계산해 보세요."
 subPurposes:
   - title: 구입자금
     href: loans/balance/

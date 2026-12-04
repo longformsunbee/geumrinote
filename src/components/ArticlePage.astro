@@ -1,0 +1,138 @@
+---
+/* 가이드·Q&A 글 템플릿 (GUIDE 9-7, A13):
+   브레드크럼 → H1 → 카테고리·작성일·수정일 → (Q&A 질문) → 요약 2문단 → 목차 → 번호 섹션(문단 + 2열 표)
+   → 자주 묻는 질문 3개 → 관련 계산기 CTA → 출처. 비운 항목은 [작성 필요]로 보인다. */
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Accordion from './Accordion.astro';
+import Ph from './loans/Ph.astro';
+import NoticeBlock from './NoticeBlock.astro';
+import { url } from '../lib/nav';
+import { TOOLS } from '../lib/tools';
+import { dotDate, breadcrumbLd, faqLd, articleLd } from '../lib/seo';
+
+interface Props { entry: CollectionEntry<'guide'> | CollectionEntry<'qna'>; kind: 'guide' | 'qna' }
+const { entry, kind } = Astro.props;
+const d = entry.data;
+const listName = kind === 'guide' ? '가이드' : 'Q&A';
+const abs = (p: string) => new URL(url(p), Astro.site).href;
+const here = abs(`${kind}/${entry.id}/`);
+const tool = d.tool ? TOOLS.find((t) => t.slug === d.tool) : undefined;
+const faq = d.faq ?? [];
+const description = d.description ?? d.summary?.[0] ?? `${d.title} — ${listName}`;
+
+const jsonLd = d.draft ? [] : [
+  breadcrumbLd([{ name: '홈', href: abs('') }, { name: listName, href: abs(`${kind}/`) }, { name: d.title, href: here }]),
+  articleLd({ title: d.title, description, url: here, publishedAt: d.publishedAt, updatedAt: d.updatedAt, image: abs('og.png') }),
+  faqLd(faq),
+];
+---
+<BaseLayout title={d.title} description={description} noindex={d.draft} ogType="article" jsonLd={jsonLd}>
+  <article class="wrap narrow section art">
+    <nav aria-label="이동 경로" class="crumb">
+      <a href={url('')}>홈</a><span aria-hidden="true"> › </span><a href={url(`${kind}/`)}>{listName}</a><span aria-hidden="true"> › </span><span aria-current="page">{d.title}</span>
+    </nav>
+    <h1>{d.title}</h1>
+    <p class="meta">
+      <span class="cat">{d.category}</span>
+      <span>작성 <time datetime={d.publishedAt}>{dotDate(d.publishedAt)}</time></span>
+      {d.updatedAt && <span>수정 <time datetime={d.updatedAt}>{dotDate(d.updatedAt)}</time></span>}
+    </p>
+    {d.draft && <p class="draft" role="note">작성 중인 샘플 글입니다. 검색에 노출되지 않습니다.</p>}
+
+    {kind === 'qna' && (
+      <section class="q" aria-label="질문">
+        <b>질문</b>
+        {d.question ? <p>{d.question}</p> : <Ph name="질문 원문" block />}
+      </section>
+    )}
+
+    <section class="summary" aria-labelledby="sum-h">
+      <h2 id="sum-h">요약</h2>
+      {d.summary?.length ? d.summary.map((p) => <p>{p}</p>) : <Ph name="요약 2문단" block />}
+    </section>
+
+    {d.sections.length > 0 ? (
+      <nav class="toc" aria-labelledby="toc-h">
+        <h2 id="toc-h">목차</h2>
+        <ol>{d.sections.map((s, i) => <li><a href={`#s${i + 1}`}>{s.title}</a></li>)}</ol>
+      </nav>
+    ) : <Ph name="목차·본문 섹션" block />}
+
+    {d.sections.map((s, i) => (
+      <section class="sec" aria-labelledby={`s${i + 1}`}>
+        <h2 id={`s${i + 1}`}><span class="no">{i + 1}</span>{s.title}</h2>
+        {s.body?.length ? s.body.map((p) => <p>{p}</p>) : <Ph name={`${s.title} 본문`} block />}
+        {s.table && (
+          <div class="tbl">
+            <table>
+              {s.table.caption && <caption>{s.table.caption}</caption>}
+              <thead><tr><th scope="col">{s.table.head[0]}</th><th scope="col">{s.table.head[1]}</th></tr></thead>
+              <tbody>{s.table.rows.map(([a, b]) => <tr><th scope="row">{a}</th><td>{b}</td></tr>)}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    ))}
+
+    <section class="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">자주 묻는 질문</h2>
+      {faq.length ? faq.map((f) => (
+        <Accordion summary={f.q} name="art-faq">{f.a ? <p>{f.a}</p> : <Ph name="답변" />}</Accordion>
+      )) : <Ph name="자주 묻는 질문 3개" block />}
+    </section>
+
+    {tool && (
+      <a class="cta" href={url(`tools/${tool.slug}/`)}>
+        <span><b>{tool.title}</b><small>{tool.desc}</small></span><span aria-hidden="true">→</span>
+      </a>
+    )}
+
+    <section class="src" aria-labelledby="src-h">
+      <h2 id="src-h">출처</h2>
+      {d.sources?.length ? (
+        <ul>{d.sources.map((s) => (
+          <li>{s.href ? <a href={s.href} rel="noopener" target="_blank">{s.title}</a> : s.title}{s.date && <span class="when"> ({dotDate(s.date)})</span>}</li>
+        ))}</ul>
+      ) : <Ph name="출처 목록" block />}
+    </section>
+
+    <NoticeBlock />
+    <p class="back"><a href={url(`${kind}/`)}>← {listName} 목록</a></p>
+  </article>
+</BaseLayout>
+
+<style>
+  .art { display: grid; gap: 20px; }
+  .crumb { font-size: .875rem; color: var(--sub); }
+  .crumb a { color: var(--sub); }
+  h1 { font-size: clamp(1.625rem, 4vw, 2.25rem); margin: 0; }
+  h2 { font-size: 1.25rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: -8px 0 0; color: var(--sub); font-size: .875rem; align-items: center; }
+  .cat { background: var(--priSoft); color: var(--pri); font-weight: 700; border-radius: 999px; padding: 2px 10px; }
+  .draft { margin: 0; background: var(--accSoft); color: var(--accStrong); border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: .875rem; }
+  .q { background: var(--card); border-radius: var(--radius); padding: 16px 18px; }
+  .q b { color: var(--pri); }
+  .q p { margin: 6px 0 0; }
+  .summary { border-left: 4px solid var(--brand); padding-left: 16px; }
+  .summary p { margin: 0 0 .6em; }
+  .toc { background: var(--card); border-radius: var(--radius); padding: 16px 20px; }
+  .toc h2 { font-size: 1rem; margin-bottom: 6px; }
+  .toc ol { margin: 0; padding-left: 1.3em; }
+  .toc a { display: inline-block; min-height: 32px; padding: 4px 0; }
+  .sec h2 { display: flex; gap: 10px; align-items: center; scroll-margin-top: 80px; }
+  .no { flex-shrink: 0; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--pri); color: var(--priInk); font-size: .9375rem; }
+  .sec p { margin: 0 0 .7em; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+  caption { text-align: left; font-weight: 700; padding-bottom: 6px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
+  thead th { background: var(--card); }
+  tbody th { width: 38%; font-weight: 700; }
+  .cta { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--priSoft); border-radius: var(--radius); padding: 16px 20px; text-decoration: none; color: var(--ink); min-height: 44px; }
+  .cta b { display: block; color: var(--pri); }
+  .cta small { color: var(--sub); }
+  .src ul { margin: 0; padding-left: 1.2em; font-size: .9375rem; }
+  .when { color: var(--sub); }
+  .back a { display: inline-flex; min-height: 44px; align-items: center; }
+</style>

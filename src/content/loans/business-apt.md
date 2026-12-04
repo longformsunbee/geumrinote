@@ -4,6 +4,8 @@
 order: 4
 short: 사장님 아파트담보대출
 title: 사장님 아파트담보대출 금리비교
+metaTitle: "사장님 아파트담보대출 | 사업자금 주택담보대출 월 상환액·중도상환수수료 계산"
+metaDescription: "아파트를 담보로 사업자금을 알아보는 사장님을 위해 확인할 점을 정리하고, 월 상환액과 중도상환수수료를 계산해 보세요."
 situationsCount: 8
 subPurposes:
   - title: 주택담보대출에서 보기

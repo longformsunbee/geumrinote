@@ -14,6 +14,7 @@ import BalanceWidget from './BalanceWidget.astro';
 import { keyNumber, type KeyNumber } from '../../lib/key-numbers';
 import { TOOLS } from '../../lib/tools';
 import { url } from '../../lib/nav';
+import { breadcrumbLd, faqLd } from '../../lib/seo';
 
 interface Props { entry: CollectionEntry<'loans'>; others: CollectionEntry<'loans'>[] }
 const { entry, others } = Astro.props;
@@ -22,8 +23,10 @@ const href = (h: string) => (/^https?:/.test(h) ? h : url(h));
 const nums = d.keyNumbers.map(keyNumber).filter((k): k is KeyNumber => k !== null);
 const tools = d.tools.map((s) => TOOLS.find((t) => t.slug === s)!).filter(Boolean);
 const strengths = d.strengths ?? [];
+const abs = (p: string) => new URL(url(p), Astro.site).href;
+const jsonLd = [breadcrumbLd([{ name: '홈', href: abs('') }, { name: d.short, href: abs(`loans/${entry.id}/`) }]), faqLd(d.faq ?? [])];
 ---
-<BaseLayout title={d.title} description={d.metaDescription ?? `${d.title}: 공시 금리와 계산기로 조건을 비교해 보세요.`} sticky>
+<BaseLayout title={d.metaTitle ?? d.title} description={d.metaDescription ?? `${d.title}: 공시 금리와 계산기로 조건을 비교해 보세요.`} jsonLd={jsonLd} sticky>
   <!-- 1. 히어로 -->
   <section class="ll-hero" aria-labelledby="ll-title">
     <div class:list={['wrap', 'hero-grid', { 'has-widget': d.widget === 'balance' }]}>

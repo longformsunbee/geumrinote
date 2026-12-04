@@ -6,8 +6,9 @@ import IndicatorBoard from '../components/IndicatorBoard.astro';
 import BalanceWidget from '../components/loans/BalanceWidget.astro';
 import { meta, fmtDateKo } from '../lib/data';
 import { url } from '../lib/nav';
+const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: '금리노트', url: new URL(url(''), Astro.site).href, inLanguage: 'ko-KR' };
 ---
-<BaseLayout title="금리노트 · 공시 대출금리 비교와 계산" noindex>
+<BaseLayout title="금리노트 | 은행별 대출금리 비교·월 상환액·한도·잔금 일정 계산" jsonLd={[siteLd]}>
   <section class="hero">
     <div class="wrap grid">
       <div class="copy">

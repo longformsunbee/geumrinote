@@ -1,0 +1,84 @@
+---
+/* /privacy/ 개인정보처리방침 (GUIDE 7-3, 13장). 상담신청(/consult/)의 동의 내용과 같은 값을 쓴다.
+   보호책임자 = 장선영 대표 (사용자 지정 2026-12-04). 시행일은 공개일 확정 후 기재. */
+import DocPage from '../../components/DocPage.astro';
+import { url } from '../../lib/nav';
+import { BUSINESS, PRIVACY_OFFICER } from '../../lib/business';
+const name = BUSINESS[0].v;
+const tel = PRIVACY_OFFICER.phone;
+---
+<DocPage title="개인정보처리방침" metaTitle="개인정보처리방침 | 금리노트" path="privacy/"
+  description="금리노트 상담신청에서 받는 개인정보의 항목, 이용 목적, 보유 기간, 국외 보관, 이용자 권리와 보호책임자를 안내합니다."
+  note={`${name}(이하 "운영자")는 금리노트 상담신청에서 받은 개인정보를 「개인정보 보호법」에 따라 처리합니다.`}>
+
+  <h2>1. 처리 목적</h2>
+  <p>대출 상담 연락 및 상담 진행에만 이용합니다. 금리 비교와 계산기는 개인정보를 받지 않습니다.</p>
+
+  <h2>2. 처리 항목</h2>
+  <ul>
+    <li>필수: 이름, 휴대폰 번호, 상담 받을 상품, 연락 가능 시간, 동의 일시</li>
+    <li>선택: 계산 결과 요약 (상담신청에서 "계산 결과 요약 함께 보내기"를 켠 경우에만)</li>
+  </ul>
+
+  <h2>3. 보유 기간과 파기</h2>
+  <ul>
+    <li>상담 종료 후 6개월 이내에 파기합니다. 관련 법령에 따라 보관이 필요한 경우에는 그 기간까지 보관합니다.</li>
+    <li>파기할 때는 저장된 행을 복구할 수 없도록 삭제합니다.</li>
+  </ul>
+
+  <h2>4. 동의를 거부할 권리</h2>
+  <p>개인정보 수집·이용 동의를 거부할 수 있습니다. 거부하면 상담 신청을 할 수 없으며, 금리 비교와 계산기는 그대로 이용할 수 있습니다.</p>
+
+  <h2>5. 제3자 제공</h2>
+  <p>받은 개인정보를 제3자에게 제공하지 않습니다. 상담 과정에서 금융회사 등에 제공이 필요해지면, 제공받는 곳·목적·항목·보유 기간을 알리고 별도로 동의를 받습니다.</p>
+
+  <h2>6. 국외 보관 (Google 서비스 이용)</h2>
+  <p>상담신청 내용은 Google LLC가 제공하는 Google 설문지·스프레드시트에 저장되며, 이 정보는 Google의 해외 서버에 보관될 수 있습니다.</p>
+  <div class="tbl">
+    <table>
+      <tbody>
+        <tr><th scope="row">이전받는 자</th><td>Google LLC</td></tr>
+        <tr><th scope="row">이전 국가</th><td>미국 등 Google 데이터센터가 있는 국가</td></tr>
+        <tr><th scope="row">이전 일시·방법</th><td>상담 신청을 보낼 때 인터넷으로 전송</td></tr>
+        <tr><th scope="row">이전 항목</th><td>2번의 처리 항목</td></tr>
+        <tr><th scope="row">이용 목적·보유 기간</th><td>신청 내용 저장·관리, 3번의 보유 기간까지</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Google의 개인정보 처리는 <a href="https://policies.google.com/privacy?hl=ko" rel="noopener" target="_blank">Google 개인정보처리방침</a>을 따릅니다. 국외 보관을 원하지 않으면 상담신청 대신 대표전화 <a href={`tel:${tel}`}>{tel}</a>로 문의해 주세요.</p>
+
+  <h2>7. 브라우저에만 저장하는 정보</h2>
+  <ul>
+    <li>내 조건 입력 중인 답: 브라우저 탭을 닫으면 지워지는 임시 저장소(sessionStorage)</li>
+    <li>금리 비교에서 고른 신용점수 구간, 상담신청을 보낸 시각(1분 안 중복 전송 방지): 브라우저 저장소(localStorage)</li>
+  </ul>
+  <p>이 값들은 이용자의 브라우저에만 남고 운영자에게 전송되지 않으며, 브라우저 설정에서 지울 수 있습니다. 금리노트는 방문 분석 도구나 광고 쿠키를 쓰지 않습니다. 글꼴을 Google Fonts에서 불러오므로 접속 정보(IP 주소 등)가 Google에 전달될 수 있습니다.</p>
+
+  <h2>8. 안전성 확보 조치</h2>
+  <ul>
+    <li>응답 시트는 운영자와 상담 담당자만 열람할 수 있도록 공유 권한을 제한합니다.</li>
+    <li>운영자 Google 계정은 2단계 인증 등 강화된 보안 설정을 사용합니다.</li>
+    <li>상담신청 내용은 암호화된 연결(HTTPS)로 전송됩니다.</li>
+  </ul>
+
+  <h2>9. 이용자의 권리</h2>
+  <p>언제든지 본인 개인정보의 열람, 정정, 삭제, 처리 정지를 요구할 수 있습니다. 아래 보호책임자에게 전화로 요청하시면 본인 확인 후 지체 없이 처리합니다.</p>
+
+  <h2>10. 개인정보 보호책임자</h2>
+  <dl class="kv">
+    <dt>성명·직책</dt><dd>{PRIVACY_OFFICER.name} {PRIVACY_OFFICER.role}</dd>
+    <dt>연락처</dt><dd><a href={`tel:${tel}`}>{tel}</a></dd>
+  </dl>
+
+  <h2>11. 권익 침해 구제</h2>
+  <p>개인정보 침해에 대한 상담이나 신고는 아래 기관에 할 수 있습니다.</p>
+  <ul>
+    <li>개인정보침해신고센터 (국번 없이) 118 · <a href="https://privacy.kisa.or.kr" rel="noopener" target="_blank">privacy.kisa.or.kr</a></li>
+    <li>개인정보분쟁조정위원회 1833-6972 · <a href="https://www.kopico.go.kr" rel="noopener" target="_blank">kopico.go.kr</a></li>
+    <li>대검찰청 (국번 없이) 1301 · 경찰청 (국번 없이) 182</li>
+  </ul>
+
+  <h2>12. 시행일</h2>
+  <p>이 방침은 <span class="tbd">사이트 공개일 확정 후 기재</span>부터 적용합니다. 내용이 바뀌면 이 화면에 시행일과 함께 알립니다.</p>
+  <p><a href={url('consult/')}>상담신청으로 돌아가기 →</a></p>
+</DocPage>

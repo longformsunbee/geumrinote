@@ -1,0 +1,10 @@
+---
+/* /guide/ 가이드 목록 (GUIDE 7-3, 9-7): 카테고리 필터 */
+import { getCollection } from 'astro:content';
+import ArticleList from '../../components/ArticleList.astro';
+const items = await getCollection('guide');
+---
+<ArticleList kind="guide" items={items}
+  title="대출 가이드 | 잔금대출·전세대출·갈아타기·정책대출 정리"
+  h1="대출 가이드"
+  lead="대출을 알아볼 때 먼저 알아 두면 좋은 기준을 정리합니다. 숫자는 출처와 기준일을 함께 적습니다." />

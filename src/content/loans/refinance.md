@@ -3,6 +3,8 @@
 order: 3
 short: 갈아타기
 title: 대환대출(갈아타기) 금리비교
+metaTitle: "대환대출(갈아타기) 금리비교 | 갈아타기 손익·중도상환수수료 계산"
+metaDescription: "지금 대출을 갈아탈 때 아끼는 이자에서 중도상환수수료와 부대비용을 뺀 순이익과 손익분기 개월을 계산해 보세요."
 widget: refinance
 steps:
   - title: 지금 대출 입력

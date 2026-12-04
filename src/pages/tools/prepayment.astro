@@ -7,7 +7,7 @@ import Seg from '../../components/tools/Seg.astro';
 import { MONEY_CHIPS } from '../../lib/tool-chips';
 const EX = [{ value: 'none', label: '면제 없음' }, { value: 'annual10', label: '연 10% 면제' }, { value: 'half', label: '수수료 50% 면제' }];
 ---
-<ToolShell slug="prepayment" title="중도상환수수료 계산기" lead="잠깐 쓰고 갚을 대출이라면 금리만큼 중도상환수수료가 중요합니다. 두 상품의 이자와 수수료를 더한 총비용을 상환 시점별로 비교합니다." note="참고용이며 실제 수수료는 금융회사 약정(면제 조건·계산 일수)에 따릅니다.">
+<ToolShell slug="prepayment" metaTitle="중도상환수수료 계산기 | 단기 대출 이자+수수료 총비용 비교" title="중도상환수수료 계산기" lead="잠깐 쓰고 갚을 대출이라면 금리만큼 중도상환수수료가 중요합니다. 두 상품의 이자와 수수료를 더한 총비용을 상환 시점별로 비교합니다." note="참고용이며 실제 수수료는 금융회사 약정(면제 조건·계산 일수)에 따릅니다.">
   <Fragment slot="form">
     <Field id="amount" label="대출금(전액 상환 금액)" kind="money" value={584500000} unit="원" max={50000000000} chips={MONEY_CHIPS} />
     <Field id="months" label="상환 시점(대출 후)" kind="int" value={2} unit="개월" min={1} max={120}

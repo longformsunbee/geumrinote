@@ -1,0 +1,7 @@
+# 참고: GitHub Pages 프로젝트 주소(/geumrinote/) 아래의 robots.txt는 검색엔진이 읽지 않습니다.
+# 자체 도메인으로 옮기면 이 파일이 사이트 루트가 되어 적용됩니다. 지금은 사이트맵을
+# 네이버 서치어드바이저·Google Search Console에 직접 등록하세요.
+User-agent: *
+Allow: /
+
+Sitemap: https://longformsunbee.github.io/geumrinote/sitemap.xml

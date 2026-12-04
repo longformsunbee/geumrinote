@@ -1,0 +1,37 @@
+---
+/* 운영 정보·개인정보처리방침·이용안내 공통 틀: 브레드크럼 → H1 → 기준일 → 본문(slot) */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../lib/nav';
+import { breadcrumbLd } from '../lib/seo';
+
+interface Props { title: string; metaTitle?: string; description: string; path: string; note?: string }
+const { title, metaTitle, description, path, note } = Astro.props;
+const abs = (p: string) => new URL(url(p), Astro.site).href;
+---
+<BaseLayout title={metaTitle ?? title} description={description} jsonLd={[breadcrumbLd([{ name: '홈', href: abs('') }, { name: title, href: abs(path) }])]}>
+  <article class="wrap narrow section doc">
+    <nav aria-label="이동 경로" class="crumb"><a href={url('')}>홈</a><span aria-hidden="true"> › </span><span aria-current="page">{title}</span></nav>
+    <h1>{title}</h1>
+    {note && <p class="note">{note}</p>}
+    <slot />
+  </article>
+</BaseLayout>
+
+<style is:global>
+  .doc .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
+  .doc .crumb a { color: var(--sub); }
+  .doc h1 { font-size: clamp(1.625rem, 4vw, 2.25rem); }
+  .doc .note { color: var(--sub); font-size: .9375rem; }
+  .doc h2 { font-size: 1.1875rem; margin-top: 1.8em; }
+  .doc p, .doc li { line-height: 1.75; }
+  .doc ul, .doc ol { padding-left: 1.3em; }
+  .doc .kv { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; background: var(--card); border-radius: var(--radius); padding: 16px 20px; }
+  .doc .kv dt { font-weight: 700; color: var(--sub); }
+  .doc .kv dd { margin: 0; }
+  .doc .tbl { overflow-x: auto; }
+  .doc table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+  .doc th, .doc td { border-bottom: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
+  .doc thead th { background: var(--card); }
+  .doc .tbd { color: var(--accStrong); font-weight: 700; }
+  @media (max-width: 520px) { .doc .kv { grid-template-columns: 1fr; gap: 2px; } .doc .kv dd { margin-bottom: 8px; } }
+</style>

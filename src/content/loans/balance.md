@@ -3,6 +3,8 @@
 order: 1
 short: 잔금대출
 title: 입주·매매 잔금대출 금리비교
+metaTitle: "잔금대출 금리비교 | 잔금 D-day 일정·한도·월 상환액 계산"
+metaDescription: "입주·매매 잔금일까지 남은 기간과 준비 단계를 확인하고, 공시 금리로 대출 한도와 월 상환액을 계산해 보세요."
 eyebrow: 잔금일까지 남은 날짜부터 확인하세요
 widget: balance
 subPurposes:
