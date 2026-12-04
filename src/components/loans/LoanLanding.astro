@@ -1,0 +1,231 @@
+---
+/* 상품 랜딩 공통 틀 (GUIDE 9-4, 16개 섹션). 데이터는 src/content/loans/{slug}.md frontmatter.
+   비어 있는 문안은 <Ph>로 "[작성 필요: 섹션명]" 표시. 대표 수치는 공시 데이터에서만 계산한다. */
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import StickyCTA from '../StickyCTA.astro';
+import NoticeBlock from '../NoticeBlock.astro';
+import Accordion from '../Accordion.astro';
+import SourceStamp from '../SourceStamp.astro';
+import Ph from './Ph.astro';
+import PolicyCards from './PolicyCards.astro';
+import BalanceWidget from './BalanceWidget.astro';
+import { keyNumber, type KeyNumber } from '../../lib/key-numbers';
+import { TOOLS } from '../../lib/tools';
+import { url } from '../../lib/nav';
+
+interface Props { entry: CollectionEntry<'loans'>; others: CollectionEntry<'loans'>[] }
+const { entry, others } = Astro.props;
+const d = entry.data;
+const href = (h: string) => (/^https?:/.test(h) ? h : url(h));
+const nums = d.keyNumbers.map(keyNumber).filter((k): k is KeyNumber => k !== null);
+const tools = d.tools.map((s) => TOOLS.find((t) => t.slug === s)!).filter(Boolean);
+const strengths = d.strengths ?? [];
+---
+<BaseLayout title={d.title} description={d.metaDescription ?? `${d.title}: 공시 금리와 계산기로 조건을 비교해 보세요.`} sticky>
+  <!-- 1. 히어로 -->
+  <section class="ll-hero" aria-labelledby="ll-title">
+    <div class:list={['wrap', 'hero-grid', { 'has-widget': d.widget === 'balance' }]}>
+      <div>
+        <p class="eyebrow">{d.eyebrow ?? <Ph name="히어로 2줄 카피" />}</p>
+        <h1 id="ll-title">{d.title}</h1>
+        {d.sub ? <p class="sub">{d.sub}</p> : <Ph name="히어로 설명" block />}
+        <ul class="strengths" aria-label="강점">
+          {[0, 1, 2].map((i) => <li>{strengths[i] ?? <Ph name={`강점 ${i + 1}`} />}</li>)}
+        </ul>
+      </div>
+      {d.widget === 'balance' && <BalanceWidget />}
+    </div>
+  </section>
+
+  <div class="wrap ll-body">
+    <!-- 2. 하위 목적 (사장님 아파트담보: 이런 경우 / 갈아타기: 단계 / 정책대출: 상품 카드) -->
+    {d.widget === 'policy' && (
+      <section aria-labelledby="sec-policy"><h2 id="sec-policy">정책대출 상품</h2><PolicyCards /></section>
+    )}
+    {d.widget === 'refinance' && d.steps && (
+      <section aria-labelledby="sec-steps">
+        <h2 id="sec-steps">갈아타기, 이렇게 계산해요</h2>
+        <ol class="steps">
+          {d.steps.map((s, i) => <li><span class="no num">{i + 1}</span><b>{s.title}</b>{s.desc && <span class="muted small">{s.desc}</span>}</li>)}
+        </ol>
+        <a class="go" href={url('tools/refinance/')}>갈아타기 손익 계산기로 바로 계산하기<span aria-hidden="true"> →</span></a>
+      </section>
+    )}
+    {d.situationsCount && (
+      <section aria-labelledby="sec-sit">
+        <h2 id="sec-sit">이런 경우 비교가 필요해요</h2>
+        <ul class="cards">
+          {Array.from({ length: d.situationsCount }, (_, i) => d.situations?.[i]).map((s, i) => (
+            <li class="card">{s ? <><b>{s.title}</b>{s.desc ? <p>{s.desc}</p> : <Ph name="상황 설명" />}</> : <Ph name={`상황 카드 ${i + 1}`} />}</li>
+          ))}
+        </ul>
+      </section>
+    )}
+    <section aria-labelledby="sec-sub">
+      <h2 id="sec-sub">목적별로 살펴보기</h2>
+      {d.subPurposes?.length ? (
+        <ul class="cards">
+          {d.subPurposes.map((s) => (
+            <li class:list={['card', { link: !!s.href }]}>
+              {s.badge && <span class="badge">{s.badge}</span>}
+              <b>{s.href ? <a href={href(s.href)}>{s.title}<span aria-hidden="true"> →</span></a> : s.title}</b>
+              {s.desc ? <p>{s.desc}</p> : <Ph name="하위목적 설명" />}
+            </li>
+          ))}
+        </ul>
+      ) : <Ph name="하위목적 카드" block />}
+    </section>
+
+    <!-- 3. 대표 수치 (공시 데이터가 있을 때만) -->
+    {nums.length > 0 && (
+      <section aria-labelledby="sec-num">
+        <h2 id="sec-num">공시로 보는 대표 수치</h2>
+        <ul class="nums">
+          {nums.map((k) => (
+            <li class="card">
+              <span class="muted small">{k.label}</span>
+              <b class="val num">{k.value}</b>
+              <span class="muted small">{k.detail}</span>
+              <SourceStamp source={k.source} sourceHref={k.sourceHref} date={k.date} dateLabel={k.dateLabel} next={k.id === 'base' ? undefined : k.next} />
+              <a class="go" href={url(k.href)}>자세히 보기<span aria-hidden="true"> →</span></a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <!-- 4. 키워드 칩 (가이드/Q&A 링크가 있을 때만) -->
+    <section aria-labelledby="sec-chips">
+      <h2 id="sec-chips">관련 키워드</h2>
+      {d.chips?.length ? <ul class="chips">{d.chips.map((c) => <li><a href={href(c.href)}>{c.label}</a></li>)}</ul> : <Ph name="키워드 칩(가이드·Q&A 링크 생긴 뒤)" block />}
+    </section>
+
+    <!-- 5. 신뢰 문구 (지금 사실인 것만) -->
+    <section aria-labelledby="sec-trust">
+      <h2 id="sec-trust" class="sr">금리노트 이용 안내</h2>
+      {d.trust?.length ? <ul class="trust">{d.trust.map((t) => <li>{t}</li>)}</ul> : <Ph name="신뢰 문구(지금 사실인 것만)" block />}
+    </section>
+
+    <!-- 6. 관련 글 -->
+    <section aria-labelledby="sec-rel">
+      <h2 id="sec-rel">함께 읽을 글</h2>
+      <div class="rel">
+        <div><h3>가이드</h3>{d.related?.guides.length ? <ul>{d.related.guides.map((g) => <li><a href={href(g.href)}>{g.title}</a></li>)}</ul> : <Ph name="가이드 4개" block />}</div>
+        <div><h3>Q&amp;A</h3>{d.related?.qna.length ? <ul>{d.related.qna.map((g) => <li><a href={href(g.href)}>{g.title}</a></li>)}</ul> : <Ph name="Q&A 4개" block />}</div>
+      </div>
+    </section>
+
+    <!-- 7~13. 가이드 본문 -->
+    <article class="guide" aria-labelledby="sec-guide">
+      <h2 id="sec-guide">{d.short} 알아보기</h2>
+      {d.intro?.length ? d.intro.map((p) => <p>{p}</p>) : <Ph name="개요 2문단" block />}
+
+      <h3>꼭 확인할 것</h3>
+      {d.checklist?.length ? (
+        <ul class="check">
+          {d.checklist.map((c) => (
+            <li><b>{c.title}</b>{c.desc ? <p>{c.desc}</p> : <Ph name="체크리스트 설명" />}{c.example ? <p class="ex">예) {c.example}</p> : <Ph name="체크리스트 예시" />}</li>
+          ))}
+        </ul>
+      ) : <Ph name="체크리스트 5개" block />}
+
+      <h3>핵심 용어</h3>
+      {d.terms?.length ? (
+        <dl class="terms">{d.terms.map((t) => <div><dt>{t.term}</dt><dd>{t.desc ?? <Ph name="용어 설명" />}{t.tip && <p class="ex">TIP) {t.tip}</p>}</dd></div>)}</dl>
+      ) : <Ph name="핵심 용어 5개" block />}
+
+      <h3>종류와 용도</h3>
+      {d.types?.length ? <ul class="check">{d.types.map((t) => <li><b>{t.title}</b>{t.desc ? <p>{t.desc}</p> : <Ph name="설명" />}</li>)}</ul> : <Ph name="종류·용도 4~6개" block />}
+
+      <h3>신청 대상</h3>
+      {d.targets?.length ? <ul class="dots">{d.targets.map((t) => <li>{t}</li>)}</ul> : <Ph name="신청 대상 4~5개" block />}
+
+      <h3>자격 요건</h3>
+      {d.requirements?.length ? <ul class="dots">{d.requirements.map((t) => <li>{t}</li>)}</ul> : <Ph name="자격 요건 3~4개" block />}
+
+      <h3>자주 묻는 질문</h3>
+      {d.faq?.length ? (
+        <div class="faq">{d.faq.map((f) => <Accordion summary={f.q} name={`faq-${entry.id}`}>{f.a ? <p>{f.a}</p> : <Ph name="답변" />}</Accordion>)}</div>
+      ) : <Ph name="자주 묻는 질문 6~8개" block />}
+
+      <!-- 14. 기준일 -->
+      <p class="updated">최종 업데이트: {d.updatedAt ?? <Ph name="기준월" />} (정책·금리 환경에 따라 조건은 변동될 수 있습니다.)</p>
+    </article>
+
+    {tools.length > 0 && (
+      <nav class="more" aria-labelledby="sec-tools">
+        <h2 id="sec-tools">함께 쓰는 계산기</h2>
+        <ul>{tools.map((t) => <li><a href={url(`tools/${t.slug}/`)}>{t.title}</a></li>)}</ul>
+      </nav>
+    )}
+    <nav class="more" aria-labelledby="sec-other">
+      <h2 id="sec-other">다른 대출 살펴보기</h2>
+      <ul>{others.map((o) => <li><a href={url(`loans/${o.id}/`)}>{o.data.short}</a></li>)}</ul>
+    </nav>
+
+    <!-- 16. 알려드립니다 -->
+    <div class="notice-wrap"><NoticeBlock /></div>
+  </div>
+
+  <!-- 15. 하단 고정 CTA -->
+  <StickyCTA text={d.stickyCta.text} button={d.stickyCta.button} href={href(d.stickyCta.href)} />
+</BaseLayout>
+
+<style>
+  .ll-hero { background: linear-gradient(180deg, var(--priSoft) 0%, var(--bg) 100%); }
+  .hero-grid { padding-block: clamp(32px, 6vw, 64px); display: grid; gap: 28px; }
+  .hero-grid.has-widget { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: start; }
+  @media (max-width: 900px) { .hero-grid.has-widget { grid-template-columns: minmax(0, 1fr); } }
+  .eyebrow { color: var(--pri); font-weight: 700; margin: 0 0 6px; }
+  h1 { margin: 0 0 12px; }
+  .sub { color: var(--sub); font-size: 1.0625rem; max-width: 36em; }
+  .strengths { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .strengths li { background: var(--card); border-radius: var(--radius-pill); padding: 6px 14px; box-shadow: var(--shadow); font-weight: 700; font-size: .875rem; }
+
+  .ll-body { padding-bottom: 48px; }
+  .ll-body > section, .guide, .more, .notice-wrap { margin-top: 40px; }
+  .ll-body h2 { font-size: 1.375rem; }
+  .cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .card p { margin: 0; font-size: .875rem; color: var(--sub); }
+  .card.link:hover { border-color: var(--pri); }
+  .card.link a { color: var(--ink); text-decoration: none; }
+  .card.link a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+  .card.link:has(a:focus-visible) { outline: 3px solid var(--accStrong); outline-offset: 2px; }
+  .card.link a:focus-visible { outline: none; }
+  .badge { font-size: .75rem; font-weight: 700; color: var(--pri); background: var(--priSoft); border-radius: 999px; padding: 2px 10px; }
+
+  .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .steps li { background: var(--muted); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+  .no { width: 28px; height: 28px; border-radius: 50%; background: var(--pri); color: var(--priInk); display: grid; place-items: center; font-weight: 900; font-size: .875rem; }
+  .go { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+
+  .nums { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .val { font-size: 1.75rem; font-weight: 900; }
+
+  .chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--muted); color: var(--ink); text-decoration: none; font-weight: 700; font-size: .875rem; }
+  .trust { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .trust li { background: var(--priSoft); border-radius: var(--radius); padding: 14px 16px; font-weight: 700; }
+  .rel { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .rel h3 { font-size: 1rem; }
+
+  .guide { max-width: 46em; }
+  .guide h3 { margin-top: 28px; }
+  .check { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .check li { border-left: 3px solid var(--brand); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+  .check p { margin: 0; color: var(--sub); }
+  .ex { color: var(--sub); font-size: .875rem; }
+  .terms { margin: 0; display: grid; gap: 10px; }
+  .terms div { background: var(--muted); border-radius: 12px; padding: 12px 14px; }
+  .terms dt { font-weight: 700; }
+  .terms dd { margin: 4px 0 0; }
+  .dots { padding-left: 1.2em; }
+  .updated { margin-top: 28px; font-size: .8125rem; color: var(--sub); }
+
+  .more ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .more a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--muted); color: var(--ink); text-decoration: none; font-weight: 700; font-size: .875rem; }
+  .more a:hover { color: var(--pri); }
+  .more h2 { font-size: 1.125rem; }
+</style>

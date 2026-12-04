@@ -1,0 +1,13 @@
+---
+/* /loans/{slug}/ 상품 랜딩 6개 (GUIDE 7-3, 9-4). 내용은 src/content/loans/*.md */
+import { getCollection, type CollectionEntry } from 'astro:content';
+import LoanLanding from '../../components/loans/LoanLanding.astro';
+
+export async function getStaticPaths() {
+  const all = (await getCollection('loans')).sort((a, b) => a.data.order - b.data.order);
+  return all.map((entry) => ({ params: { slug: entry.id }, props: { entry, others: all.filter((o) => o.id !== entry.id) } }));
+}
+interface Props { entry: CollectionEntry<'loans'>; others: CollectionEntry<'loans'>[] }
+const { entry, others } = Astro.props;
+---
+<LoanLanding entry={entry} others={others} />
