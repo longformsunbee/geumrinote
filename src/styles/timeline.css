@@ -1,0 +1,32 @@
+/* 잔금 타임라인 공통 스타일 (GUIDE 9-8). JS가 그리므로 전역 + .tlv 접두어. src/scripts/timeline-view.ts */
+.tlv-top { display: flex; align-items: center; gap: 16px; }
+.tlv-gauge { width: 104px; flex-shrink: 0; }
+.tlv-gauge svg { display: block; width: 100%; height: auto; }
+.tlv-track { fill: none; stroke: var(--muted); stroke-width: 10; }
+.tlv-fill { fill: none; stroke: var(--brand); stroke-width: 10; stroke-linecap: round; }
+.tlv-g1 { fill: var(--sub); font-size: 11px; }
+.tlv-g2 { fill: var(--ink); font-size: 17px; font-weight: 900; }
+.tlv-big { margin: 0; font-size: clamp(1.9rem, 5vw, 2.5rem); font-weight: 900; line-height: 1.2; color: var(--pri); letter-spacing: -.02em; }
+.tlv-sub { margin: 2px 0 0; font-size: .875rem; color: var(--sub); }
+.tlv-status { margin: 4px 0 0; font-size: .9375rem; font-weight: 700; }
+
+.tlv-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.tlv-list li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+@media (max-width: 480px) { .tlv-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.tlv-when { display: flex; flex-direction: column; font-size: .8125rem; color: var(--sub); }
+.tlv-when b { font-size: 1rem; color: var(--ink); }
+.tlv-what { min-width: 0; }
+.tlv-what p { margin: 2px 0 0; font-size: .875rem; color: var(--sub); }
+.tlv-left { font-size: .75rem; color: var(--sub); }
+.tlv-past { background: var(--muted) !important; border-color: transparent !important; color: var(--sub); }
+.tlv-past .tlv-when b, .tlv-past .tlv-what b { color: var(--sub); }
+.tlv-current { border-color: var(--pri) !important; background: var(--priSoft) !important; }
+.tlv-now { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--pri); color: var(--priInk); font-size: .75rem; font-weight: 700; }
+
+.tlv-ics {
+  min-height: 44px; padding: 0 16px; border-radius: 12px; cursor: pointer; font: 700 .875rem var(--font);
+  border: 1px solid var(--pri); background: var(--card); color: var(--pri);
+}
+.tlv-ics:hover { background: var(--priSoft); }
+.tlv-ics:focus-visible { outline: 3px solid var(--accStrong); outline-offset: 2px; }
+.tlv-note { margin: 10px 0 0; font-size: .75rem; color: var(--sub); }

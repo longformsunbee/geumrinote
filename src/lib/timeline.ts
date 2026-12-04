@@ -18,6 +18,20 @@ export function datedStages(stages: Stage[], balanceDate: string, today: string)
   return dated.map((s, i) => ({ ...s, state: i < cur ? 'past' : i === cur ? 'current' : 'next' }));
 }
 
+/** 오늘(현지 날짜) "YYYY-MM-DD" */
+export const todayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** 남은 일수 → "D-12" / "D-day" / "D+3" */
+export const dLabel = (left: number) => (left === 0 ? 'D-day' : left > 0 ? `D-${left}` : `D+${-left}`);
+/** 단계 오프셋 → "D-100" / "D-day" */
+export const offsetLabel = (offset: number) => (offset === 0 ? 'D-day' : `D${offset}`);
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+/** "2027-03-31" → "2027년 3월 31일 (수)" */
+export const koDate = (s: string) => { const [y, m, d] = s.split('-').map(Number); return `${y}년 ${m}월 ${d}일 (${WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]})`; };
+/** 게이지 채움 비율(0~1): 준비 기간(span일) 중 지나간 비율 */
+export const gaugeFraction = (left: number, span: number) => (span <= 0 ? 1 : Math.min(1, Math.max(0, (span - left) / span)));
+/** 준비 기간 = 가장 이른 단계까지의 일수(기본 100일) */
+export const spanOf = (stages: Stage[]) => Math.max(0, -Math.min(0, ...stages.map((s) => s.offset)));
+
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const compact = (d: string) => d.replaceAll('-', '');
 

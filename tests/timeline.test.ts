@@ -1,5 +1,25 @@
 import { describe, it, expect } from 'vitest';
-import { datedStages, buildIcs, addDays, diffDays, isDateStr } from '../src/lib/timeline';
+import { datedStages, buildIcs, addDays, diffDays, isDateStr, gaugeFraction, spanOf, dLabel, offsetLabel, koDate, todayStr } from '../src/lib/timeline';
+
+describe('게이지·표시 도우미', () => {
+  it('준비 기간 = 가장 이른 단계까지(100일)', () => expect(spanOf(tl.stages)).toBe(100));
+  it('게이지 비율: 시작 전 0, 절반 0.5, 당일·지난 뒤 1', () => {
+    expect(gaugeFraction(150, 100)).toBe(0);
+    expect(gaugeFraction(100, 100)).toBe(0);
+    expect(gaugeFraction(50, 100)).toBe(0.5);
+    expect(gaugeFraction(0, 100)).toBe(1);
+    expect(gaugeFraction(-5, 100)).toBe(1);
+  });
+  it('D 표시', () => {
+    expect([dLabel(12), dLabel(0), dLabel(-3)]).toEqual(['D-12', 'D-day', 'D+3']);
+    expect([offsetLabel(-100), offsetLabel(0)]).toEqual(['D-100', 'D-day']);
+  });
+  it('요일이 붙은 날짜', () => {
+    expect(koDate('2027-03-31')).toBe('2027년 3월 31일 (수)');
+    expect(koDate('2026-12-04')).toBe('2026년 12월 4일 (금)');
+  });
+  it('오늘 날짜 문자열은 현지 날짜', () => expect(todayStr(new Date(2026, 11, 4, 23, 59))).toBe('2026-12-04'));
+});
 import tl from '../src/data/timeline.json';
 
 describe('잔금 타임라인', () => {

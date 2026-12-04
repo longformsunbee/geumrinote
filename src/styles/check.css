@@ -88,6 +88,10 @@
 .ckr .card dl div { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 4px; }
 .ckr .card dt { color: var(--sub); }
 .ckr .card dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.ckr .card .tlv-big { margin: 0; font-size: clamp(1.9rem, 5vw, 2.5rem); color: var(--pri); }
+.ckr .card .tlv-sub { margin: 2px 0 0; }
+.ckr .card .tlv-status { margin: 4px 0 0; color: var(--ink); font-size: .9375rem; }
+.ckr .card .tlv-what p { margin: 2px 0 0; }
 .ckr .why { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--priSoft); font-size: .875rem; }
 .ckr .why.warn { background: var(--accSoft); }
 .ckr .pay { width: 100%; border-collapse: collapse; font-size: .9375rem; }
@@ -95,11 +99,6 @@
 .ckr .pay th:first-child, .ckr .pay td:first-child { text-align: left; }
 .ckr .pay thead th { color: var(--sub); font-size: .8125rem; }
 
-.ckr .tl { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-.ckr .tl li { display: grid; grid-template-columns: 4.5em 6.5em minmax(0, 1fr); gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--muted); font-size: .875rem; }
-.ckr .tl li.past { color: var(--sub); }
-.ckr .tl li.current { background: var(--priSoft); font-weight: 700; }
-@media (max-width: 420px) { .ckr .tl li { grid-template-columns: 4em minmax(0, 1fr); } .ckr .tl .t { grid-column: 1 / -1; } }
 
 .ckr .tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-top: 8px; scrollbar-width: none; }
 .ckr .tabs button {

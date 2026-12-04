@@ -23,6 +23,7 @@ import { url } from '../../lib/nav';
 <script>
   import { flow, parseAnswers, isComplete, missing, toQuery, displayValue, validValue, QUESTIONS, type Answers, type Question } from '../../lib/check';
   import { koreanAmount } from '../../lib/calc';
+  import { todayStr } from '../../lib/timeline';
   import { url } from '../../lib/nav';
 
   const STORE = 'gn-check';
@@ -159,6 +160,8 @@ import { url } from '../../lib/nav';
     const err = el('p', { class: 'ck-err', role: 'alert' });
     if (q.kind === 'date') {
       input.type = 'date';
+      if (q.id === 'date') input.min = todayStr();   // 잔금일은 오늘 이전 선택 불가
+      if (q.id === 'ld') input.max = todayStr();     // 대출받은 날은 오늘까지만
       if (cur && cur !== q.alt?.v) input.value = cur;
     } else {
       input.type = 'text';
@@ -209,6 +212,8 @@ import { url } from '../../lib/nav';
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const v = raw();
+      if (q.id === 'date' && validValue(q, v) && v < todayStr()) { err.textContent = '잔금일은 오늘 이후로 골라 주세요.'; input.focus(); return; }
+      if (q.id === 'ld' && validValue(q, v) && v > todayStr()) { err.textContent = '대출받은 날은 오늘 이전이어야 해요.'; input.focus(); return; }
       if (!validValue(q, v)) {
         err.textContent = q.kind === 'date' ? '날짜를 골라 주세요.'
           : `${q.min ?? 0}${q.unit ?? ''} ~ ${(q.max ?? 0).toLocaleString('ko-KR')}${q.unit ?? ''} 사이로 넣어 주세요.`;

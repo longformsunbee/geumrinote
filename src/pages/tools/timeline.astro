@@ -1,6 +1,8 @@
 ---
-/* /tools/timeline/ 잔금 일정 계산기 (GUIDE 9-5, 9-8). 단계·일수는 src/data/timeline.json. .ics 내보내기. */
+/* /tools/timeline/ 잔금 일정 계산기 (GUIDE 9-5, 9-8). 단계·일수는 src/data/timeline.json.
+   게이지·단계 목록·.ics는 공통 부품(src/scripts/timeline-view.ts)을 쓴다. 잔금일 달력은 오늘 이전을 고를 수 없다. */
 import ToolShell from '../../components/tools/ToolShell.astro';
+import '../../styles/timeline.css';
 import tl from '../../data/timeline.json';
 ---
 <ToolShell slug="timeline" title="잔금 일정 계산기" lead="잔금일을 넣으면 대출 준비 단계를 거꾸로 계산해 날짜로 보여 드립니다. 오늘 해야 할 단계를 확인하고 휴대폰 캘린더에 일정으로 저장하세요." note={tl.note}>
@@ -19,35 +21,25 @@ import tl from '../../data/timeline.json';
 
   <Fragment slot="result">
     <h2 id="result-title">잔금까지 남은 날</h2>
-    <div class="tl-top">
-      <div class="tl-gauge" data-out="gauge" aria-hidden="true"></div>
-      <div>
-        <p class="big num" data-out="big" aria-live="polite">-</p>
-        <p class="big-sub" data-out="sub"></p>
-      </div>
-    </div>
+    <div data-out="head" aria-live="polite"><p class="tlv-big">-</p></div>
     <div class="why" data-out="why" hidden></div>
-    <ol class="tl-list" data-out="list"></ol>
-    <div class="tool-actions"><button type="button" class="tl-ics" data-ics>캘린더에 저장 (.ics)</button></div>
+    <div data-out="list"></div>
+    <div class="tool-actions"><button type="button" class="tlv-ics" data-ics>캘린더에 저장 (.ics)</button></div>
   </Fragment>
 </ToolShell>
 
 <script>
   import { initTool } from '../../scripts/tool-form';
-  import { datedStages, buildIcs, addDays, diffDays, isDateStr, type DatedStage } from '../../lib/timeline';
-  import tl from '../../data/timeline.json';
+  import { addDays, diffDays, isDateStr, todayStr, type DatedStage } from '../../lib/timeline';
+  import { head, stageList, stagesFor, downloadIcs, icsDoneText, SPAN } from '../../scripts/timeline-view';
 
   const $ = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
-  const d = new Date();
-  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const WD = ['일', '월', '화', '수', '목', '금', '토'];
-  const ko = (s: string) => { const [y, m, dd] = s.split('-').map(Number); return `${y}년 ${m}월 ${dd}일 (${WD[new Date(y, m - 1, dd).getDay()]})`; };
-  const dLabel = (n: number) => (n === 0 ? 'D-day' : n > 0 ? `D-${n}` : `D+${-n}`);
-  const SPAN = -Math.min(...tl.stages.map((s) => s.offset)); // 100일
+  const today = todayStr();
 
-  // 처음 값: 오늘 + 100일 (초기화해도 같은 값)
+  // 처음 값: 오늘 + 100일 (초기화해도 같은 값). 잔금일은 오늘 이전 선택 불가
   const dateInput = document.getElementById('date') as HTMLInputElement;
   const initial = addDays(today, SPAN);
+  dateInput.min = today;
   dateInput.dataset.default = initial;
   if (!dateInput.value) dateInput.value = initial;
 
@@ -58,22 +50,14 @@ import tl from '../../data/timeline.json';
     const date = String(v.date), contract = String(v.contract);
     if (!isDateStr(date)) {
       current = [];
-      $('big').textContent = '-'; $('sub').textContent = '잔금일을 넣어 주세요.';
-      $('list').innerHTML = ''; $('gauge').innerHTML = ''; $('why').hidden = true;
+      $('head').innerHTML = '<p class="tlv-big">-</p><p class="tlv-sub">잔금일을 넣어 주세요.</p>';
+      $('list').innerHTML = ''; $('why').hidden = true;
       return;
     }
     currentDate = date;
     const left = diffDays(today, date);
-    current = datedStages(tl.stages, date, today);
-    $('big').textContent = dLabel(left);
-    $('sub').textContent = left < 0 ? `잔금일 ${ko(date)}이 지났습니다.` : `잔금일 ${ko(date)}`;
-
-    // 원형 게이지: 100일 중 지난 비율
-    const done = Math.min(1, Math.max(0, (SPAN - left) / SPAN));
-    const R = 42, C = 2 * Math.PI * R;
-    $('gauge').innerHTML = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" style="fill:none;stroke:var(--muted);stroke-width:10"/>`
-      + `<circle cx="50" cy="50" r="${R}" transform="rotate(-90 50 50)" style="fill:none;stroke:var(--brand);stroke-width:10;stroke-linecap:round" stroke-dasharray="${(C * done).toFixed(1)} ${C.toFixed(1)}"/>`
-      + `<text x="50" y="47" text-anchor="middle" style="fill:var(--sub);font-size:11px">남은 날</text><text x="50" y="64" text-anchor="middle" style="fill:var(--ink);font-size:17px;font-weight:900">${Math.max(0, left)}일</text></svg>`;
+    current = stagesFor(date, today);
+    $('head').innerHTML = head(current, date, left);
 
     const why = $('why');
     const msgs: string[] = [];
@@ -88,41 +72,12 @@ import tl from '../../data/timeline.json';
     why.className = left >= 0 && left < 50 ? 'why warn' : 'why';
     why.innerHTML = msgs.map((m) => `<p>${m}</p>`).join('');
 
-    $('list').innerHTML = current.map((s) => {
-      const dd = diffDays(today, s.date);
-      const tag = s.state === 'current' ? '<span class="tl-now">지금 단계</span>' : s.state === 'past' ? '<span class="sr">(지난 단계)</span>' : '';
-      return `<li class="tl-${s.state}"${s.state === 'current' ? ' aria-current="step"' : ''}><div class="tl-when"><b class="num">${s.offset === 0 ? 'D-day' : `D${s.offset}`}</b><span class="num">${ko(s.date)}</span></div>`
-        + `<div class="tl-what"><b>${s.title}</b> ${tag}<p>${s.detail}</p><span class="tl-left num">${dd > 0 ? `${dd}일 남음` : dd === 0 ? '오늘' : `${-dd}일 지남`}</span></div></li>`;
-    }).join('');
+    $('list').innerHTML = stageList(current, today, 'all');
   });
 
   document.querySelector('[data-ics]')!.addEventListener('click', () => {
-    if (!current.length) return;
-    const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-    const ics = buildIcs(current, { stamp: now, note: tl.note });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-    a.download = `잔금일정_${currentDate.replaceAll('-', '')}.ics`;
-    document.body.append(a); a.click(); a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const n = downloadIcs(current, currentDate);
     const st = document.querySelector<HTMLElement>('[data-status]');
-    if (st) st.textContent = `일정 ${current.length}개를 담은 캘린더 파일을 내려받았습니다. 휴대폰·PC 캘린더에서 열면 추가됩니다.`;
+    if (st && n) st.textContent = icsDoneText(n);
   });
 </script>
-
-<style is:global>
-  .tool .tl-top { display: flex; align-items: center; gap: 16px; }
-  .tool .tl-gauge { width: 104px; flex-shrink: 0; }
-  .tool .tl-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
-  .tool .tl-list li { display: grid; grid-template-columns: 9.5em 1fr; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); }
-  @media (max-width: 480px) { .tool .tl-list li { grid-template-columns: 1fr; gap: 4px; } }
-  .tool .tl-when { display: flex; flex-direction: column; font-size: .8125rem; color: var(--sub); }
-  .tool .tl-when b { font-size: 1rem; color: var(--ink); }
-  .tool .tl-what p { margin: 2px 0 0; font-size: .875rem; color: var(--sub); }
-  .tool .tl-left { font-size: .75rem; color: var(--sub); }
-  .tool .tl-past { background: var(--muted); border-color: transparent; }
-  .tool .tl-past .tl-when b { color: var(--sub); }
-  .tool .tl-current { border-color: var(--pri); background: var(--priSoft); }
-  .tool .tl-now { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--pri); color: var(--priInk); font-size: .75rem; font-weight: 700; }
-  .tool .tl-ics { border-color: var(--pri) !important; color: var(--pri); }
-</style>

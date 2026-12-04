@@ -1,60 +1,73 @@
 ---
-/* 잔금대출 히어로 위젯 (GUIDE 9-4 balance, 9-8): 잔금일을 넣으면 바로 D-day와 단계 날짜. 자세히는 /tools/timeline/ */
+/* 잔금 일정 위젯 (GUIDE 9-4 balance, 9-8): 잔금일을 넣으면 바로 게이지·D-day·지금 할 일·단계 날짜·캘린더 저장.
+   잔금대출 페이지 히어로와 홈 카드에서 쓴다. compact = 홈 카드(목록 없이 머리 부분만). 자세히는 /tools/timeline/ */
+import '../../styles/timeline.css';
 import { url } from '../../lib/nav';
 import tl from '../../data/timeline.json';
+
+interface Props { compact?: boolean; id?: string }
+const { compact = false, id = 'bw' } = Astro.props;
 ---
-<div class="bw" data-balance-widget>
-  <label for="bw-date">잔금일</label>
-  <div class="bw-row">
-    <input id="bw-date" type="date" aria-describedby="bw-note" />
-    <p class="bw-d num" data-bw-d aria-live="polite">-</p>
+<div class:list={['bw', { compact }]} data-balance-widget>
+  <label for={`${id}-date`}>잔금일</label>
+  <input id={`${id}-date`} type="date" aria-describedby={`${id}-note`} />
+  <div class="bw-out" data-bw-head aria-live="polite"></div>
+  {!compact && <div data-bw-list></div>}
+  <p class="tlv-note" id={`${id}-note`}>{tl.note}</p>
+  <div class="bw-acts">
+    {!compact && <button type="button" class="tlv-ics" data-bw-ics>캘린더에 저장 (.ics)</button>}
+    <a class="bw-more" data-bw-more href={url('tools/timeline/')}>{compact ? '단계별 일정 전체 보기' : '단계별 할 일 자세히'}<span aria-hidden="true"> →</span></a>
   </div>
-  <ol class="bw-list" data-bw-list aria-label="단계별 날짜"></ol>
-  <p class="bw-note" id="bw-note">{tl.note}</p>
-  <a class="bw-more" data-bw-more href={url('tools/timeline/')}>단계별 할 일과 캘린더 저장 보기<span aria-hidden="true"> →</span></a>
+  <p class="bw-status" data-bw-status aria-live="polite"></p>
 </div>
 
 <script>
-  import { datedStages, addDays, diffDays, isDateStr } from '../../lib/timeline';
-  import tl from '../../data/timeline.json';
+  import { addDays, diffDays, isDateStr, todayStr, type DatedStage } from '../../lib/timeline';
+  import { head, stageList, stagesFor, downloadIcs, icsDoneText, SPAN } from '../../scripts/timeline-view';
 
-  const root = document.querySelector<HTMLElement>('[data-balance-widget]');
-  if (root) {
-    const input = root.querySelector<HTMLInputElement>('#bw-date')!;
-    const dOut = root.querySelector<HTMLElement>('[data-bw-d]')!;
-    const list = root.querySelector<HTMLElement>('[data-bw-list]')!;
+  document.querySelectorAll<HTMLElement>('[data-balance-widget]').forEach((root) => {
+    const input = root.querySelector<HTMLInputElement>('input[type="date"]')!;
+    const out = root.querySelector<HTMLElement>('[data-bw-head]')!;
+    const list = root.querySelector<HTMLElement>('[data-bw-list]');
     const more = root.querySelector<HTMLAnchorElement>('[data-bw-more]')!;
+    const status = root.querySelector<HTMLElement>('[data-bw-status]')!;
     const base = more.getAttribute('href')!;
-    const d = new Date();
-    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    if (!input.value) input.value = addDays(today, 100);
+    const today = todayStr();
+    input.min = today;                                  // 오늘 이전은 고를 수 없음
+    if (!input.value) input.value = addDays(today, SPAN);
+    let stages: DatedStage[] = [];
     const render = () => {
       const v = input.value;
-      if (!isDateStr(v)) { dOut.textContent = '-'; list.innerHTML = ''; return; }
+      status.textContent = '';
+      if (!isDateStr(v)) { out.innerHTML = '<p class="tlv-sub">잔금일을 골라 주세요.</p>'; if (list) list.innerHTML = ''; stages = []; return; }
       const left = diffDays(today, v);
-      dOut.textContent = left === 0 ? 'D-day' : left > 0 ? `D-${left}` : `D+${-left}`;
-      list.innerHTML = datedStages(tl.stages, v, today).map((s) =>
-        `<li class="bw-${s.state}"${s.state === 'current' ? ' aria-current="step"' : ''}><span class="num">${s.date.slice(5).replace('-', '.')}</span> ${s.title}${s.state === 'current' ? ' <b>지금</b>' : ''}</li>`).join('');
+      stages = stagesFor(v, today);
+      out.innerHTML = head(stages, v, left);
+      if (list) list.innerHTML = stageList(stages, today, 'current');
       more.href = `${base}?date=${v}`;
     };
+    root.querySelector('[data-bw-ics]')?.addEventListener('click', () => {
+      const n = downloadIcs(stages, input.value);
+      if (n) status.textContent = icsDoneText(n);
+    });
     input.addEventListener('input', render);
     input.addEventListener('change', render);
     render();
-  }
+  });
 </script>
 
 <style>
-  .bw { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 18px 20px; }
+  .bw { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 18px 20px; display: grid; gap: 8px; min-width: 0; }
   label { font-weight: 700; }
-  .bw-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
-  input { min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 1rem; }
-  .bw-d { margin: 0; font-size: 2rem; font-weight: 900; color: var(--pri); }
-  .bw-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; font-size: .875rem; }
-  .bw-list :global(li) { padding: 6px 10px; border-radius: 10px; }
-  .bw-list :global(li span) { display: inline-block; min-width: 3.4em; color: var(--sub); }
-  .bw-list :global(.bw-past) { color: var(--sub); }
-  .bw-list :global(.bw-current) { background: var(--priSoft); font-weight: 700; }
-  .bw-list :global(.bw-current b) { color: var(--pri); }
-  .bw-note { margin: 10px 0 0; font-size: .75rem; color: var(--sub); }
+  input { min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 1rem; max-width: 100%; justify-self: start; }
+  input:focus-visible { outline: 3px solid var(--accStrong); outline-offset: 1px; border-color: var(--pri); }
+  .bw-out { margin-top: 6px; }
+  .bw :global(.tlv-list) { margin-top: 6px; }
+  .bw :global(.tlv-list li) { padding: 8px 12px; grid-template-columns: 8.5em minmax(0, 1fr); }
+  .bw :global(.tlv-when span) { font-size: .75rem; }
+  @media (max-width: 480px) { .bw :global(.tlv-list li) { grid-template-columns: minmax(0, 1fr); } }
+  .bw-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
   .bw-more { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+  .bw-status { margin: 0; font-size: .8125rem; color: var(--pri); }
+  .bw-status:empty { display: none; }
 </style>

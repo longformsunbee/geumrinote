@@ -5,6 +5,7 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import NoticeBlock from '../../../components/NoticeBlock.astro';
 import '../../../styles/check.css';
+import '../../../styles/timeline.css';
 import { url } from '../../../lib/nav';
 import { bankRates, fmtDateDot } from '../../../lib/data';
 const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 금융회사 심사 결과에 따라 달라집니다. 이 결과는 대출 승인이나 상품 추천이 아닙니다.';
@@ -27,16 +28,15 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     buyLimits, refiFor, judgePolicy, policyCondOf, dday, elapsedMonths, DEFAULT_FEE, FEE_PERIOD, type Answers, type PolicyVerdict } from '../../../lib/check';
   import { shortTermCost, won, manwon, METHOD_LABEL, EXEMPTION_LABEL, type Method, type Exemption, type Regulation } from '../../../lib/calc';
   import { bankRates, TIER_IDS, TIER_LABEL, type TierId } from '../../../lib/data';
-  import { datedStages, type Stage } from '../../../lib/timeline';
+  import { diffDays, todayStr, type DatedStage } from '../../../lib/timeline';
+  import { head as tlHead, stageList, stagesFor, downloadIcs, icsDoneText, NOTE } from '../../../scripts/timeline-view';
   import { url } from '../../../lib/nav';
   import regJson from '../../../data/regulation.json';
-  import tlJson from '../../../data/timeline.json';
+  let tlStages: DatedStage[] = [];
 
   const reg = regJson as Regulation;
   const root = document.querySelector<HTMLElement>('[data-root]')!;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const now = new Date();
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const today = todayStr();
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
   const pct = (v: number) => `${v.toFixed(2)}%`;
 
@@ -104,9 +104,11 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
 
     /* ---- 잔금 일정 ---- */
     if (a.p === 'buy' && a.date && a.date !== 'none') {
-      const st = datedStages(tlJson.stages as Stage[], a.date, today);
-      html.push(`<h2>잔금 준비 일정</h2><ol class="tl">${st.map((s) => `<li class="${s.state}"><span>${s.offset === 0 ? 'D-day' : `D${s.offset}`}</span><span class="num">${s.date.replaceAll('-', '.')}</span><span class="t">${esc(s.title)}</span></li>`).join('')}</ol>
-        <p class="note">${esc(tlJson.note)} <a href="${url(`tools/timeline/?date=${a.date}`)}">잔금 일정 계산기에서 캘린더로 저장</a></p>`);
+      tlStages = stagesFor(a.date, today);
+      html.push(`<h2>잔금 준비 일정</h2><div class="card">${tlHead(tlStages, a.date, diffDays(today, a.date))}${stageList(tlStages, today, 'all')}
+        <p class="tlv-note">${esc(NOTE)}</p>
+        <p style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><button type="button" class="tlv-ics" data-ics>캘린더에 저장 (.ics)</button>
+        <a href="${url(`tools/timeline/?date=${a.date}`)}">잔금 일정 계산기에서 보기</a></p></div>`);
     }
 
     /* ---- 탭 ---- */
@@ -279,6 +281,10 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   function wireActions() {
     const status = root.querySelector<HTMLElement>('[data-status]')!;
     root.querySelector('[data-print]')!.addEventListener('click', () => window.print());
+    root.querySelector('[data-ics]')?.addEventListener('click', () => {
+      const n = downloadIcs(tlStages, a.date);
+      if (n) status.textContent = icsDoneText(n);
+    });
     root.querySelector('[data-copy]')!.addEventListener('click', async () => {
       const link = `${location.origin}${location.pathname}?${toQuery(a)}`;
       try { await navigator.clipboard.writeText(link); status.textContent = '링크를 복사했습니다. 이 링크를 열면 같은 조건의 결과가 나옵니다.'; }
