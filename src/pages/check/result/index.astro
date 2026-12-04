@@ -28,7 +28,8 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     buyLimits, refiFor, judgePolicy, policyCondOf, dday, elapsedMonths, DEFAULT_FEE, FEE_PERIOD, type Answers, type PolicyVerdict } from '../../../lib/check';
   import { shortTermCost, won, manwon, METHOD_LABEL, EXEMPTION_LABEL, type Method, type Exemption, type Regulation } from '../../../lib/calc';
   import { bankRates, TIER_IDS, TIER_LABEL, type TierId } from '../../../lib/data';
-  import { diffDays, todayStr, type DatedStage } from '../../../lib/timeline';
+  import { diffDays, todayStr, dLabel, type DatedStage } from '../../../lib/timeline';
+  import { PURPOSE_PRODUCT } from '../../../lib/consult';
   import { head as tlHead, stageList, stagesFor, downloadIcs, icsDoneText, NOTE } from '../../../scripts/timeline-view';
   import { url } from '../../../lib/nav';
   import regJson from '../../../data/regulation.json';
@@ -129,7 +130,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       <div role="tabpanel" id="panel-consult" aria-labelledby="tab-consult" tabindex="0" hidden>${consultPanel()}</div>`);
 
     html.push(`<div class="acts"><button type="button" data-copy>이 결과 링크 복사</button><button type="button" data-print>인쇄 · PDF 저장</button>
-      <a class="pri" href="${url(`consult/?product=${encodeURIComponent(P!.short)}`)}">상담 신청</a></div><p class="status" data-status aria-live="polite"></p>`);
+      <a class="pri" href="${consultHref()}">상담 신청</a></div><p class="status" data-status aria-live="polite"></p>`);
 
     root.innerHTML = html.join('');
     ratesPanel(product, amount, years, method);
@@ -254,7 +255,24 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   function consultPanel(): string {
     return `<p style="margin-top:0">금리노트 운영자에게 입력한 조건으로 상담을 요청할 수 있어요. 상담은 상품 구조와 준비 서류, 비교 방법을 안내하는 것이며 대출 승인이나 특정 상품 가입을 약속하지 않습니다.</p>
       <ul class="note"><li>상담 신청에는 이름과 연락처가 필요합니다(상담 연락에만 사용).</li><li>중개수수료를 요구하거나 받는 것은 불법입니다.</li></ul>
-      <p><a class="pri" style="display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--pri);color:var(--priInk);font-weight:700;text-decoration:none" href="${url(`consult/?product=${encodeURIComponent(P!.short)}`)}">${esc(P!.short)} 상담 신청하기</a></p>`;
+      <p><a class="pri" style="display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--pri);color:var(--priInk);font-weight:700;text-decoration:none" href="${consultHref()}">${esc(P!.short)} 상담 신청하기</a></p>
+      <p class="note">상담 신청서에서 "계산 결과 요약 함께 보내기"를 켜면 다음 요약이 함께 전달됩니다: ${esc(consultSummary())}</p>`;
+  }
+
+  /** 상담신청으로 넘길 요약 (이름·연락처 같은 개인 식별 정보는 넣지 않는다) */
+  function consultSummary(): string {
+    const parts: string[] = [P!.short];
+    if (a.p === 'refi') parts.push(`잔액 ${manwon(Number(a.bal))}`, `${a.rate}%`);
+    else if (a.p === 'jeonse') parts.push(`보증금 ${manwon(Number(a.dep))}`);
+    else if (a.price) parts.push(`${a.p === 'buy' ? '' : '시세 '}${manwon(Number(a.price))}`);
+    const d = dday(a, today);
+    if (d !== null) parts.push(dLabel(d));
+    if (a.amt) parts.push(`필요 ${manwon(Number(a.amt))}`);
+    return parts.join(' | ');
+  }
+  function consultHref(): string {
+    const q = new URLSearchParams({ product: PURPOSE_PRODUCT[a.p], sum: consultSummary() });
+    return url(`consult/?${q}`);
   }
 
   function wireTabs() {
