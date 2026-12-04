@@ -15,7 +15,10 @@
       "preferential": null,
       "prepayFee": null,
       "url": "https://www.hf.go.kr",
-      "linkText": "공사 홈페이지에서 확인"
+      "linkText": "공사 홈페이지에서 확인",
+      "eligibility": [
+        { "purpose": "buy", "noHome": null, "income": null, "price": null, "deposit": null, "notes": [] }
+      ]
     },
     {
       "id": "didimdol",
@@ -30,7 +33,16 @@
       "preferential": null,
       "prepayFee": null,
       "url": "https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp",
-      "linkText": "주택도시기금에서 확인"
+      "linkText": "주택도시기금에서 확인",
+      "eligibility": [
+        {
+          "purpose": "buy", "noHome": true,
+          "income": { "base": 60000000, "first": 70000000, "kids2": 70000000, "newlywed": 85000000 },
+          "price": { "base": 500000000, "kids2": 600000000, "newlywed": 600000000 },
+          "deposit": null,
+          "notes": ["세대주 요건", "전용면적 85㎡ 이하"]
+        }
+      ]
     },
     {
       "id": "newborn",
@@ -48,7 +60,11 @@
       "preferential": null,
       "prepayFee": null,
       "url": "https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp",
-      "linkText": "주택도시기금에서 확인"
+      "linkText": "주택도시기금에서 확인",
+      "eligibility": [
+        { "purpose": "buy", "noHome": null, "birth": true, "income": { "base": 130000000, "dual": 200000000 }, "price": { "base": 900000000 }, "deposit": null, "notes": [] },
+        { "purpose": "jeonse", "noHome": null, "birth": true, "income": { "base": 130000000, "dual": 200000000 }, "price": null, "deposit": null, "notes": [] }
+      ]
     },
     {
       "id": "beotimmok",
@@ -63,7 +79,10 @@
       "preferential": null,
       "prepayFee": null,
       "url": "https://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020101.jsp",
-      "linkText": "주택도시기금에서 확인"
+      "linkText": "주택도시기금에서 확인",
+      "eligibility": [
+        { "purpose": "jeonse", "noHome": true, "income": { "base": 50000000 }, "price": null, "deposit": { "cap": 300000000, "loc": 200000000 }, "notes": ["세대주 요건"] }
+      ]
     }
   ]
 }

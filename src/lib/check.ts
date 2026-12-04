@@ -1,0 +1,361 @@
+// 조건 입력 위저드 · 결과 화면 공통 로직 (GUIDE 10장). 화면과 분리해 테스트한다.
+// 원칙: 개인 식별 정보는 묻지 않는다 · 결과는 쿼리스트링만으로 복원 · 근거 데이터가 없는 숫자는 만들지 않는다.
+import policyJson from '../data/policy-loans.json';
+import { schedule, limitRule, calcLimit, refinance, type Method, type Holding, type Zone, type Area, type Exemption, type Regulation, type LimitResult, type Rule } from './calc';
+import { TIER_IDS, type TierId, type Product } from './data';
+import { isDateStr, diffDays } from './timeline';
+
+export type Purpose = 'buy' | 'refi' | 'living' | 'biz' | 'jeonse';
+export type Answers = Record<string, string>;
+
+export const PURPOSES: { id: Purpose; label: string; short: string; loan: string; product: 'mortgage' | 'jeonse' }[] = [
+  { id: 'buy', label: '집을 사려고 해요 (잔금)', short: '잔금·구입', loan: 'loans/balance/', product: 'mortgage' },
+  { id: 'refi', label: '금리를 낮추고 싶어요', short: '갈아타기', loan: 'loans/refinance/', product: 'mortgage' },
+  { id: 'jeonse', label: '전세보증금이 필요해요', short: '전세', loan: 'loans/jeonse/', product: 'jeonse' },
+  { id: 'biz', label: '사업자금이 필요해요 (아파트 담보)', short: '사업자금', loan: 'loans/business-apt/', product: 'mortgage' },
+  { id: 'living', label: '생활자금이 필요해요 (주택 담보)', short: '생활자금', loan: 'loans/mortgage/', product: 'mortgage' },
+];
+export const purposeOf = (p: string) => PURPOSES.find((x) => x.id === p);
+
+export const SIDO: { v: string; label: string; cap: boolean }[] = [
+  { v: 'seoul', label: '서울', cap: true }, { v: 'gyeonggi', label: '경기', cap: true }, { v: 'incheon', label: '인천', cap: true },
+  { v: 'busan', label: '부산', cap: false }, { v: 'daegu', label: '대구', cap: false }, { v: 'gwangju', label: '광주', cap: false },
+  { v: 'daejeon', label: '대전', cap: false }, { v: 'ulsan', label: '울산', cap: false }, { v: 'sejong', label: '세종', cap: false },
+  { v: 'gangwon', label: '강원', cap: false }, { v: 'chungbuk', label: '충북', cap: false }, { v: 'chungnam', label: '충남', cap: false },
+  { v: 'jeonbuk', label: '전북', cap: false }, { v: 'jeonnam', label: '전남', cap: false }, { v: 'gyeongbuk', label: '경북', cap: false },
+  { v: 'gyeongnam', label: '경남', cap: false }, { v: 'jeju', label: '제주', cap: false },
+];
+export const isCapital = (sido: string) => SIDO.find((s) => s.v === sido)?.cap ?? false;
+
+/* ---------------- 질문 정의 (10-2) ---------------- */
+export type Kind = 'choice' | 'money' | 'date' | 'rate' | 'int';
+export interface Option { v: string; label: string; desc?: string }
+export interface Question {
+  id: string;
+  title: string;
+  label: string;           // 요약 화면 항목 이름
+  help?: string;
+  kind: Kind;
+  options?: Option[];
+  /** 숫자 질문의 "모르면" 버튼: 누르면 이 값으로 저장 */
+  alt?: { v: string; label: string };
+  unit?: string;
+  min?: number;
+  max?: number;
+  def?: number;
+  /** 결과에 꼭 필요하지 않아 건너뛸 수 있는 질문 */
+  optional?: boolean;
+  when?: (a: Answers) => boolean;
+}
+
+const YN: Option[] = [{ v: 'y', label: '예' }, { v: 'n', label: '아니오' }];
+const MONEY_MAX = 50_000_000_000;
+
+const Q: Record<string, Question> = {
+  p: { id: 'p', title: '어떤 자금이 필요하세요?', label: '목적', kind: 'choice', options: PURPOSES.map((p) => ({ v: p.id, label: p.label })) },
+  ht: { id: 'ht', title: '어떤 주택인가요?', label: '주택 유형', kind: 'choice', options: [
+    { v: 'apt', label: '아파트' }, { v: 'villa', label: '빌라·연립' }, { v: 'off', label: '오피스텔', desc: '주택이 아닌 담보로 보는 경우가 있어요' }, { v: 'house', label: '단독주택' }] },
+  sido: { id: 'sido', title: '주택이 있는 지역은 어디인가요?', label: '지역', kind: 'choice', options: SIDO.map((s) => ({ v: s.v, label: s.label })) },
+  zone: { id: 'zone', title: '규제지역(투기과열지구·조정대상지역)인가요?', label: '규제지역', kind: 'choice',
+    help: '규제지역이면 LTV(담보 대비 대출 비율)가 낮아집니다. 모르면 두 경우를 함께 보여 드려요.',
+    options: [{ v: 'reg', label: '예, 규제지역이에요' }, { v: 'non', label: '아니요' }, { v: 'unk', label: '잘 모르겠어요' }] },
+  price: { id: 'price', title: '주택 가격은 얼마인가요?', label: '주택 가격', kind: 'money', unit: '원', max: MONEY_MAX, def: 600_000_000,
+    help: '사려는 집은 매매가·분양가, 가지고 있는 집은 지금 시세를 넣어 주세요.' },
+  date: { id: 'date', title: '잔금일은 언제인가요?', label: '잔금일', kind: 'date', alt: { v: 'none', label: '아직 몰라요' }, optional: true },
+  hold: { id: 'hold', title: '지금 집을 가지고 있나요?', label: '주택 보유', kind: 'choice', options: [
+    { v: 'none', label: '무주택' }, { v: 'cond', label: '1주택 (처분 예정)', desc: '새 집을 사고 기존 집을 팔 계획' },
+    { v: 'one', label: '1주택 (계속 보유)' }, { v: 'multi', label: '2주택 이상' }] },
+  first: { id: 'first', title: '생애 처음으로 집을 사는 건가요?', label: '생애최초', kind: 'choice', options: YN, when: (a) => a.hold === 'none' },
+  job: { id: 'job', title: '어떤 일을 하세요?', label: '직업 유형', kind: 'choice', help: '소득 확인 방법 안내에만 씁니다.', options: [
+    { v: 'emp', label: '직장인' }, { v: 'self', label: '개인사업자' }, { v: 'ceo', label: '법인 대표' }, { v: 'free', label: '프리랜서' }, { v: 'etc', label: '기타' }] },
+  inc: { id: 'inc', title: '세전 연소득은 얼마인가요?', label: '연소득', kind: 'money', unit: '원', max: 10_000_000_000, def: 70_000_000 },
+  joint: { id: 'joint', title: '방금 넣은 소득은 부부합산인가요?', label: '부부합산', kind: 'choice', help: '정책대출은 부부합산 소득으로 판단합니다.',
+    options: [{ v: 'y', label: '예, 부부합산이에요' }, { v: 'n', label: '아니요, 본인 소득이에요' }] },
+  debt: { id: 'debt', title: '기존 대출의 1년 치 원금+이자는 얼마인가요?', label: '기존 대출 연 원리금', kind: 'money', unit: '원', max: 10_000_000_000, def: 0,
+    help: '신용대출·자동차 할부 등 지금 갚고 있는 대출의 합계입니다. 대략 넣어도 됩니다.', alt: { v: '0', label: '대출 없음' } },
+  need: { id: 'need', title: '필요한 대출금은 얼마인가요?', label: '필요한 대출금', kind: 'money', unit: '원', max: MONEY_MAX, def: 300_000_000,
+    alt: { v: 'max', label: '잘 모르겠어요 (최대 한도 보기)' } },
+  amt: { id: 'amt', title: '필요한 대출금은 얼마인가요?', label: '필요한 대출금', kind: 'money', unit: '원', max: MONEY_MAX, def: 100_000_000 },
+  yrs: { id: 'yrs', title: '몇 년 동안 갚을 계획인가요?', label: '대출 기간', kind: 'choice', options: [
+    { v: '10', label: '10년' }, { v: '20', label: '20년' }, { v: '30', label: '30년', desc: '가장 많이 고르는 기간' }, { v: '40', label: '40년' }] },
+  m: { id: 'm', title: '어떻게 갚을 계획인가요?', label: '상환 방식', kind: 'choice', options: [
+    { v: 'eq', label: '원리금균등', desc: '매달 같은 금액' }, { v: 'pr', label: '원금균등', desc: '처음에 많이, 점점 줄어듦' }] },
+  pol: { id: 'pol', title: '정책대출(디딤돌·보금자리론 등)도 확인할까요?', label: '정책대출 확인', kind: 'choice', options: YN },
+  mar: { id: 'mar', title: '혼인한 지 7년 이내인가요?', label: '혼인 7년 이내', kind: 'choice', options: YN },
+  birth: { id: 'birth', title: '최근 2년 안에 출산(입양)했나요?', label: '2년 내 출산', kind: 'choice', options: YN },
+  kids: { id: 'kids', title: '미성년 자녀는 몇 명인가요?', label: '자녀 수', kind: 'choice', options: [
+    { v: '0', label: '없음' }, { v: '1', label: '1명' }, { v: '2', label: '2명' }, { v: '3', label: '3명 이상' }] },
+  // 갈아타기
+  bal: { id: 'bal', title: '지금 대출의 남은 원금은 얼마인가요?', label: '남은 원금', kind: 'money', unit: '원', max: MONEY_MAX, def: 250_000_000 },
+  rate: { id: 'rate', title: '지금 대출 금리는 몇 %인가요?', label: '지금 금리', kind: 'rate', unit: '%', max: 30, def: 5.6 },
+  rem: { id: 'rem', title: '남은 기간은 몇 년인가요?', label: '남은 기간', kind: 'int', unit: '년', min: 1, max: 50, def: 25 },
+  rm: { id: 'rm', title: '지금 대출은 어떻게 갚고 있나요?', label: '상환 방식', kind: 'choice', options: [
+    { v: 'eq', label: '원리금균등' }, { v: 'pr', label: '원금균등' }] },
+  ld: { id: 'ld', title: '대출받은 날은 언제인가요?', label: '대출받은 날', kind: 'date', help: '중도상환수수료가 남았는지 계산하는 데 씁니다.' },
+  fee: { id: 'fee', title: '중도상환수수료율은 몇 %인가요?', label: '중도상환수수료율', kind: 'rate', unit: '%', max: 5, def: 1.2,
+    help: '대출 약정서나 은행 앱에서 확인할 수 있어요.', alt: { v: 'unk', label: '잘 모르겠어요' } },
+  ex: { id: 'ex', title: '중도상환수수료 면제 조건이 있나요?', label: '수수료 면제', kind: 'choice', options: [
+    { v: 'none', label: '없음' }, { v: 'annual10', label: '매년 원금 10%까지 면제' }, { v: 'half', label: '수수료 50% 감면' }, { v: 'unk', label: '잘 모르겠어요' }] },
+  // 생활자금 · 사업자금
+  mbal: { id: 'mbal', title: '이 집에 있는 기존 담보대출 잔액은 얼마인가요?', label: '기존 담보대출', kind: 'money', unit: '원', max: MONEY_MAX, def: 0, alt: { v: '0', label: '없음' } },
+  biz: { id: 'biz', title: '사업자 유형은 무엇인가요?', label: '사업자 유형', kind: 'choice', options: [{ v: 'ind', label: '개인사업자' }, { v: 'corp', label: '법인' }] },
+  age: { id: 'age', title: '사업한 지 얼마나 됐나요?', label: '업력', kind: 'choice', options: [
+    { v: 'lt1', label: '1년 미만' }, { v: '1to3', label: '1~3년' }, { v: 'gt3', label: '3년 이상' }] },
+  use: { id: 'use', title: '자금은 어디에 쓰실 건가요?', label: '자금 용도', kind: 'choice', options: [
+    { v: 'op', label: '운전자금', desc: '인건비·재료비 등 운영비' }, { v: 'fac', label: '시설자금', desc: '설비·인테리어 등' }] },
+  // 전세
+  dep: { id: 'dep', title: '전세보증금은 얼마인가요?', label: '전세보증금', kind: 'money', unit: '원', max: MONEY_MAX, def: 300_000_000 },
+  nh: { id: 'nh', title: '세대원 모두 무주택인가요?', label: '무주택', kind: 'choice', options: YN },
+};
+export const QUESTIONS = Q;
+
+const isPolicyOn = (a: Answers) => a.pol === 'y';
+const FLOW: Record<Purpose, (string | [string, (a: Answers) => boolean])[]> = {
+  buy: ['ht', 'sido', 'zone', 'price', 'date', 'hold', 'first', 'job', 'inc', 'joint', 'debt', 'need', 'yrs', 'm', 'pol',
+    ['mar', isPolicyOn], ['birth', isPolicyOn], ['kids', isPolicyOn]],
+  refi: ['bal', 'rate', 'rem', 'rm', 'ld', 'fee', 'ex', 'price', 'inc'],
+  living: ['ht', 'sido', 'zone', 'price', 'mbal', 'inc', 'debt', 'amt'],
+  biz: ['biz', 'age', 'sido', 'zone', 'price', 'mbal', 'amt', 'use'],
+  jeonse: ['dep', 'sido', 'nh', 'inc', 'joint', 'amt', 'mar', 'birth', 'kids'],
+};
+
+/** 목적 + 지금까지의 답 → 물어볼 질문 순서 (목적 질문 포함) */
+export function flow(a: Answers): Question[] {
+  const p = purposeOf(a.p ?? '');
+  if (!p) return [Q.p];
+  const list = FLOW[p.id].filter((x) => (Array.isArray(x) ? x[1](a) : true)).map((x) => Q[Array.isArray(x) ? x[0] : x]);
+  return [Q.p, ...list.filter((q) => !q.when || q.when(a))];
+}
+
+/** 값 하나가 질문 형식에 맞는지 */
+export function validValue(q: Question, v: string | undefined | null): boolean {
+  if (v === undefined || v === null || v === '') return false;
+  if (q.alt && v === q.alt.v) return true;
+  switch (q.kind) {
+    case 'choice': return !!q.options?.some((o) => o.v === v);
+    case 'date': return isDateStr(v);
+    case 'money': case 'int': {
+      if (!/^\d+$/.test(v)) return false;
+      const n = Number(v);
+      return n >= (q.min ?? 0) && n <= (q.max ?? Infinity);
+    }
+    case 'rate': {
+      if (!/^\d+(\.\d+)?$/.test(v)) return false;
+      const n = Number(v);
+      return n >= (q.min ?? 0) && n <= (q.max ?? Infinity);
+    }
+  }
+}
+
+/** 쿼리스트링(또는 저장값) → 검증된 답. 흐름에 없는 키와 잘못된 값은 버린다. */
+export function parseAnswers(src: URLSearchParams | Answers): Answers {
+  const get = (k: string) => (src instanceof URLSearchParams ? src.get(k) : src[k]);
+  const out: Answers = {};
+  // 흐름은 앞 질문의 답에 따라 바뀌므로, 순서대로 읽으며 다시 계산한다
+  for (let guard = 0; guard < 40; guard++) {
+    const qs = flow(out);
+    let added = false;
+    for (const q of qs) {
+      if (q.id in out) continue;
+      const v = get(q.id);
+      if (validValue(q, v)) { out[q.id] = v!; added = true; }
+    }
+    if (!added) break;
+  }
+  // 흐름에서 빠진 답 정리 (예: 정책대출 '아니오'로 바꾼 뒤 남은 혼인·출산 답)
+  const ids = new Set(flow(out).map((q) => q.id));
+  for (const k of Object.keys(out)) if (!ids.has(k)) delete out[k];
+  return out;
+}
+
+export const missing = (a: Answers) => flow(a).filter((q) => !validValue(q, a[q.id]));
+export const isComplete = (a: Answers) => !!purposeOf(a.p ?? '') && missing(a).length === 0;
+
+export function toQuery(a: Answers): string {
+  const q = new URLSearchParams();
+  for (const qq of flow(a)) if (a[qq.id] !== undefined) q.set(qq.id, a[qq.id]);
+  return q.toString();
+}
+
+/** 요약 화면에 보일 답 */
+export function displayValue(q: Question, v: string | undefined): string {
+  if (v === undefined) return '미입력';
+  if (q.alt && v === q.alt.v) return q.alt.label;
+  if (q.kind === 'choice') return q.options?.find((o) => o.v === v)?.label ?? v;
+  if (q.kind === 'money') return `${Number(v).toLocaleString('ko-KR')}원`;
+  if (q.kind === 'rate') return `${v}%`;
+  if (q.kind === 'int') return `${v}${q.unit ?? ''}`;
+  return v.replaceAll('-', '.');
+}
+
+/* ---------------- 공시 금리 (결과 탭 ①) ---------------- */
+export interface RateRow { bank: string; rate: number | null }
+export function rateRows(p: Product, tier: TierId): RateRow[] {
+  return p.banks
+    .map((b) => ({ bank: b.name, rate: b.rates[tier] }))
+    .sort((x, y) => (x.rate === null ? 1 : y.rate === null ? -1 : x.rate - y.rate || x.bank.localeCompare(y.bank, 'ko')));
+}
+/** 은행 평균금리(avg)의 범위·평균 */
+export function avgStats(p: Product): { low: number; mean: number; high: number; n: number } | null {
+  const v = p.banks.map((b) => b.rates.avg).filter((x): x is number => x !== null);
+  if (!v.length) return null;
+  const mean = Math.round((v.reduce((s, x) => s + x, 0) / v.length) * 100) / 100;
+  return { low: Math.min(...v), mean, high: Math.max(...v), n: v.length };
+}
+export const isTier = (t: string): t is TierId => (TIER_IDS as readonly string[]).includes(t);
+
+/** 월 상환액(첫 달). 전세는 만기일시(이자만) */
+export function monthly(amount: number, ratePct: number, years: number, method: Method): number {
+  return schedule(amount, ratePct, Math.round(years * 12), method).first;
+}
+
+/* ---------------- 한도 (잔금·구입만) ---------------- */
+export function holdingOf(a: Answers): Holding {
+  if (a.hold === 'none') return a.first === 'y' ? 'first' : 'none';
+  if (a.hold === 'cond') return 'cond';
+  if (a.hold === 'one') return 'one';
+  return 'multi';
+}
+export interface LimitCase { zone: Zone; rule: Rule; result: LimitResult }
+/** 규제지역을 모르면 두 경우를 모두 계산한다 */
+export function buyLimits(reg: Regulation, a: Answers, ratePct: number, today: string): LimitCase[] {
+  const zones: Zone[] = a.zone === 'reg' ? ['reg'] : a.zone === 'non' ? ['non'] : ['reg', 'non'];
+  const area: Area = isCapital(a.sido) ? 'cap' : 'loc';
+  const price = Number(a.price);
+  return zones.map((zone) => {
+    const rule = limitRule(reg, { zone, area, holding: holdingOf(a), sector: 'bank', price }, today);
+    const result = calcLimit(rule, { price, income: Number(a.inc), existingAnnual: Number(a.debt), ratePct, years: Number(a.yrs) });
+    return { zone, rule, result };
+  });
+}
+
+/* ---------------- 갈아타기 ---------------- */
+export const DEFAULT_FEE = 1.2;          // 수수료율을 모를 때 쓰는 예시값(경고와 함께 표시)
+export const FEE_PERIOD = 36;            // 보통 3년
+/** 대출받은 날 → 지난 개월 수(오늘 기준, 내림) */
+export function elapsedMonths(loanDate: string, today: string): number {
+  const [y1, m1, d1] = loanDate.split('-').map(Number);
+  const [y2, m2, d2] = today.split('-').map(Number);
+  let m = (y2 - y1) * 12 + (m2 - m1);
+  if (d2 < d1) m -= 1;
+  return Math.max(0, m);
+}
+export function refiFor(a: Answers, newRatePct: number, today: string) {
+  return refinance({
+    balance: Number(a.bal), oldRatePct: Number(a.rate), newRatePct, months: Number(a.rem) * 12,
+    feeRatePct: a.fee === 'unk' ? DEFAULT_FEE : Number(a.fee),
+    elapsedMonths: elapsedMonths(a.ld, today), periodMonths: FEE_PERIOD, otherCosts: 0,
+    method: (a.rm as Method) ?? 'eq', exemption: (a.ex === 'unk' ? 'none' : a.ex) as Exemption,
+  });
+}
+
+/* ---------------- 정책대출 판정 (9-6, 10-3 탭 ③) ---------------- */
+interface Elig {
+  purpose: 'buy' | 'jeonse';
+  noHome: boolean | null;
+  birth?: boolean;
+  income: { base: number | null; first?: number; kids2?: number; newlywed?: number; dual?: number } | null;
+  price: { base: number; kids2?: number; newlywed?: number } | null;
+  deposit: { cap: number; loc: number } | null;
+  notes: string[];
+}
+export type Verdict = 'yes' | 'check' | 'no';
+export interface Reason { state: 'ok' | 'fail' | 'unknown'; text: string }
+export interface PolicyVerdict { id: string; name: string; org: string; url: string; linkText: string; rates: string; verdict: Verdict; reasons: Reason[]; notes: string[] }
+
+/** 판정에 쓰는 조건 (위저드 답 또는 정책대출 페이지 간이 체크에서 만든다) */
+export interface PolicyCond {
+  purpose: 'buy' | 'jeonse';
+  noHome: boolean | null;       // null = 모름(예: 처분 예정 1주택)
+  income: number | null;
+  joint: boolean | null;
+  price: number | null;         // 구입: 주택 가격
+  deposit: number | null;       // 전세: 보증금
+  capital: boolean;
+  first: boolean;
+  married7: boolean | null;
+  birth2y: boolean | null;
+  kids: number | null;
+}
+const eok = (v: number) => {
+  const m = Math.round(v / 10_000);
+  return m >= 10_000 ? `${m / 10_000}억원` : `${(m / 1000).toLocaleString('ko-KR')}천만원`;
+};
+
+export function judgePolicy(c: PolicyCond): PolicyVerdict[] {
+  const out: PolicyVerdict[] = [];
+  for (const item of policyJson.items) {
+    for (const e of (item.eligibility as Elig[]).filter((x) => x.purpose === c.purpose)) {
+      const R: Reason[] = [];
+      // 무주택
+      if (e.noHome === null) R.push({ state: 'unknown', text: '주택 보유 요건은 기관 공지로 확인' });
+      else if (e.noHome) {
+        if (c.noHome === true) R.push({ state: 'ok', text: '무주택' });
+        else if (c.noHome === false) R.push({ state: 'fail', text: '무주택 가구 대상' });
+        else R.push({ state: 'unknown', text: '무주택 요건 확인 필요(기존 주택 처분 시점)' });
+      }
+      // 출산
+      if (e.birth) {
+        if (c.birth2y === true) R.push({ state: 'ok', text: '2년 내 출산' });
+        else if (c.birth2y === false) R.push({ state: 'fail', text: '신청일 기준 2년 내 출산 가구 대상' });
+        else R.push({ state: 'unknown', text: '출산 요건 확인 필요' });
+      }
+      // 소득
+      if (e.income === null || e.income.base === null) R.push({ state: 'unknown', text: '소득 요건은 기관 공지로 확인' });
+      else if (c.income === null) R.push({ state: 'unknown', text: '소득을 넣으면 판정할 수 있어요' });
+      else {
+        const caps = [e.income.base];
+        if (c.first && e.income.first) caps.push(e.income.first);
+        if ((c.kids ?? 0) >= 2 && e.income.kids2) caps.push(e.income.kids2);
+        if (c.married7 && e.income.newlywed) caps.push(e.income.newlywed);
+        const cap = Math.max(...caps);
+        if (c.income <= cap) R.push({ state: 'ok', text: `소득 ${eok(cap)} 이하` });
+        else if (e.income.dual && c.income <= e.income.dual) R.push({ state: 'unknown', text: `소득 ${eok(cap)} 초과 · 맞벌이면 ${eok(e.income.dual)}까지` });
+        else R.push({ state: 'fail', text: `소득 ${eok(cap)} 초과` });
+        if (c.joint === false) R.push({ state: 'unknown', text: '부부합산 소득으로 다시 확인' });
+      }
+      // 주택 가격
+      if (e.price) {
+        if (c.price === null) R.push({ state: 'unknown', text: '주택 가격 확인 필요' });
+        else {
+          const caps = [e.price.base];
+          if ((c.kids ?? 0) >= 2 && e.price.kids2) caps.push(e.price.kids2);
+          if (c.married7 && e.price.newlywed) caps.push(e.price.newlywed);
+          const cap = Math.max(...caps);
+          R.push(c.price <= cap ? { state: 'ok', text: `주택 가격 ${eok(cap)} 이하` } : { state: 'fail', text: `주택 가격 ${eok(cap)} 초과` });
+        }
+      }
+      // 전세보증금
+      if (e.deposit) {
+        const cap = c.capital ? e.deposit.cap : e.deposit.loc;
+        const where = c.capital ? '수도권' : '지방';
+        if (c.deposit === null) R.push({ state: 'unknown', text: '보증금 확인 필요' });
+        else R.push(c.deposit <= cap ? { state: 'ok', text: `보증금 ${where} ${eok(cap)} 이하` } : { state: 'fail', text: `보증금 ${where} ${eok(cap)} 초과` });
+      } else if (c.purpose === 'jeonse') R.push({ state: 'unknown', text: '보증금 요건은 기관 공지로 확인' });
+
+      const verdict: Verdict = R.some((r) => r.state === 'fail') ? 'no' : R.some((r) => r.state === 'unknown') ? 'check' : 'yes';
+      const rate = item.rates.find((r) => (c.purpose === 'jeonse' ? r.label === '전세' : r.label !== '전세')) ?? item.rates[0];
+      out.push({ id: item.id, name: item.name, org: item.org, url: item.url, linkText: item.linkText,
+        rates: `${rate.label === '연' ? '' : `${rate.label} `}연 ${rate.text}`, verdict, reasons: R, notes: e.notes });
+    }
+  }
+  const order: Record<Verdict, number> = { yes: 0, check: 1, no: 2 };
+  return out.sort((x, y) => order[x.verdict] - order[y.verdict]);
+}
+
+/** 위저드 답 → 정책대출 판정 조건 (구입·전세만, 구입은 '확인할까요'에 예일 때) */
+export function policyCondOf(a: Answers): PolicyCond | null {
+  const yn = (v: string | undefined) => (v === 'y' ? true : v === 'n' ? false : null);
+  if (a.p === 'buy' && a.pol === 'y') {
+    return { purpose: 'buy', noHome: a.hold === 'none' ? true : a.hold === 'cond' ? null : false, income: Number(a.inc), joint: yn(a.joint),
+      price: Number(a.price), deposit: null, capital: isCapital(a.sido), first: a.first === 'y', married7: yn(a.mar), birth2y: yn(a.birth), kids: Number(a.kids) };
+  }
+  if (a.p === 'jeonse') {
+    return { purpose: 'jeonse', noHome: yn(a.nh), income: Number(a.inc), joint: yn(a.joint), price: null, deposit: Number(a.dep),
+      capital: isCapital(a.sido), first: false, married7: yn(a.mar), birth2y: yn(a.birth), kids: Number(a.kids) };
+  }
+  return null;
+}
+
+/** 잔금일까지 남은 일수(오늘 0, 지났으면 음수). 없으면 null */
+export const dday = (a: Answers, today: string) => (a.date && isDateStr(a.date) ? diffDays(today, a.date) : null);

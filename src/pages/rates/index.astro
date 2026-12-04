@@ -84,6 +84,10 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
     <p class="notice">공시금리는 직전 1개월 동안 새로 나간 대출의 가중평균입니다. 실제 금리·한도는 금융회사 심사에 따라 다르며, 승인이나 상품 추천이 아닙니다.</p>
 
     <div class="links">
+      <a class="linkcard" href={url('loans/refinance/')}>
+        <img src={url('images/icons/refinance.png')} alt="" width="48" height="48" loading="lazy" decoding="async" />
+        <span><b>지금 금리가 높게 느껴진다면 갈아타기 손익부터</b><span class="muted small">중도상환수수료까지 빼고 남는지 계산해 보세요</span></span>
+      </a>
       <a class="linkcard" href={url('loans/policy/')}>
         <img src={url('images/icons/mortgage.png')} alt="" width="48" height="48" loading="lazy" decoding="async" />
         <span><b>조건에 맞는 정책대출도 확인하세요</b><span class="muted small">보금자리론 · 디딤돌 · 신생아 특례 · 버팀목</span></span>

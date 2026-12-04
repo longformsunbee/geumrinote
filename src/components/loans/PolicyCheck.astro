@@ -1,0 +1,85 @@
+---
+/* 정책대출 "내가 해당되나?" 간이 체크 (GUIDE 9-6). 판정 기준은 결과 화면(/check/result/)과 같은 judgePolicy().
+   해당 / 확인 필요 / 미해당(접힘) 3상태. 입력값은 이 화면 안에서만 쓰고 저장하지 않는다. */
+import '../../styles/check.css';
+---
+<div class="ckr pchk">
+  <form class="pchk-form" novalidate aria-label="정책대출 해당 여부 간이 체크" data-pchk>
+    <fieldset><legend>자금 용도</legend>
+      <label><input type="radio" name="purpose" value="buy" checked /><span>집 구입</span></label>
+      <label><input type="radio" name="purpose" value="jeonse" /><span>전세</span></label>
+    </fieldset>
+    <fieldset><legend>지역</legend>
+      <label><input type="radio" name="capital" value="y" checked /><span>수도권</span></label>
+      <label><input type="radio" name="capital" value="n" /><span>지방</span></label>
+    </fieldset>
+    <fieldset><legend>세대원 모두 무주택</legend>
+      <label><input type="radio" name="noHome" value="y" checked /><span>예</span></label>
+      <label><input type="radio" name="noHome" value="n" /><span>아니오</span></label>
+    </fieldset>
+    <div class="mini">
+      <label>부부합산 연소득(원)<input name="income" inputmode="numeric" value="60,000,000" /></label>
+      <label data-for="buy">주택 가격(원)<input name="price" inputmode="numeric" value="500,000,000" /></label>
+      <label data-for="jeonse" hidden>전세보증금(원)<input name="deposit" inputmode="numeric" value="200,000,000" /></label>
+      <label>미성년 자녀 수<select name="kids"><option value="0">없음</option><option value="1">1명</option><option value="2">2명</option><option value="3">3명 이상</option></select></label>
+    </div>
+    <fieldset class="checks"><legend>해당하는 것 모두</legend>
+      <label data-for="buy"><input type="checkbox" name="first" /><span>생애최초 구입</span></label>
+      <label><input type="checkbox" name="married7" /><span>혼인 7년 이내</span></label>
+      <label><input type="checkbox" name="birth2y" /><span>2년 내 출산</span></label>
+    </fieldset>
+  </form>
+  <div aria-live="polite" data-pchk-out></div>
+  <p class="note">기관 홈페이지에서 확인한 요건만으로 간단히 판정합니다. 실제 대상 여부는 기관 심사로 정해집니다. 내 조건 전체로 계산하려면 <a href={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}check/?p=buy`}>조건 입력</a>을 이용하세요.</p>
+</div>
+
+<script>
+  import { judgePolicy, type PolicyVerdict } from '../../lib/check';
+  const form = document.querySelector<HTMLFormElement>('[data-pchk]');
+  const out = document.querySelector<HTMLElement>('[data-pchk-out]');
+  if (form && out) {
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const money = (n: string) => { const d = (form.elements.namedItem(n) as HTMLInputElement).value.replace(/\D/g, ''); return d ? Number(d) : null; };
+    const radio = (n: string) => (form.querySelector<HTMLInputElement>(`input[name="${n}"]:checked`)?.value ?? '');
+    const box = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).checked;
+    const BADGE = { yes: '해당', check: '확인 필요', no: '미해당' } as const;
+    const li = (x: PolicyVerdict) => `<li><div class="hd"><span class="badge ${x.verdict}">${BADGE[x.verdict]}</span><b>${esc(x.name)}</b><span class="rate">${esc(x.rates)}</span></div>
+      <ul class="rs">${x.reasons.map((r) => `<li class="${r.state}">${esc(r.text)}</li>`).join('')}${x.notes.map((n) => `<li class="unknown">${esc(n)}</li>`).join('')}</ul></li>`;
+
+    const update = () => {
+      const purpose = radio('purpose') === 'jeonse' ? 'jeonse' : 'buy';
+      form.querySelectorAll<HTMLElement>('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== purpose; });
+      const v = judgePolicy({
+        purpose, noHome: radio('noHome') === 'y', income: money('income'), joint: true,
+        price: purpose === 'buy' ? money('price') : null, deposit: purpose === 'jeonse' ? money('deposit') : null,
+        capital: radio('capital') === 'y', first: purpose === 'buy' && box('first'),
+        married7: box('married7'), birth2y: box('birth2y'), kids: Number((form.elements.namedItem('kids') as HTMLSelectElement).value),
+      });
+      const live = v.filter((x) => x.verdict !== 'no'), no = v.filter((x) => x.verdict === 'no');
+      out.innerHTML = `<ul class="pol">${live.map(li).join('') || '<li>해당하거나 확인이 필요한 상품이 없어요.</li>'}</ul>
+        ${no.length ? `<details class="pol-no"><summary>미해당 ${no.length}개 보기</summary><ul class="pol">${no.map(li).join('')}</ul></details>` : ''}`;
+    };
+    form.addEventListener('input', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.inputMode === 'numeric') { const d = t.value.replace(/\D/g, '').slice(0, 13); t.value = d ? Number(d).toLocaleString('ko-KR') : ''; }
+      update();
+    });
+    form.addEventListener('change', update);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    update();
+  }
+</script>
+
+<style is:global>
+  .pchk { margin-top: 20px; max-width: none; }
+  .pchk-form { display: grid; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 14px; }
+  .pchk fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .pchk legend { font-weight: 700; font-size: .875rem; margin-bottom: 6px; padding: 0; width: 100%; }
+  .pchk fieldset label { position: relative; }
+  .pchk fieldset input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .pchk fieldset span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-size: .875rem; font-weight: 700; }
+  .pchk fieldset input:checked + span { background: var(--priSoft); border-color: var(--pri); color: var(--pri); }
+  .pchk fieldset.checks input:checked + span::before { content: "✓ "; }
+  .pchk fieldset input:focus-visible + span { outline: 3px solid var(--accStrong); outline-offset: 2px; }
+  .pchk [hidden] { display: none !important; }
+</style>

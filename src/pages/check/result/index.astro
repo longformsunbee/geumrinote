@@ -1,0 +1,288 @@
+---
+/* /check/result/ 결과 화면 (GUIDE 10-3). 쿼리스트링만으로 다시 그린다(새로고침·링크 공유 가능).
+   탭: 공시 금리순 / 단기상환 총비용(금융사별 수수료 데이터가 없어 직접 입력 비교) / 정책대출 / 상담 신청.
+   한도는 근거 규제 데이터가 있는 잔금·구입만 계산하고, 나머지는 "금융사 심사에서 확인"으로 안내한다. */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import NoticeBlock from '../../../components/NoticeBlock.astro';
+import '../../../styles/check.css';
+import { url } from '../../../lib/nav';
+import { bankRates, fmtDateDot } from '../../../lib/data';
+const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 금융회사 심사 결과에 따라 달라집니다. 이 결과는 대출 승인이나 상품 추천이 아닙니다.';
+---
+<BaseLayout title="내 조건 결과" description="입력한 조건으로 계산한 공시 금리별 월 상환액, 예상 한도, 정책대출 해당 여부입니다." noindex>
+  <div class="wrap section ckr">
+    <h1>내 조건으로 본 결과</h1>
+    <p class="disc">{DISC}</p>
+    <div data-root>
+      <noscript><p class="empty">결과 화면은 자바스크립트가 필요합니다. <a href={url('tools/')}>계산기</a>를 이용해 주세요.</p></noscript>
+    </div>
+    <p class="disc">{DISC}</p>
+    <p class="note">금리 출처: {bankRates.source} ({bankRates.basis}, {fmtDateDot(bankRates.disclosedAt)} 공시). 다음 공시 {fmtDateDot(bankRates.nextDisclosure)}.</p>
+    <div style="margin-top:20px"><NoticeBlock /></div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { parseAnswers, isComplete, toQuery, purposeOf, SIDO, rateRows, avgStats, monthly, isTier,
+    buyLimits, refiFor, judgePolicy, policyCondOf, dday, elapsedMonths, DEFAULT_FEE, FEE_PERIOD, type Answers, type PolicyVerdict } from '../../../lib/check';
+  import { shortTermCost, won, manwon, METHOD_LABEL, EXEMPTION_LABEL, type Method, type Exemption, type Regulation } from '../../../lib/calc';
+  import { bankRates, TIER_IDS, TIER_LABEL, type TierId } from '../../../lib/data';
+  import { datedStages, type Stage } from '../../../lib/timeline';
+  import { url } from '../../../lib/nav';
+  import regJson from '../../../data/regulation.json';
+  import tlJson from '../../../data/timeline.json';
+
+  const reg = regJson as Regulation;
+  const root = document.querySelector<HTMLElement>('[data-root]')!;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const now = new Date();
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+  const pct = (v: number) => `${v.toFixed(2)}%`;
+
+  const a: Answers = parseAnswers(new URLSearchParams(location.search));
+  const P = purposeOf(a.p ?? '');
+
+  if (!P || !isComplete(a)) {
+    root.innerHTML = `<p class="empty">조건이 모두 들어 있지 않아 결과를 보여 드릴 수 없어요.
+      <a href="${url(`check/?${toQuery(a)}`)}">조건 입력으로 가기</a></p>`;
+  } else {
+    try { sessionStorage.setItem('gn-check', JSON.stringify(a)); } catch { /* 무시 */ }
+    render();
+  }
+
+  function render() {
+    const product = bankRates.products.find((p) => p.key === P!.product)!;
+    const stats = avgStats(product);
+    const method: Method = a.p === 'jeonse' ? 'bl' : a.p === 'buy' ? (a.m as Method) : a.p === 'refi' ? (a.rm as Method) : 'eq';
+    const years = a.p === 'buy' ? Number(a.yrs) : a.p === 'refi' ? Number(a.rem) : a.p === 'jeonse' ? 2 : 30;
+    const html: string[] = [];
+
+    /* ---- 요약 바 ---- */
+    const bits: string[] = [`<b>${P!.short}</b>`];
+    const sido = SIDO.find((s) => s.v === a.sido)?.label;
+    if (sido) bits.push(esc(sido));
+    if (a.price) bits.push(`${a.p === 'buy' ? '주택 가격' : '시세'} ${manwon(Number(a.price))}`);
+    if (a.dep) bits.push(`보증금 ${manwon(Number(a.dep))}`);
+    if (a.bal) bits.push(`남은 원금 ${manwon(Number(a.bal))} · ${a.rate}%`);
+    const d = dday(a, today);
+    if (d !== null) bits.push(`<span class="dday">잔금 ${d > 0 ? `D-${d}` : d === 0 ? 'D-day' : `D+${-d}`}</span>`);
+    html.push(`<div class="bar">${bits.join('<span class="sep" aria-hidden="true">|</span>')}<a href="${url(`check/?${toQuery(a)}&edit=1`)}">조건 수정</a></div>`);
+
+    /* ---- 대출 금액 ---- */
+    let amount: number | null = null;
+    let amountNote = '';
+    let limitHtml = '';
+    if (a.p === 'buy') {
+      const cases = buyLimits(reg, a, stats?.mean ?? 0, today);
+      limitHtml = limitBlock(cases, stats?.mean ?? null);
+      const oks = cases.flatMap((c) => (c.result.ok ? [c.result.limit] : []));
+      if (a.need === 'max') { amount = oks.length ? Math.min(...oks) : null; amountNote = '예상 한도(작은 값) 기준'; }
+      else { amount = Number(a.need); amountNote = '필요한 대출금 기준'; }
+    } else if (a.p === 'refi') amount = Number(a.bal);
+    else { amount = Number(a.amt); amountNote = '필요한 대출금 기준'; }
+
+    if (limitHtml) html.push(limitHtml);
+
+    /* ---- 갈아타기 요약 ---- */
+    if (a.p === 'refi' && stats) html.push(refiBlock(stats.mean, stats.low));
+
+    /* ---- 월 상환액 (공시 평균금리 3가지) ---- */
+    if (a.p !== 'refi' && stats && amount && amount > 0) {
+      const row = (label: string, r: number) => `<tr><td>${label}</td><td>${pct(r)}</td><td><b>${won(monthly(amount!, r, years, method))}</b></td></tr>`;
+      html.push(`<h2>월 상환액</h2>
+        <div class="card"><p style="margin-top:0">${manwon(amount)} · ${years}년 · ${METHOD_LABEL[method]}${a.p === 'jeonse' ? '(전세는 보통 이자만 내다 만기에 원금 상환)' : ''} · ${amountNote}</p>
+        <table class="pay"><thead><tr><th scope="col">은행 평균금리</th><th scope="col">금리</th><th scope="col">${method === 'bl' ? '매달 이자' : '첫 달 상환액'}</th></tr></thead><tbody>
+        ${row('가장 낮은 은행', stats.low)}${row(`${stats.n}개 은행 평균`, stats.mean)}${row('가장 높은 은행', stats.high)}
+        </tbody></table>
+        ${a.p === 'biz' ? '<div class="why warn">가계 주택담보대출 공시 금리로 계산한 참고값입니다. 사업자 대출은 금리·한도·상환 조건이 다르고, 매출·부채·자금 용도까지 함께 심사합니다.</div>' : ''}
+        ${a.p === 'living' || a.p === 'biz' || a.p === 'jeonse' ? `<div class="why">한도는 담보·소득·기존 대출과 상품 규정에 따라 금융회사 심사에서 정해집니다. 이 화면은 한도를 계산하지 않습니다.</div>` : ''}
+        </div>`);
+    } else if (a.p === 'buy' && amount === null) {
+      html.push(`<h2>월 상환액</h2><p class="empty">예상 한도를 계산할 수 없어 월 상환액도 보여 드리지 못했어요. 필요한 대출금을 직접 넣으면 계산할 수 있어요.</p>`);
+    }
+
+    /* ---- 잔금 일정 ---- */
+    if (a.p === 'buy' && a.date && a.date !== 'none') {
+      const st = datedStages(tlJson.stages as Stage[], a.date, today);
+      html.push(`<h2>잔금 준비 일정</h2><ol class="tl">${st.map((s) => `<li class="${s.state}"><span>${s.offset === 0 ? 'D-day' : `D${s.offset}`}</span><span class="num">${s.date.replaceAll('-', '.')}</span><span class="t">${esc(s.title)}</span></li>`).join('')}</ol>
+        <p class="note">${esc(tlJson.note)} <a href="${url(`tools/timeline/?date=${a.date}`)}">잔금 일정 계산기에서 캘린더로 저장</a></p>`);
+    }
+
+    /* ---- 탭 ---- */
+    const pol = policyCondOf(a);
+    const verdicts = pol ? judgePolicy(pol) : [];
+    const banks = product.banks.filter((b) => b.rates.avg !== null).length;
+    const tabs = [
+      { id: 'rates', label: '공시 금리순', n: String(banks) },
+      { id: 'short', label: '단기상환 총비용', n: '직접 입력' },
+      { id: 'policy', label: '정책대출', n: pol ? String(verdicts.filter((v) => v.verdict !== 'no').length) : '-' },
+      { id: 'consult', label: '상담 신청', n: '' },
+    ];
+    html.push(`<h2>비교해 보기</h2>
+      <div class="tabs" role="tablist" aria-label="결과 보기 방식">${tabs.map((t, i) => `<button type="button" role="tab" id="tab-${t.id}" aria-controls="panel-${t.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${t.label}${t.n ? `<span class="n">${t.n}</span>` : ''}</button>`).join('')}</div>
+      <div role="tabpanel" id="panel-rates" aria-labelledby="tab-rates" tabindex="0"></div>
+      <div role="tabpanel" id="panel-short" aria-labelledby="tab-short" tabindex="0" hidden></div>
+      <div role="tabpanel" id="panel-policy" aria-labelledby="tab-policy" tabindex="0" hidden>${policyPanel(verdicts, !!pol)}</div>
+      <div role="tabpanel" id="panel-consult" aria-labelledby="tab-consult" tabindex="0" hidden>${consultPanel()}</div>`);
+
+    html.push(`<div class="acts"><button type="button" data-copy>이 결과 링크 복사</button><button type="button" data-print>인쇄 · PDF 저장</button>
+      <a class="pri" href="${url(`consult/?product=${encodeURIComponent(P!.short)}`)}">상담 신청</a></div><p class="status" data-status aria-live="polite"></p>`);
+
+    root.innerHTML = html.join('');
+    ratesPanel(product, amount, years, method);
+    shortPanel(amount ?? 0, stats?.low ?? 0);
+    wireTabs();
+    wireActions();
+  }
+
+  function limitBlock(all: ReturnType<typeof buyLimits>, rate: number | null): string {
+    // 규제지역 여부와 관계없이 결과가 같으면(예: 수도권 추가 구입) 한 장만 보여 준다
+    const same = all.length === 2 && JSON.stringify(all[0].result) === JSON.stringify(all[1].result) && all[0].rule.why === all[1].rule.why;
+    const cases = same ? [all[0]] : all;
+    const one = (c: (typeof cases)[number]) => {
+      const zoneLabel = c.zone === 'reg' ? '규제지역이면' : '비규제지역이면';
+      if (!c.result.ok) return `<div class="card"><h3>${cases.length > 1 ? zoneLabel : '예상 한도'}</h3><p class="big">확인 중</p><p>규제 수치(${c.result.missing.join(', ')})를 확인하고 있어 계산하지 않았어요.</p></div>`;
+      const r = c.result;
+      const ban = c.rule.ltv === 0;
+      return `<div class="card"><h3>${cases.length > 1 ? `${zoneLabel} 예상 한도` : 'LTV·DSR 중 작은 값'}</h3>
+        <p class="big ${ban ? 'bad' : 'good'}">${ban ? '대출 불가' : manwon(r.limit)}</p>
+        <dl><div><dt>LTV 기준</dt><dd>${manwon(r.byLtv)}</dd></div><div><dt>DSR 기준</dt><dd>${manwon(r.byDsr)}</dd></div><div><dt>한도를 정한 규제</dt><dd>${r.binding}</dd></div></dl>
+        <div class="why"><p>${esc(c.rule.why)}${c.rule.capTxt ? ` · ${esc(c.rule.capTxt)}` : ''}</p><p>DSR ${c.rule.dsr}% · 스트레스 금리 ${r.stress}%p 가산 · 만기 ${r.years}년</p></div></div>`;
+    };
+    const houseNote = a.ht === 'off' ? '<div class="why warn">오피스텔은 주택이 아닌 담보로 보는 경우가 많아 다른 기준이 적용될 수 있습니다. 아래 한도는 주택 기준 참고값입니다.</div>' : '';
+    return `<h2>예상 한도</h2><div class="cards">${cases.map(one).join('')}</div>${houseNote}
+      <p class="note">${rate !== null ? `은행 평균금리 평균 ${pct(rate)}` : '금리 확인 중'} · 은행(1금융) 기준 · 연소득 ${manwon(Number(a.inc))}, 기존 대출 연 원리금 ${manwon(Number(a.debt))}.
+      ${a.zone === 'unk' ? (same ? '이 조건에서는 규제지역 여부와 관계없이 결과가 같습니다.' : '규제지역 여부를 몰라 두 경우를 함께 보여 드립니다.') : ''} <a href="${url('tools/limit/')}">한도 계산기에서 자세히</a></p>`;
+  }
+
+  function refiBlock(mean: number, low: number): string {
+    const r = refiFor(a, mean, today);
+    const el = elapsedMonths(a.ld, today);
+    const warn = a.fee === 'unk' ? `<div class="why warn">중도상환수수료율을 몰라 예시값 ${DEFAULT_FEE}%로 계산했어요. 약정서의 실제 값으로 다시 확인하세요.</div>` : '';
+    return `<h2>갈아타기 손익</h2><div class="card">
+      <h3>은행 평균금리 평균 ${pct(mean)}로 갈아타면 (가장 낮은 은행 ${pct(low)})</h3>
+      <p class="big ${r.net > 0 ? 'good' : 'bad'}">${r.net > 0 ? `${manwon(r.net)} 이득` : `${manwon(-r.net)} 손해`}</p>
+      <dl><div><dt>월 납입 변화</dt><dd>${r.monthlySave >= 0 ? `${won(r.monthlySave)} 줄어듦` : `${won(-r.monthlySave)} 늘어남`}</dd></div>
+      <div><dt>남은 기간 이자 차이</dt><dd>${manwon(r.interestSave)}</dd></div>
+      <div><dt>중도상환수수료</dt><dd>${won(r.fee)}</dd></div>
+      <div><dt>본전 시점</dt><dd>${r.breakEven === null ? '이득 없음' : `${r.breakEven}개월`}</dd></div></dl>
+      <div class="why"><p>대출 후 ${el}개월 지남 · 수수료 부과 기간 ${FEE_PERIOD}개월${r.feeFreeIn > 0 ? ` · ${r.feeFreeIn}개월 뒤면 수수료 없음` : ' · 이미 수수료 면제 기간'} · 인지세 등 부대비용은 빼지 않았어요.</p></div>
+      ${warn}<p><a href="${url(`tools/refinance/?balance=${a.bal}&oldRate=${a.rate}&newRate=${mean}&years=${a.rem}&fee=${a.fee === 'unk' ? DEFAULT_FEE : a.fee}&elapsed=${el}&method=${a.rm}`)}">갈아타기 계산기에서 금리·비용 바꿔 보기</a></p></div>`;
+  }
+
+  function ratesPanel(product: (typeof bankRates.products)[number], amount: number | null, years: number, method: Method) {
+    const panel = document.getElementById('panel-rates')!;
+    const isRefi = a.p === 'refi';
+    const tierSel = `<div class="tierbox"><label for="tier">신용점수 구간</label><select id="tier">${TIER_IDS.map((t) => `<option value="${t}">${TIER_LABEL[t]}</option>`).join('')}</select>
+      <span class="note">${esc(product.title)} · ${esc(bankRates.basis)}</span></div>`;
+    panel.innerHTML = `${tierSel}<div data-table></div>`;
+    const draw = (tier: TierId) => {
+      const rows = rateRows(product, tier);
+      const head = isRefi ? '<th scope="col">월 납입 변화</th><th scope="col" class="hide-s">순이익</th>'
+        : `<th scope="col">${amount ? (method === 'bl' ? '매달 이자' : '첫 달 상환액') : ''}</th>`;
+      const body = rows.map((r, i) => {
+        if (r.rate === null) return `<tr><td class="rk">-</td><td>${esc(r.bank)}</td><td class="none">공시 없음</td>${isRefi ? '<td></td><td class="hide-s"></td>' : '<td></td>'}</tr>`;
+        let extra = '';
+        if (isRefi) {
+          const x = refiFor(a, r.rate, today);
+          extra = `<td class="${x.monthlySave > 0 ? 'good' : 'bad'}">${x.monthlySave >= 0 ? '−' : '+'}${won(Math.abs(x.monthlySave))}</td><td class="hide-s ${x.net > 0 ? 'good' : 'bad'}">${manwon(x.net)}</td>`;
+        } else extra = `<td>${amount ? won(monthly(amount, r.rate, years, method)) : ''}</td>`;
+        return `<tr class="${i === 0 ? 'top' : ''}"><td class="rk">${i + 1}</td><td>${esc(r.bank)}${i === 0 ? ' <span class="note">(가장 낮음)</span>' : ''}</td><td><b>${pct(r.rate)}</b></td>${extra}</tr>`;
+      }).join('');
+      panel.querySelector('[data-table]')!.innerHTML = `<table class="rt"><caption class="sr">은행별 공시 금리 (${TIER_LABEL[tier]})</caption>
+        <thead><tr><th scope="col">순위</th><th scope="col">은행</th><th scope="col">금리</th>${head}</tr></thead><tbody>${body}</tbody></table>
+        <p class="note">${amount ? `${manwon(amount)} · ${years}년 · ${METHOD_LABEL[method]} 기준.` : ''} 은행이 신규로 취급한 대출의 평균금리이며, 실제 적용 금리는 개인 신용·우대조건에 따라 다릅니다.${isRefi ? ' 순이익은 남은 기간 이자 차이에서 중도상환수수료를 뺀 값입니다.' : ''}</p>`;
+    };
+    const sel = panel.querySelector<HTMLSelectElement>('#tier')!;
+    sel.addEventListener('change', () => { if (isTier(sel.value)) draw(sel.value); });
+    draw('avg');
+  }
+
+  function shortPanel(amount: number, low: number) {
+    const panel = document.getElementById('panel-short')!;
+    panel.innerHTML = `<p style="margin-top:0">몇 달만 쓰고 갚을 계획이면 금리보다 <b>중도상환수수료</b>가 더 클 수 있어요. 금융사별 수수료율은 공시되지 않아, 상품 설명서의 값을 넣어 비교해 주세요.</p>
+      <div class="mini">
+        <label>대출금(원)<input id="s-amt" inputmode="numeric" value="${Math.round(amount).toLocaleString('ko-KR')}"></label>
+        <label>금리(%)<input id="s-rate" inputmode="decimal" value="${low ? low.toFixed(2) : ''}"></label>
+        <label>수수료율(%, 예시값)<input id="s-fee" inputmode="decimal" value="${DEFAULT_FEE}"></label>
+        <label>면제 조건<select id="s-ex">${(Object.keys(EXEMPTION_LABEL) as Exemption[]).map((k) => `<option value="${k}">${EXEMPTION_LABEL[k]}</option>`).join('')}</select></label>
+      </div>
+      <div class="months" role="group" aria-label="상환 시점">${[2, 4, 6, 12].map((m) => `<button type="button" data-m="${m}" aria-pressed="${m === 6}">${m}개월 뒤 상환</button>`).join('')}</div>
+      <div class="card" style="margin-top:12px" aria-live="polite" data-short></div>
+      <p class="note">수수료 부과 기간 ${FEE_PERIOD}개월 기준 · 금리 칸의 처음 값은 공시 평균금리 중 가장 낮은 은행입니다. <a href="${url('tools/prepayment/')}">중도상환수수료 계산기에서 상품 두 개 비교</a></p>`;
+    let months = 6;
+    const num = (id: string) => Number((panel.querySelector<HTMLInputElement>(id)!.value || '0').replace(/[^0-9.]/g, '')) || 0;
+    const calc = () => {
+      const P = num('#s-amt'), rate = num('#s-rate'), fee = num('#s-fee');
+      const ex = panel.querySelector<HTMLSelectElement>('#s-ex')!.value as Exemption;
+      const r = shortTermCost(P, rate, months, { balance: P, feeRatePct: fee, periodMonths: FEE_PERIOD, exemption: ex });
+      panel.querySelector('[data-short]')!.innerHTML = `<h3>${months}개월 쓰고 갚으면 총 발생비용</h3><p class="big">${won(r.totalRounded)}</p>
+        <dl><div><dt>${months}개월 이자</dt><dd>${won(r.interest)}</dd></div><div><dt>중도상환수수료</dt><dd>${won(r.fee)}</dd></div></dl>`;
+    };
+    panel.addEventListener('input', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.id === 's-amt') { const d = t.value.replace(/\D/g, '').slice(0, 13); t.value = d ? Number(d).toLocaleString('ko-KR') : ''; }
+      calc();
+    });
+    panel.addEventListener('change', calc);
+    panel.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', () => {
+      months = Number(b.dataset.m);
+      panel.querySelectorAll('[data-m]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      calc();
+    }));
+    calc();
+  }
+
+  function policyPanel(v: PolicyVerdict[], on: boolean): string {
+    if (!on) {
+      if (a.p === 'buy') return `<p class="empty">정책대출 확인을 선택하지 않았어요. <a href="${url(`check/?${toQuery({ ...a, pol: 'y' })}&edit=1`)}">혼인·출산 정보를 넣고 확인하기</a></p>`;
+      return `<p class="empty">정책대출은 주로 집 구입·전세 자금용입니다. 대상 상품과 조건은 <a href="${url('loans/policy/')}">정책대출 안내</a>에서 볼 수 있어요.</p>`;
+    }
+    const BADGE = { yes: '해당', check: '확인 필요', no: '미해당' } as const;
+    const li = (x: PolicyVerdict) => `<li><div class="hd"><span class="badge ${x.verdict}">${BADGE[x.verdict]}</span><b>${esc(x.name)}</b><span class="org">${esc(x.org)}</span><span class="rate">${esc(x.rates)}</span></div>
+      <ul class="rs">${x.reasons.map((r) => `<li class="${r.state}">${esc(r.text)}</li>`).join('')}${x.notes.map((n) => `<li class="unknown">${esc(n)}</li>`).join('')}</ul>
+      <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.linkText)} →<span class="sr"> (새 창)</span></a></li>`;
+    const live = v.filter((x) => x.verdict !== 'no'), no = v.filter((x) => x.verdict === 'no');
+    return `<ul class="pol">${live.map(li).join('') || '<li>해당하거나 확인이 필요한 상품이 없어요.</li>'}</ul>
+      ${no.length ? `<details class="pol-no"><summary>미해당 ${no.length}개 보기</summary><ul class="pol">${no.map(li).join('')}</ul></details>` : ''}
+      <p class="note">입력한 값과 기관 홈페이지에서 확인한 요건만으로 간단히 판정했어요. "?" 항목은 기관 공지로 꼭 확인하세요. <a href="${url('loans/policy/')}">정책대출 안내</a></p>`;
+  }
+
+  function consultPanel(): string {
+    return `<p style="margin-top:0">금리노트 운영자에게 입력한 조건으로 상담을 요청할 수 있어요. 상담은 상품 구조와 준비 서류, 비교 방법을 안내하는 것이며 대출 승인이나 특정 상품 가입을 약속하지 않습니다.</p>
+      <ul class="note"><li>상담 신청에는 이름과 연락처가 필요합니다(상담 연락에만 사용).</li><li>중개수수료를 요구하거나 받는 것은 불법입니다.</li></ul>
+      <p><a class="pri" style="display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--pri);color:var(--priInk);font-weight:700;text-decoration:none" href="${url(`consult/?product=${encodeURIComponent(P!.short)}`)}">${esc(P!.short)} 상담 신청하기</a></p>`;
+  }
+
+  function wireTabs() {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const select = (t: HTMLButtonElement, focus = false) => {
+      tabs.forEach((x) => {
+        const on = x === t;
+        x.setAttribute('aria-selected', String(on));
+        x.tabIndex = on ? 0 : -1;
+        document.getElementById(x.getAttribute('aria-controls')!)!.hidden = !on;
+      });
+      if (focus) t.focus();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(t));
+      t.addEventListener('keydown', (e) => {
+        const k = e.key;
+        const j = k === 'ArrowRight' ? (i + 1) % tabs.length : k === 'ArrowLeft' ? (i - 1 + tabs.length) % tabs.length : k === 'Home' ? 0 : k === 'End' ? tabs.length - 1 : -1;
+        if (j >= 0) { e.preventDefault(); select(tabs[j], true); }
+      });
+    });
+  }
+
+  function wireActions() {
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    root.querySelector('[data-print]')!.addEventListener('click', () => window.print());
+    root.querySelector('[data-copy]')!.addEventListener('click', async () => {
+      const link = `${location.origin}${location.pathname}?${toQuery(a)}`;
+      try { await navigator.clipboard.writeText(link); status.textContent = '링크를 복사했습니다. 이 링크를 열면 같은 조건의 결과가 나옵니다.'; }
+      catch { status.textContent = '복사하지 못했습니다. 주소창의 주소를 복사해 주세요.'; }
+    });
+  }
+</script>

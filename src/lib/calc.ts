@@ -118,6 +118,8 @@ export interface RefiInput {
   periodMonths: number;
   otherCosts: number;
   method?: Method;
+  /** 중도상환수수료 면제 조건(없으면 면제 없음) */
+  exemption?: Exemption;
 }
 export interface RefiResult {
   oldMonthly: number;
@@ -136,7 +138,7 @@ export function refinance(i: RefiInput): RefiResult {
   const m = i.method ?? 'eq';
   const o = schedule(i.balance, i.oldRatePct, i.months, m);
   const nw = schedule(i.balance, i.newRatePct, i.months, m);
-  const fee = prepayFee({ amount: i.balance, feeRatePct: i.feeRatePct, elapsedMonths: i.elapsedMonths, periodMonths: i.periodMonths, exemption: 'none' });
+  const fee = prepayFee({ amount: i.balance, feeRatePct: i.feeRatePct, elapsedMonths: i.elapsedMonths, periodMonths: i.periodMonths, exemption: i.exemption ?? 'none' });
   const cost = fee + i.otherCosts;
   const monthlySave = o.first - nw.first;
   const interestSave = o.totalInterest - nw.totalInterest;

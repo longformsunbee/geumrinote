@@ -9,6 +9,7 @@ import Accordion from '../Accordion.astro';
 import SourceStamp from '../SourceStamp.astro';
 import Ph from './Ph.astro';
 import PolicyCards from './PolicyCards.astro';
+import PolicyCheck from './PolicyCheck.astro';
 import BalanceWidget from './BalanceWidget.astro';
 import { keyNumber, type KeyNumber } from '../../lib/key-numbers';
 import { TOOLS } from '../../lib/tools';
@@ -41,7 +42,10 @@ const strengths = d.strengths ?? [];
   <div class="wrap ll-body">
     <!-- 2. 하위 목적 (사장님 아파트담보: 이런 경우 / 갈아타기: 단계 / 정책대출: 상품 카드) -->
     {d.widget === 'policy' && (
-      <section aria-labelledby="sec-policy"><h2 id="sec-policy">정책대출 상품</h2><PolicyCards /></section>
+      <>
+        <section aria-labelledby="sec-policy"><h2 id="sec-policy">정책대출 상품</h2><PolicyCards /></section>
+        <section aria-labelledby="sec-pchk"><h2 id="sec-pchk">내가 해당되나?</h2><PolicyCheck /></section>
+      </>
     )}
     {d.widget === 'refinance' && d.steps && (
       <section aria-labelledby="sec-steps">
