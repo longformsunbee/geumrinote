@@ -111,6 +111,9 @@ faq:
     a: 아닙니다. 공시 평균이며 실제 금리는 금융회사 심사로 정해집니다.
   - q: 금리노트에서 대출을 신청할 수 있나요?
     a: 아니요. 금리 비교 정보만 제공하고 대출 신청 대행이나 금융회사 연결은 하지 않습니다.
+related:
+  guides:
+    - { title: "주택담보대출 상환 방식, 매달 얼마나 다를까｜원리금균등·원금균등·만기일시 비교", href: guide/mortgage-repayment-methods/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
