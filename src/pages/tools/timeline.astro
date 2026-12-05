@@ -45,6 +45,8 @@ import tl from '../../data/timeline.json';
 
   let current: DatedStage[] = [];
   let currentDate = '';
+  let lastKey = '';   // react()용: initTool이 첫 계산을 바로 부르므로 그보다 먼저 선언
+  let timer = 0;
 
   initTool((v) => {
     const date = String(v.date), contract = String(v.contract);
@@ -73,7 +75,27 @@ import tl from '../../data/timeline.json';
     why.innerHTML = msgs.map((m) => `<p>${m}</p>`).join('');
 
     $('list').innerHTML = stageList(current, today, 'all');
+    react(`${date}|${contract}`);
   });
+
+  /* 잔금일·계약일을 바꾸면: 남은 날 강조 + 지금 단계로 화면 이동 (첫 표시 때는 움직이지 않음) */
+  function react(key: string) {
+    const first = lastKey === '';
+    const changed = key !== lastKey;
+    lastKey = key;
+    if (first || !changed) return;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {   // 날짜를 입력하는 도중에는 기다렸다가 한 번만
+      const now = document.querySelector<HTMLElement>('.tlv-list [aria-current="step"]');
+      const top = $('head');
+      [top, now].forEach((el) => {
+        if (!el) return;
+        el.classList.remove('tlv-flash'); void el.offsetWidth; el.classList.add('tlv-flash');
+      });
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      (now ?? top).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    }, 450);
+  }
 
   document.querySelector('[data-ics]')!.addEventListener('click', () => {
     const n = downloadIcs(current, currentDate);

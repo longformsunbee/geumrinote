@@ -20,7 +20,11 @@
 .tlv-left { font-size: .75rem; color: var(--sub); }
 .tlv-past { background: var(--muted) !important; border-color: transparent !important; color: var(--sub); }
 .tlv-past .tlv-when b, .tlv-past .tlv-what b { color: var(--sub); }
-.tlv-current { border-color: var(--pri) !important; background: var(--priSoft) !important; }
+.tlv-current { border-color: var(--pri) !important; background: var(--priSoft) !important; scroll-margin: 96px 0; }
+/* 입력을 바꾸면 결과가 바뀐 것을 눈으로 알 수 있게 잠깐 강조 */
+@keyframes tlv-flash { 0% { box-shadow: 0 0 0 0 var(--pri); } 40% { box-shadow: 0 0 0 4px var(--accStrong); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.tlv-flash { animation: tlv-flash 1.2s ease-out 1; }
+@media (prefers-reduced-motion: reduce) { .tlv-flash { animation: none; outline: 3px solid var(--accStrong); } }
 .tlv-now { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--pri); color: var(--priInk); font-size: .75rem; font-weight: 700; }
 
 .tlv-ics {
