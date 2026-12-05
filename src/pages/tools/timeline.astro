@@ -9,12 +9,12 @@ import tl from '../../data/timeline.json';
   <Fragment slot="form">
     <div class="fld">
       <label for="contract">계약일 <span class="muted small">(선택)</span></label>
-      <div class="box"><input id="contract" name="contract" type="date" data-key="contract" data-kind="date" data-default="" aria-describedby="contract-hint" /></div>
+      <div class="box"><input id="contract" name="contract" type="date" data-key="contract" data-kind="date" data-default="" autocomplete="off" aria-describedby="contract-hint" /></div>
       <p class="hint" id="contract-hint">넣으면 계약 후 준비 기간이 충분한지 함께 알려 드립니다.</p>
     </div>
     <div class="fld">
       <label for="date">잔금일</label>
-      <div class="box"><input id="date" name="date" type="date" data-key="date" data-kind="date" data-default="" required /></div>
+      <div class="box"><input id="date" name="date" type="date" data-key="date" data-kind="date" data-default="" autocomplete="off" required /></div>
       <p class="hint">달력에서 잔금일을 고르면 남은 날과 지금 할 단계를 바로 보여 드립니다.</p>
     </div>
   </Fragment>
@@ -39,6 +39,9 @@ import tl from '../../data/timeline.json';
   // 잔금일은 비워 두고 사용자가 고르게 한다(사용자 요청 2026-12-05). 오늘 이전 선택 불가
   const dateInput = document.getElementById('date') as HTMLInputElement;
   dateInput.min = today;
+  // 새로고침·뒤로 가기 때 브라우저가 이전 날짜를 되살리지 않게 비운다(주소 ?date= 값은 initTool이 다시 넣음)
+  dateInput.value = '';
+  (document.getElementById('contract') as HTMLInputElement).value = '';
 
   let current: DatedStage[] = [];
   let currentDate = '';
