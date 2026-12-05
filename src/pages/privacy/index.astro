@@ -16,7 +16,7 @@ const tel = PRIVACY_OFFICER.phone;
 
   <h2>2. 처리 항목</h2>
   <ul>
-    <li>필수: 이름, 휴대폰 번호, 궁금한 대출 종류, 연락 가능 시간, 동의 일시</li>
+    <li>필수: 이름, 휴대폰 번호, 궁금한 금리 종류, 연락 가능 시간, 동의 일시</li>
     <li>선택: 계산 결과 요약 (상담신청에서 "계산 결과 요약 함께 보내기"를 켠 경우에만)</li>
   </ul>
 
@@ -45,7 +45,7 @@ const tel = PRIVACY_OFFICER.phone;
       </tbody>
     </table>
   </div>
-  <p>Google의 개인정보 처리는 <a href="https://policies.google.com/privacy?hl=ko" rel="noopener" target="_blank">Google 개인정보처리방침</a>을 따릅니다. 국외 보관을 원하지 않으면 상담신청 대신 대표전화 <a href={`tel:${tel}`}>{tel}</a>로 문의해 주세요.</p>
+  <p>Google의 개인정보 처리는 <a href="https://policies.google.com/privacy?hl=ko" rel="noopener" target="_blank">Google 개인정보처리방침</a>을 따릅니다. 국외 보관을 원하지 않으면 상담신청 대신 문자 전용 번호 <a href={`sms:${tel}`}>{tel}</a>로 문자를 보내 주세요.</p>
 
   <h2>7. 브라우저에만 저장하는 정보</h2>
   <ul>
@@ -62,12 +62,12 @@ const tel = PRIVACY_OFFICER.phone;
   </ul>
 
   <h2>9. 이용자의 권리</h2>
-  <p>언제든지 본인 개인정보의 열람, 정정, 삭제, 처리 정지를 요구할 수 있습니다. 아래 보호책임자에게 전화로 요청하시면 본인 확인 후 지체 없이 처리합니다.</p>
+  <p>언제든지 본인 개인정보의 열람, 정정, 삭제, 처리 정지를 요구할 수 있습니다. 아래 보호책임자에게 문자로 요청하시면 본인 확인 후 지체 없이 처리합니다.</p>
 
   <h2>10. 개인정보 보호책임자</h2>
   <dl class="kv">
     <dt>성명·직책</dt><dd>{PRIVACY_OFFICER.name} {PRIVACY_OFFICER.role}</dd>
-    <dt>연락처</dt><dd><a href={`tel:${tel}`}>{tel}</a></dd>
+    <dt>연락처</dt><dd><a href={`sms:${tel}`}>{tel}</a> (문자 전용)</dd>
   </dl>
 
   <h2>11. 권익 침해 구제</h2>

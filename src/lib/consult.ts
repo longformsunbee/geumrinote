@@ -17,13 +17,14 @@ export const CONTACT_PHONE = '010-4338-1447';
 export const RESEND_MS = 60_000;
 
 export const PRODUCTS = [
-  { v: 'mortgage', label: '주택담보대출' },
-  { v: 'balance', label: '잔금대출' },
-  { v: 'jeonse', label: '전세자금대출' },
-  { v: 'credit', label: '신용대출' },
-  { v: 'refinance', label: '대환대출(갈아타기)' },
-  { v: 'policy', label: '정책대출' },
-  { v: 'bizapt', label: '사업자 아파트담보대출' },
+  // 화면 버튼과 응답 시트에 그대로 들어가는 이름 (2026-12-05 사용자 지정: "금리"를 붙인다. 폼 항목은 단답형이라 바꿔도 됨)
+  { v: 'mortgage', label: '주택담보대출금리' },
+  { v: 'balance', label: '잔금대출금리' },
+  { v: 'jeonse', label: '전세자금대출금리' },
+  { v: 'credit', label: '신용대출금리' },
+  { v: 'refinance', label: '대환대출금리(갈아타기)' },
+  { v: 'policy', label: '정책대출금리' },
+  { v: 'bizapt', label: '사업자 아파트담보대출금리' },
 ] as const;
 export type ProductCode = (typeof PRODUCTS)[number]['v'];
 export const productLabel = (v: string) => PRODUCTS.find((p) => p.v === v)?.label ?? null;
@@ -67,7 +68,7 @@ export function validate(i: ConsultInput): Errors {
   const e: Errors = {};
   if (!i.name.trim()) e.name = '이름을 입력해 주세요.';
   if (!formatPhone(i.phone)) e.phone = '010으로 시작하는 휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)';
-  if (!productLabel(i.product)) e.product = '궁금한 대출 종류를 골라 주세요.';
+  if (!productLabel(i.product)) e.product = '궁금한 금리 종류를 골라 주세요.';
   if (!(TIMES as readonly string[]).includes(i.time)) e.time = '연락 가능 시간을 골라 주세요.';
   if (!i.consent) e.consent = '개인정보 수집·이용에 동의해 주셔야 신청할 수 있습니다.';
   return e;

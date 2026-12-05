@@ -54,7 +54,7 @@ describe('전송', () => {
     expect(url).toBe(FORM_URL);
     expect(body.get(ENTRY.name)).toBe('홍길동');
     expect(body.get(ENTRY.phone)).toBe('010-1234-5678');
-    expect(body.get(ENTRY.product)).toBe('잔금대출');
+    expect(body.get(ENTRY.product)).toBe('잔금대출금리');
     expect(body.get(ENTRY.time)).toBe('언제든');
     expect(body.get(ENTRY.consent)).toBe('동의함 (2026-12-04 16:30)');
     expect([...body.keys()]).toHaveLength(5);
@@ -74,8 +74,8 @@ describe('전송', () => {
     expect((await submitConsult(OK, ok.d)).ok).toBe(true);
   });
   it('요약 함께 보내기: 켰을 때만 상품 뒤에 붙인다', () => {
-    expect(buildValues({ ...OK, summary: '잔금 | 5억원 | D-47' }, NOW).product).toBe('잔금대출');
-    expect(buildValues({ ...OK, summary: '잔금 | 5억원 | D-47', attachSummary: true }, NOW).product).toBe('잔금대출 | 잔금 | 5억원 | D-47');
+    expect(buildValues({ ...OK, summary: '잔금 | 5억원 | D-47' }, NOW).product).toBe('잔금대출금리');
+    expect(buildValues({ ...OK, summary: '잔금 | 5억원 | D-47', attachSummary: true }, NOW).product).toBe('잔금대출금리 | 잔금 | 5억원 | D-47');
   });
   it('요약 정리: 제어문자 제거·80자 제한', () => {
     expect(cleanSummary('a\n\tb')).toBe('a b');
