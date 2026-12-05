@@ -15,7 +15,7 @@ import tl from '../../data/timeline.json';
     <div class="fld">
       <label for="date">잔금일</label>
       <div class="box"><input id="date" name="date" type="date" data-key="date" data-kind="date" data-default="" required /></div>
-      <p class="hint">처음에는 오늘부터 100일 뒤로 넣어 두었습니다.</p>
+      <p class="hint">달력에서 잔금일을 고르면 남은 날과 지금 할 단계를 바로 보여 드립니다.</p>
     </div>
   </Fragment>
 
@@ -30,18 +30,15 @@ import tl from '../../data/timeline.json';
 
 <script>
   import { initTool } from '../../scripts/tool-form';
-  import { addDays, diffDays, isDateStr, todayStr, type DatedStage } from '../../lib/timeline';
+  import { diffDays, isDateStr, todayStr, type DatedStage } from '../../lib/timeline';
   import { head, stageList, stagesFor, downloadIcs, icsDoneText, SPAN } from '../../scripts/timeline-view';
 
   const $ = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
   const today = todayStr();
 
-  // 처음 값: 오늘 + 100일 (초기화해도 같은 값). 잔금일은 오늘 이전 선택 불가
+  // 잔금일은 비워 두고 사용자가 고르게 한다(사용자 요청 2026-12-05). 오늘 이전 선택 불가
   const dateInput = document.getElementById('date') as HTMLInputElement;
-  const initial = addDays(today, SPAN);
   dateInput.min = today;
-  dateInput.dataset.default = initial;
-  if (!dateInput.value) dateInput.value = initial;
 
   let current: DatedStage[] = [];
   let currentDate = '';
@@ -54,6 +51,7 @@ import tl from '../../data/timeline.json';
       current = [];
       $('head').innerHTML = '<p class="tlv-big">-</p><p class="tlv-sub">잔금일을 넣어 주세요.</p>';
       $('list').innerHTML = ''; $('why').hidden = true;
+      react(`|${contract}`);   // 빈 화면도 "첫 표시"로 기록해 두어야 처음 고른 잔금일에 반응한다
       return;
     }
     currentDate = date;
