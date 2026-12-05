@@ -114,6 +114,7 @@ faq:
 related:
   guides:
     - { title: "주택담보대출 상환 방식, 매달 얼마나 다를까｜원리금균등·원금균등·만기일시 비교", href: guide/mortgage-repayment-methods/ }
+    - { title: "주택담보대출 중도상환수수료 계산법｜남은 기간에 따라 줄어드는 수수료 미리 보기", href: guide/mortgage-prepayment-fee/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
