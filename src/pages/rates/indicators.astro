@@ -1,6 +1,7 @@
 ---
 /* /rates/indicators/ 기준 지표: 기준금리 · 코픽스 4종 + 코픽스 추이. 지표마다 출처·발표일. */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import NoticeBlock from '../../components/NoticeBlock.astro';
 import Badge from '../../components/Badge.astro';
 import CofixChart from '../../components/CofixChart.astro';
 import SourceStamp from '../../components/SourceStamp.astro';
@@ -45,6 +46,7 @@ const EXPLAIN: Record<string, string> = {
 
     <p class="notice">지표는 참고용입니다. 실제 대출 금리는 은행별 가산금리·우대금리와 심사 결과에 따라 다르며, 승인이나 상품 추천이 아닙니다.</p>
     <a class="back" href={url('rates/')}><span aria-hidden="true">← </span>은행별 금리 비교로 돌아가기</a>
+    <NoticeBlock />
   </div>
 </BaseLayout>
 

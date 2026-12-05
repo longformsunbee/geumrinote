@@ -5,6 +5,7 @@
    고정/변동 구분 탭은 데이터가 없어 넣지 않는다(9-2 "데이터가 있을 때만").
    "최저/최고" 표현 금지(CLAUDE.md) → "금리 범위", "가장 낮음". */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import NoticeBlock from '../../components/NoticeBlock.astro';
 import SourceStamp from '../../components/SourceStamp.astro';
 import Button from '../../components/Button.astro';
 import { bankRates, TIER_IDS, TIER_LABEL, fmtDateKo, type TierId } from '../../lib/data';
@@ -97,6 +98,7 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
         <span><b>기준금리 · 코픽스 지표 보기</b><span class="muted small">변동금리 대출이 따라가는 기준 금리</span></span>
       </a>
     </div>
+    <NoticeBlock />
   </div>
 
   <dialog class="rt-drawer" aria-labelledby="dr-title" data-drawer>

@@ -1,6 +1,7 @@
 ---
 /* 계산기 페이지 틀 (GUIDE 9-5): 이동 경로 · 제목 · [입력 | 결과] · 링크 복사/초기화 · 참고 문구 · 다른 계산기 */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import NoticeBlock from '../NoticeBlock.astro';
 import '../../styles/tools.css';
 import { url } from '../../lib/nav';
 import { TOOLS } from '../../lib/tools';
@@ -45,5 +46,6 @@ const others = TOOLS.filter((t) => t.slug !== slug);
         {others.map((t) => <li><a href={url(`tools/${t.slug}/`)}>{t.title}</a></li>)}
       </ul>
     </nav>
+    <NoticeBlock />
   </div>
 </BaseLayout>

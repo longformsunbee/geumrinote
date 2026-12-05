@@ -2,6 +2,7 @@
 *.md
 !CLAUDE.md
 !docs/GUIDE.md
+!docs/QA.md
 # 사이트 콘텐츠(상품 랜딩·가이드 등)는 공개 저장소에 포함
 !src/content/**/*.md
 docs/bankmall-ref/

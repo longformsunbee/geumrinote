@@ -1,6 +1,7 @@
 ---
 /* /tools/ 계산기 허브 (GUIDE 7-3, 9-5) */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import NoticeBlock from '../../components/NoticeBlock.astro';
 import { TOOLS } from '../../lib/tools';
 import { url } from '../../lib/nav';
 ---
@@ -23,6 +24,7 @@ import { url } from '../../lib/nav';
       ))}
     </ul>
     <p class="note">계산 결과는 참고용이며, 실제 금리·한도·수수료는 금융회사 심사와 약정에 따릅니다.</p>
+    <NoticeBlock />
   </div>
 </BaseLayout>
 
