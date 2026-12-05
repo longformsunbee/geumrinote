@@ -8,14 +8,14 @@ import tl from '../../data/timeline.json';
 <ToolShell slug="timeline" metaTitle="잔금 일정 계산기 | 잔금 D-day 대출 준비 단계·캘린더 저장" title="잔금 일정 계산기" lead="잔금일을 넣으면 대출 준비 단계를 거꾸로 계산해 날짜로 보여 드립니다. 오늘 해야 할 단계를 확인하고 휴대폰 캘린더에 일정으로 저장하세요." note={tl.note}>
   <Fragment slot="form">
     <div class="fld">
-      <label for="date">잔금일</label>
-      <div class="box"><input id="date" name="date" type="date" data-key="date" data-kind="date" data-default="" required /></div>
-      <p class="hint">처음에는 오늘부터 100일 뒤로 넣어 두었습니다.</p>
-    </div>
-    <div class="fld">
       <label for="contract">계약일 <span class="muted small">(선택)</span></label>
       <div class="box"><input id="contract" name="contract" type="date" data-key="contract" data-kind="date" data-default="" aria-describedby="contract-hint" /></div>
       <p class="hint" id="contract-hint">넣으면 계약 후 준비 기간이 충분한지 함께 알려 드립니다.</p>
+    </div>
+    <div class="fld">
+      <label for="date">잔금일</label>
+      <div class="box"><input id="date" name="date" type="date" data-key="date" data-kind="date" data-default="" required /></div>
+      <p class="hint">처음에는 오늘부터 100일 뒤로 넣어 두었습니다.</p>
     </div>
   </Fragment>
 
