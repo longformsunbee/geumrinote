@@ -5,7 +5,7 @@ import type { Regulation } from '../src/lib/calc';
 import regJson from '../src/data/regulation.json';
 const reg = regJson as Regulation;
 
-const BUY: Answers = { p: 'buy', ht: 'apt', sido: 'seoul', zone: 'reg', price: '900000000', date: '2027-03-31', hold: 'none', first: 'y',
+const BUY: Answers = { p: 'buy', ht: 'apt', sido: 'seoul', zone: 'reg', price: '900000000', kb: 'unk', date: '2027-03-31', hold: 'none', first: 'y',
   job: 'emp', inc: '70000000', joint: 'y', debt: '0', need: 'max', yrs: '30', m: 'eq', pol: 'y', mar: 'y', birth: 'n', kids: '0' };
 
 describe('질문 흐름', () => {
@@ -49,6 +49,28 @@ describe('한도 (잔금·구입)', () => {
       expect(c.result.byLtv).toBe(600_000_000);
       expect(c.result.binding).toBe('DSR');
     }
+  });
+  it('KB시세를 모르면 주택 가격으로 계산하고 그렇다고 알린다', () => {
+    const [c] = buyLimits(reg, BUY, 4.95, '2026-12-04');
+    expect(c.col).toEqual({ value: 900_000_000, market: 900_000_000, basis: 'price', kbKnown: false });
+  });
+  it('KB시세가 매매가보다 낮으면 KB시세 × LTV (지방 비규제 무주택 70%)', () => {
+    const a: Answers = { ...BUY, sido: 'busan', zone: 'non', first: 'n', price: '500000000', kb: '450000000', inc: '300000000' };
+    const [c] = buyLimits(reg, a, 4.95, '2026-12-04');
+    expect(c.col.basis).toBe('kb');
+    if (c.result.ok) expect(c.result.byLtv).toBe(315_000_000);
+  });
+  it('KB시세가 매매가보다 높으면 매매가 기준', () => {
+    const a: Answers = { ...BUY, sido: 'busan', zone: 'non', first: 'n', price: '500000000', kb: '550000000', inc: '300000000' };
+    const [c] = buyLimits(reg, a, 4.95, '2026-12-04');
+    expect(c.col).toMatchObject({ value: 500_000_000, basis: 'price', kbKnown: true });
+    if (c.result.ok) expect(c.result.byLtv).toBe(350_000_000);
+  });
+  it('주택가격별 한도 구간은 KB시세(시가)로 나눈다: 매매 14억, KB 16억 → 15억 초과 구간 4억', () => {
+    const a: Answers = { ...BUY, price: '1400000000', kb: '1600000000', inc: '500000000' };
+    const [c] = buyLimits(reg, a, 4.95, '2026-12-04');
+    expect(c.rule.cap).toBe(400_000_000);
+    if (c.result.ok) expect(c.result.byLtv).toBe(400_000_000);
   });
   it('규제지역을 모르면 두 경우를 계산', () => {
     expect(buyLimits(reg, { ...BUY, zone: 'unk' }, 4.95, '2026-12-04').map((c) => c.zone)).toEqual(['reg', 'non']);

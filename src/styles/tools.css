@@ -18,6 +18,9 @@
 /* ---- 입력 ---- */
 .fld { display: grid; gap: 6px; min-width: 0; }
 .fld > label, .fld > .lbl { font-weight: 700; font-size: .9375rem; }
+.fld .lbl-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.fld .lbl-row label { font-weight: 700; font-size: .9375rem; }
+.fld .ext { font-size: .8125rem; font-weight: 700; color: var(--pri); text-decoration: underline; text-underline-offset: 2px; padding: 6px 0; }
 .fld .hint { font-size: .8125rem; color: var(--sub); margin: 0; }
 .fld .box {
   display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px;

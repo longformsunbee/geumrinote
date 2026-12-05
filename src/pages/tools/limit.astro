@@ -7,6 +7,7 @@ import Seg from '../../components/tools/Seg.astro';
 import SourceStamp from '../../components/SourceStamp.astro';
 import { MONEY_CHIPS, YEAR_CHIPS } from '../../lib/tool-chips';
 import { fmtDateDot, fmtDateKo } from '../../lib/data';
+import { KB_LAND_URL } from '../../lib/calc';
 import regJson from '../../data/regulation.json';
 const reg = regJson;
 ---
@@ -20,7 +21,10 @@ const reg = regJson;
       { value: 'none', label: '무주택' }, { value: 'first', label: '생애최초 구입' }, { value: 'cond', label: '1주택 처분조건' },
       { value: 'one', label: '1주택 추가구입' }, { value: 'multi', label: '다주택' }]} />
     <Seg id="sector" legend="금융권" value="bank" options={[{ value: 'bank', label: '1금융 (은행)' }, { value: 'nonBank', label: '2금융' }]} />
-    <Field id="price" label="주택 가격(시세)" kind="money" value={600000000} unit="원" max={50000000000} chips={MONEY_CHIPS} />
+    <Field id="price" label="주택 가격 (매매가·분양가)" kind="money" value={600000000} unit="원" max={50000000000} chips={MONEY_CHIPS} />
+    <Field id="kb" label="KB시세 (일반평균가)" kind="money" value={0} unit="원" max={50000000000}
+      link={{ href: KB_LAND_URL, text: 'KB부동산에서 시세 확인' }}
+      hint="은행은 매매가와 KB시세 중 낮은 값으로 한도를 계산합니다. 모르면 0으로 두세요 (주택 가격으로 계산)." />
     <Field id="income" label="연 소득" kind="money" value={70000000} unit="원" max={10000000000} chips={MONEY_CHIPS} />
     <Field id="debt" label="기존 대출 연간 원리금" kind="money" value={0} unit="원" max={10000000000} hint="신용대출·자동차 할부 등 이미 갚고 있는 대출의 1년 치 원금+이자입니다." />
     <div class="row2">
@@ -58,7 +62,7 @@ const reg = regJson;
 
 <script>
   import { initTool } from '../../scripts/tool-form';
-  import { limitRule, calcLimit, won, manwon, type Regulation, type Zone, type Area, type Holding, type Sector } from '../../lib/calc';
+  import { limitRule, calcLimit, collateral, won, manwon, KB_LAND_URL, type Regulation, type Zone, type Area, type Holding, type Sector } from '../../lib/calc';
   import regJson from '../../data/regulation.json';
 
   const reg = regJson as Regulation;
@@ -68,13 +72,14 @@ const reg = regJson;
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
   initTool((v) => {
-    const rule = limitRule(reg, { zone: v.zone as Zone, area: v.area as Area, holding: v.holding as Holding, sector: v.sector as Sector, price: v.price as number }, today);
+    const col = collateral(v.price as number, v.kb as number);
+    const rule = limitRule(reg, { zone: v.zone as Zone, area: v.area as Area, holding: v.holding as Holding, sector: v.sector as Sector, price: col.market }, today);
     const manual = v.stmode === 'manual';
     stInput.readOnly = !manual;
     stInput.closest('.box')?.classList.toggle('auto', !manual);
     if (!manual) stInput.value = rule.stress === null ? '' : String(rule.stress);
     const r = calcLimit(rule, {
-      price: v.price as number, income: v.income as number, existingAnnual: v.debt as number,
+      price: col.value, income: v.income as number, existingAnnual: v.debt as number,
       ratePct: v.rate as number, years: v.years as number, stress: manual ? (v.st as number) : rule.stress,
     });
     if (!r.ok) {
@@ -88,6 +93,7 @@ const reg = regJson;
     $('big').textContent = manwon(r.limit);
     $('sub').textContent = r.limit > 0 ? `이 한도를 ${r.years}년 원리금균등으로 빌리면 월 ${won(r.monthly)}` : '이 조건에서는 한도가 나오지 않습니다.';
     const rows: [string, string][] = [
+      ['담보 기준 가격', `${manwon(col.value)} (${col.basis === 'kb' ? 'KB시세' : '주택 가격'})`],
       ['LTV 기준', manwon(r.byLtv)],
       ['DSR 기준', manwon(r.byDsr)],
       ['적용 규제', `LTV ${rule.ltv}% · DSR ${rule.dsr}% · 스트레스 ${r.stress}%p`],
@@ -101,6 +107,9 @@ const reg = regJson;
     $('why').className = 'why';
     $('why').innerHTML = `<p><b>한도를 정한 규제: ${r.binding}</b> — ${tips[r.binding]}</p><p>${rule.why}${rule.capTxt ? ` · ${rule.capTxt}` : ''}</p>`
       + (rule.maxYears && (v.years as number) > rule.maxYears ? `<p>수도권·규제지역 주담대는 만기가 최장 ${rule.maxYears}년이라 ${rule.maxYears}년으로 계산했습니다.</p>` : '')
+      + (col.kbKnown
+        ? (col.basis === 'kb' ? `<p>KB시세(${manwon(col.market)})가 주택 가격보다 낮아 KB시세를 담보 가격으로 계산했습니다.</p>` : '')
+        : `<p>KB시세를 넣지 않아 주택 가격으로 계산했습니다. 실제 은행은 매매가와 KB시세 중 낮은 값을 쓰므로, <a href="${KB_LAND_URL}" target="_blank" rel="noopener">KB부동산(새 창)</a>에서 일반평균가를 확인해 넣으면 더 정확합니다.</p>`)
       + `<p class="muted">스트레스 금리 ${r.stress}%p: ${manual ? '직접 입력한 값' : rule.stressNote}. DSR은 금리 ${v.rate}% + ${r.stress}%p로 계산합니다.</p>`;
   });
 </script>

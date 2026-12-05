@@ -137,6 +137,13 @@ import { url } from '../../lib/nav';
     const box = el('section', { class: 'ck-q', 'aria-labelledby': 'ck-title' });
     box.append(el('h1', { id: 'ck-title', tabindex: '-1' }, q.title));
     if (q.help) box.append(el('p', { class: 'ck-help' }, q.help));
+    if (q.link) {
+      const p = el('p', { class: 'ck-help ck-link' });
+      const a = el('a', { href: q.link.href, target: '_blank', rel: 'noopener' }, q.link.label);
+      a.append(el('span', { class: 'sr' }, ' (새 창)'), el('span', { 'aria-hidden': 'true' }, ' ↗'));
+      p.append(a);
+      box.append(p);
+    }
     const cur = answers[q.id];
 
     if (q.kind === 'choice') {

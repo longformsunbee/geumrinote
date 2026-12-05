@@ -1,7 +1,7 @@
 // 조건 입력 위저드 · 결과 화면 공통 로직 (GUIDE 10장). 화면과 분리해 테스트한다.
 // 원칙: 개인 식별 정보는 묻지 않는다 · 결과는 쿼리스트링만으로 복원 · 근거 데이터가 없는 숫자는 만들지 않는다.
 import policyJson from '../data/policy-loans.json';
-import { schedule, limitRule, calcLimit, refinance, type Method, type Holding, type Zone, type Area, type Exemption, type Regulation, type LimitResult, type Rule } from './calc';
+import { schedule, limitRule, calcLimit, refinance, collateral, KB_LAND_URL, type Collateral, type Method, type Holding, type Zone, type Area, type Exemption, type Regulation, type LimitResult, type Rule } from './calc';
 import { TIER_IDS, type TierId, type Product } from './data';
 import { isDateStr, diffDays } from './timeline';
 
@@ -43,6 +43,8 @@ export interface Question {
   min?: number;
   max?: number;
   def?: number;
+  /** 도움말 아래 외부 링크 (새 창) */
+  link?: { href: string; label: string };
   /** 결과에 꼭 필요하지 않아 건너뛸 수 있는 질문 */
   optional?: boolean;
   when?: (a: Answers) => boolean;
@@ -61,6 +63,9 @@ const Q: Record<string, Question> = {
     options: [{ v: 'reg', label: '예, 규제지역이에요' }, { v: 'non', label: '아니요' }, { v: 'unk', label: '잘 모르겠어요' }] },
   price: { id: 'price', title: '주택 가격은 얼마인가요?', label: '주택 가격', kind: 'money', unit: '원', max: MONEY_MAX, def: 600_000_000,
     help: '사려는 집은 매매가·분양가, 가지고 있는 집은 지금 시세를 넣어 주세요.' },
+  kb: { id: 'kb', title: 'KB시세(일반평균가)는 얼마인가요?', label: 'KB시세', kind: 'money', unit: '원', max: MONEY_MAX,
+    help: '은행은 매매가와 KB시세 중 낮은 값으로 한도를 계산합니다. KB부동산에서 단지와 면적을 고르면 일반평균가를 볼 수 있어요.',
+    link: { href: KB_LAND_URL, label: 'KB부동산에서 시세 확인' }, alt: { v: 'unk', label: '잘 모르겠어요 (주택 가격으로 계산)' } },
   date: { id: 'date', title: '잔금일은 언제인가요?', label: '잔금일', kind: 'date', alt: { v: 'none', label: '아직 몰라요' }, optional: true },
   hold: { id: 'hold', title: '지금 집을 가지고 있나요?', label: '주택 보유', kind: 'choice', options: [
     { v: 'none', label: '무주택' }, { v: 'cond', label: '1주택 (처분 예정)', desc: '새 집을 사고 기존 집을 팔 계획' },
@@ -111,7 +116,7 @@ export const QUESTIONS = Q;
 
 const isPolicyOn = (a: Answers) => a.pol === 'y';
 const FLOW: Record<Purpose, (string | [string, (a: Answers) => boolean])[]> = {
-  buy: ['ht', 'sido', 'zone', 'price', 'date', 'hold', 'first', 'job', 'inc', 'joint', 'debt', 'need', 'yrs', 'm', 'pol',
+  buy: ['ht', 'sido', 'zone', 'price', 'kb', 'date', 'hold', 'first', 'job', 'inc', 'joint', 'debt', 'need', 'yrs', 'm', 'pol',
     ['mar', isPolicyOn], ['birth', isPolicyOn], ['kids', isPolicyOn]],
   refi: ['bal', 'rate', 'rem', 'rm', 'ld', 'fee', 'ex', 'price', 'inc'],
   living: ['ht', 'sido', 'zone', 'price', 'mbal', 'inc', 'debt', 'amt'],
@@ -216,16 +221,17 @@ export function holdingOf(a: Answers): Holding {
   if (a.hold === 'one') return 'one';
   return 'multi';
 }
-export interface LimitCase { zone: Zone; rule: Rule; result: LimitResult }
+export interface LimitCase { zone: Zone; rule: Rule; result: LimitResult; col: Collateral }
 /** 규제지역을 모르면 두 경우를 모두 계산한다 */
 export function buyLimits(reg: Regulation, a: Answers, ratePct: number, today: string): LimitCase[] {
   const zones: Zone[] = a.zone === 'reg' ? ['reg'] : a.zone === 'non' ? ['non'] : ['reg', 'non'];
   const area: Area = isCapital(a.sido) ? 'cap' : 'loc';
-  const price = Number(a.price);
+  // 담보 가치 = 주택 가격과 KB시세 중 낮은 값 (KB시세를 모르면 주택 가격)
+  const col = collateral(Number(a.price), a.kb && a.kb !== 'unk' ? Number(a.kb) : null);
   return zones.map((zone) => {
-    const rule = limitRule(reg, { zone, area, holding: holdingOf(a), sector: 'bank', price }, today);
-    const result = calcLimit(rule, { price, income: Number(a.inc), existingAnnual: Number(a.debt), ratePct, years: Number(a.yrs) });
-    return { zone, rule, result };
+    const rule = limitRule(reg, { zone, area, holding: holdingOf(a), sector: 'bank', price: col.market }, today);
+    const result = calcLimit(rule, { price: col.value, income: Number(a.inc), existingAnnual: Number(a.debt), ratePct, years: Number(a.yrs) });
+    return { zone, rule, result, col };
   });
 }
 

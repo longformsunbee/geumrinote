@@ -272,6 +272,27 @@ export function calcLimit(rule: Rule, i: LimitInput): LimitResult {
   return { ok: true, years, n, ltvAmount, byLtv, byDsr, limit, monthly: pmt(limit, i.ratePct, n), binding, stress };
 }
 
+/* ---------------- 담보 가치 (KB시세) ---------------- */
+/** KB시세(일반평균가) 확인용 KB부동산 주소 */
+export const KB_LAND_URL = 'https://kbland.kr';
+
+export interface Collateral {
+  /** LTV를 곱할 담보 가치 */
+  value: number;
+  /** 주택가격별 한도 구간을 나눌 시가 (KB시세가 있으면 KB시세) */
+  market: number;
+  /** 담보 가치가 어느 값에서 나왔나 */
+  basis: 'kb' | 'price';
+  kbKnown: boolean;
+}
+
+/** 은행은 집을 살 때 매매가와 KB시세 중 낮은 값을 담보 가치로 본다.
+    KB시세를 모르면(0·없음) 입력한 주택 가격으로 계산하고 kbKnown=false로 알린다. */
+export function collateral(price: number, kb?: number | null): Collateral {
+  if (!kb || kb <= 0) return { value: price, market: price, basis: 'price', kbKnown: false };
+  return { value: Math.min(price, kb), market: kb, basis: kb < price ? 'kb' : 'price', kbKnown: true };
+}
+
 /* ---------------- 표시 도우미 ---------------- */
 /** 1601310.4 → "1,601,310원" */
 export const won = (v: number) => `${Math.round(v).toLocaleString('ko-KR')}원`;

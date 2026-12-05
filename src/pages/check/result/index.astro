@@ -26,7 +26,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
 <script>
   import { parseAnswers, isComplete, toQuery, purposeOf, SIDO, rateRows, avgStats, monthly, isTier,
     buyLimits, refiFor, judgePolicy, policyCondOf, dday, elapsedMonths, DEFAULT_FEE, FEE_PERIOD, type Answers, type PolicyVerdict } from '../../../lib/check';
-  import { shortTermCost, won, manwon, METHOD_LABEL, EXEMPTION_LABEL, type Method, type Exemption, type Regulation } from '../../../lib/calc';
+  import { shortTermCost, won, manwon, KB_LAND_URL, METHOD_LABEL, EXEMPTION_LABEL, type Method, type Exemption, type Regulation } from '../../../lib/calc';
   import { bankRates, TIER_IDS, TIER_LABEL, type TierId } from '../../../lib/data';
   import { diffDays, todayStr, dLabel, type DatedStage } from '../../../lib/timeline';
   import { PURPOSE_PRODUCT } from '../../../lib/consult';
@@ -150,11 +150,14 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       const ban = c.rule.ltv === 0;
       return `<div class="card"><h3>${cases.length > 1 ? `${zoneLabel} 예상 한도` : 'LTV·DSR 중 작은 값'}</h3>
         <p class="big ${ban ? 'bad' : 'good'}">${ban ? '대출 불가' : manwon(r.limit)}</p>
-        <dl><div><dt>LTV 기준</dt><dd>${manwon(r.byLtv)}</dd></div><div><dt>DSR 기준</dt><dd>${manwon(r.byDsr)}</dd></div><div><dt>한도를 정한 규제</dt><dd>${r.binding}</dd></div></dl>
+        <dl><div><dt>담보 기준 가격</dt><dd>${manwon(c.col.value)} (${c.col.basis === 'kb' ? 'KB시세' : '주택 가격'})</dd></div><div><dt>LTV 기준</dt><dd>${manwon(r.byLtv)}</dd></div><div><dt>DSR 기준</dt><dd>${manwon(r.byDsr)}</dd></div><div><dt>한도를 정한 규제</dt><dd>${r.binding}</dd></div></dl>
         <div class="why"><p>${esc(c.rule.why)}${c.rule.capTxt ? ` · ${esc(c.rule.capTxt)}` : ''}</p><p>DSR ${c.rule.dsr}% · 스트레스 금리 ${r.stress}%p 가산 · 만기 ${r.years}년</p></div></div>`;
     };
     const houseNote = a.ht === 'off' ? '<div class="why warn">오피스텔은 주택이 아닌 담보로 보는 경우가 많아 다른 기준이 적용될 수 있습니다. 아래 한도는 주택 기준 참고값입니다.</div>' : '';
-    return `<h2>예상 한도</h2><div class="cards">${cases.map(one).join('')}</div>${houseNote}
+    const kbNote = all[0] && !all[0].col.kbKnown
+      ? `<div class="why">KB시세를 넣지 않아 주택 가격으로 계산했습니다. 실제 은행은 매매가와 KB시세 중 낮은 값을 쓰므로, <a href="${KB_LAND_URL}" target="_blank" rel="noopener">KB부동산(새 창)</a>에서 일반평균가를 확인한 뒤 조건을 수정하면 더 정확합니다.</div>`
+      : '';
+    return `<h2>예상 한도</h2><div class="cards">${cases.map(one).join('')}</div>${kbNote}${houseNote}
       <p class="note">${rate !== null ? `은행 평균금리 평균 ${pct(rate)}` : '금리 확인 중'} · 은행(1금융) 기준 · 연소득 ${manwon(Number(a.inc))}, 기존 대출 연 원리금 ${manwon(Number(a.debt))}.
       ${a.zone === 'unk' ? (same ? '이 조건에서는 규제지역 여부와 관계없이 결과가 같습니다.' : '규제지역 여부를 몰라 두 경우를 함께 보여 드립니다.') : ''} <a href="${url('tools/limit/')}">한도 계산기에서 자세히</a></p>`;
   }
