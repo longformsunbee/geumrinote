@@ -9,9 +9,18 @@ interface Props { compact?: boolean; id?: string }
 const { compact = false, id = 'bw' } = Astro.props;
 ---
 <div class:list={['bw', { compact }]} data-balance-widget>
-  <label for={`${id}-date`}>잔금일</label>
-  <input id={`${id}-date`} type="date" autocomplete="off" aria-describedby={`${id}-note`} />
+  <div class="bw-dates">
+    <div class="bw-f">
+      <label for={`${id}-contract`}>계약일 <span class="bw-opt">(선택)</span></label>
+      <input id={`${id}-contract`} type="date" autocomplete="off" data-bw-contract />
+    </div>
+    <div class="bw-f">
+      <label for={`${id}-date`}>잔금일</label>
+      <input id={`${id}-date`} type="date" autocomplete="off" aria-describedby={`${id}-note`} data-bw-date />
+    </div>
+  </div>
   <div class="bw-out" data-bw-head aria-live="polite"></div>
+  <p class="bw-prep" data-bw-prep aria-live="polite" hidden></p>
   {!compact && <div data-bw-list></div>}
   <p class="tlv-note" id={`${id}-note`}>{tl.note}</p>
   <div class="bw-acts">
@@ -23,35 +32,79 @@ const { compact = false, id = 'bw' } = Astro.props;
 
 <script>
   import { diffDays, isDateStr, todayStr, type DatedStage } from '../../lib/timeline';
-  import { head, stageList, stagesFor, downloadIcs, icsDoneText } from '../../scripts/timeline-view';
+  import { head, stageList, stagesFor, downloadIcs, icsDoneText, SPAN } from '../../scripts/timeline-view';
 
+  /* 잔금 일정 계산기(/tools/timeline/)와 같은 동작 (2026-12-05 사용자 요청):
+     계약일(선택) → 잔금일 순서, 둘 다 빈칸 시작, 바꾸면 남은 날·지금 단계를 잠깐 강조(목록이 있으면 그 단계로 이동) */
   document.querySelectorAll<HTMLElement>('[data-balance-widget]').forEach((root) => {
-    const input = root.querySelector<HTMLInputElement>('input[type="date"]')!;
+    const input = root.querySelector<HTMLInputElement>('[data-bw-date]')!;
+    const contractIn = root.querySelector<HTMLInputElement>('[data-bw-contract]')!;
     const out = root.querySelector<HTMLElement>('[data-bw-head]')!;
+    const prep = root.querySelector<HTMLElement>('[data-bw-prep]')!;
     const list = root.querySelector<HTMLElement>('[data-bw-list]');
     const more = root.querySelector<HTMLAnchorElement>('[data-bw-more]')!;
     const status = root.querySelector<HTMLElement>('[data-bw-status]')!;
     const base = more.getAttribute('href')!;
     const today = todayStr();
     input.min = today;                                  // 오늘 이전은 고를 수 없음
-    input.value = '';                                   // 잔금일은 빈칸에서 사용자가 고른다(2026-12-05). 새로고침 때 브라우저가 이전 값을 되살리는 것도 막음
+    input.value = ''; contractIn.value = '';            // 빈칸 시작. 새로고침 때 브라우저가 이전 값을 되살리는 것도 막음
     let stages: DatedStage[] = [];
-    const render = () => {
-      const v = input.value;
+    let timer = 0;
+
+    const flash = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {               // 날짜를 입력하는 도중에는 기다렸다가 한 번만
+        const now = list?.querySelector<HTMLElement>('[aria-current="step"]') ?? null;
+        [out, now].forEach((el) => {
+          if (!el) return;
+          el.classList.remove('tlv-flash'); void el.offsetWidth; el.classList.add('tlv-flash');
+        });
+        const target = now ?? out;
+        const r = target.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > window.innerHeight) {   // 화면 밖일 때만 이동
+          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+        }
+      }, 450);
+    };
+
+    const render = (react = false) => {
+      const v = input.value, c = contractIn.value;
       status.textContent = '';
-      if (!isDateStr(v)) { out.innerHTML = '<p class="tlv-sub">잔금일을 골라 주세요.</p>'; if (list) list.innerHTML = ''; stages = []; more.href = base; return; }
+      const q = new URLSearchParams();
+      if (isDateStr(c)) q.set('contract', c);
+      if (isDateStr(v)) q.set('date', v);
+      more.href = q.size ? `${base}?${q}` : base;
+
+      if (!isDateStr(v)) {
+        out.innerHTML = `<p class="tlv-sub">${isDateStr(c) ? '이제 잔금일을 골라 주세요.' : '잔금일을 골라 주세요.'}</p>`;
+        if (list) list.innerHTML = ''; stages = []; prep.hidden = true;
+        return;
+      }
       const left = diffDays(today, v);
       stages = stagesFor(v, today);
       out.innerHTML = head(stages, v, left);
       if (list) list.innerHTML = stageList(stages, today, 'current');
-      more.href = `${base}?date=${v}`;
+
+      if (isDateStr(c)) {
+        const d = diffDays(c, v);
+        prep.textContent = d < 0 ? '계약일이 잔금일보다 늦습니다. 날짜를 확인해 주세요.'
+          : d < SPAN ? `계약일부터 잔금일까지 ${d}일입니다. 권장 준비 기간(${SPAN}일)보다 짧으니 앞 단계를 서둘러 진행하세요.`
+          : `계약일부터 잔금일까지 ${d}일로, 단계별로 준비할 시간이 있습니다.`;
+        prep.classList.toggle('warn', d < SPAN);
+        prep.hidden = false;
+      } else prep.hidden = true;
+
+      if (react) flash();
     };
     root.querySelector('[data-bw-ics]')?.addEventListener('click', () => {
       const n = downloadIcs(stages, input.value);
       if (n) status.textContent = icsDoneText(n);
     });
-    input.addEventListener('input', render);
-    input.addEventListener('change', render);
+    [input, contractIn].forEach((el) => {
+      el.addEventListener('input', () => render(true));
+      el.addEventListener('change', () => render(true));
+    });
     render();
   });
 </script>
@@ -61,7 +114,12 @@ const { compact = false, id = 'bw' } = Astro.props;
   label { font-weight: 700; }
   input { min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 1rem; max-width: 100%; justify-self: start; }
   input:focus-visible { outline: 3px solid var(--accStrong); outline-offset: 1px; border-color: var(--pri); }
-  .bw-out { margin-top: 6px; }
+  .bw-dates { display: flex; flex-wrap: wrap; gap: 10px 14px; }
+  .bw-f { display: grid; gap: 6px; }
+  .bw-opt { font-weight: 500; color: var(--sub); font-size: .8125rem; }
+  .bw-out { margin-top: 6px; border-radius: 12px; }
+  .bw-prep { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--priSoft); font-size: .875rem; }
+  .bw-prep.warn { background: var(--muted); }
   .bw :global(.tlv-list) { margin-top: 6px; }
   .bw :global(.tlv-list li) { padding: 8px 12px; grid-template-columns: 8.5em minmax(0, 1fr); }
   .bw :global(.tlv-when span) { font-size: .75rem; }
