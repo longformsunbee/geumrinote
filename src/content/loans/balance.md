@@ -111,6 +111,7 @@ related:
     - { title: 잔금대출은 언제부터 준비하나요｜잔금일 기준 단계별 일정표, href: guide/balance-loan-schedule/ }
     - { title: 중도금대출을 잔금대출로 바꿀 때 확인할 것｜전환 절차와 비교 항목, href: guide/balance-midpayment-conversion/ }
     - { title: 잔금대출 한도는 어떻게 정해지나요｜담보 기준과 소득 기준으로 미리 계산하기, href: guide/balance-limit-check/ }
+    - { title: "잔금대출 금리, 무엇을 비교해야 하나요｜변동·혼합·고정과 공시 금리 읽는 법", href: guide/balance-rate-compare/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
