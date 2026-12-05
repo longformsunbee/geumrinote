@@ -67,7 +67,7 @@ export function validate(i: ConsultInput): Errors {
   const e: Errors = {};
   if (!i.name.trim()) e.name = '이름을 입력해 주세요.';
   if (!formatPhone(i.phone)) e.phone = '010으로 시작하는 휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)';
-  if (!productLabel(i.product)) e.product = '상담 받을 상품을 골라 주세요.';
+  if (!productLabel(i.product)) e.product = '궁금한 대출 종류를 골라 주세요.';
   if (!(TIMES as readonly string[]).includes(i.time)) e.time = '연락 가능 시간을 골라 주세요.';
   if (!i.consent) e.consent = '개인정보 수집·이용에 동의해 주셔야 신청할 수 있습니다.';
   return e;

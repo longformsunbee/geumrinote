@@ -256,7 +256,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   }
 
   function consultPanel(): string {
-    return `<p style="margin-top:0">금리노트 운영자에게 입력한 조건으로 상담을 요청할 수 있어요. 상담은 상품 구조와 준비 서류, 비교 방법을 안내하는 것이며 대출 승인이나 특정 상품 가입을 약속하지 않습니다.</p>
+    return `<p style="margin-top:0">뱅크아파트공인중개사사무소 상담 직원에게 입력한 조건으로 금리 비교 안내를 요청할 수 있어요. 공시 금리 비교와 계산 결과를 설명해 드리며, 대출 상담·대출 신청 대행·금융회사 연결은 하지 않습니다.</p>
       <ul class="note"><li>상담 신청에는 이름과 연락처가 필요합니다(상담 연락에만 사용).</li><li>중개수수료를 요구하거나 받는 것은 불법입니다.</li></ul>
       <p><a class="pri" style="display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--pri);color:var(--priInk);font-weight:700;text-decoration:none" href="${consultHref()}">${esc(P!.short)} 상담 신청하기</a></p>
       <p class="note">상담 신청서에서 "계산 결과 요약 함께 보내기"를 켜면 다음 요약이 함께 전달됩니다: ${esc(consultSummary())}</p>`;

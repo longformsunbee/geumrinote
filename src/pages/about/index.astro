@@ -1,20 +1,21 @@
 ---
-/* /about/ 운영 정보·고지 (GUIDE 7-3, 14-2 "지금" 단계). 대출모집인 등록 정보는 확정 전이라 "확정 후 기재". */
+/* /about/ 운영 정보·고지 (GUIDE 7-3, 14-2 "지금" 단계).
+   사용자 결정(2026-12-05): 금리 비교 정보만 제공하고 대출 상담·연결·모집을 하지 않으므로 대출모집인 등록번호는 싣지 않는다. */
 import DocPage from '../../components/DocPage.astro';
 import NoticeBlock from '../../components/NoticeBlock.astro';
 import { url } from '../../lib/nav';
 import { BUSINESS, CONTACT_PHONE } from '../../lib/business';
 ---
-<DocPage title="운영 정보" metaTitle="운영 정보 | 금리노트 운영자·데이터 출처·문의처" path="about/"
+<DocPage title="운영 정보" metaTitle="운영 정보 | 운영하는 곳·데이터 출처·문의처" path="about/"
   description="금리노트를 운영하는 곳과 금리 데이터 출처, 문의처, 이용 시 알아 두실 내용을 안내합니다.">
   <h2>금리노트는</h2>
   <p>은행연합회·한국은행·한국주택금융공사·주택도시기금이 공시한 대출금리를 모아 비교하고, 내 조건으로 월 상환액·한도·갈아타기 손익·잔금 일정을 계산해 볼 수 있는 정보 사이트입니다. 금리노트는 대출 상품을 판매·중개하지 않으며, 금융회사의 대출 승인을 대신하지 않습니다.</p>
+  <p>금리노트는 뱅크아파트공인중개사사무소가 운영합니다. 상담신청을 남기시면 뱅크아파트공인중개사사무소 상담 직원이 공시 금리 비교와 계산 결과를 안내해 드리며, 대출 상담·대출 신청 대행·금융회사 연결은 하지 않습니다.</p>
 
   <h2>운영하는 곳</h2>
   <dl class="kv">
     {BUSINESS.map((b) => <><dt>{b.k}</dt><dd>{b.v}</dd></>)}
     <dt>대표전화</dt><dd><a href={`tel:${CONTACT_PHONE}`}>{CONTACT_PHONE}</a></dd>
-    <dt>대출모집인 등록번호</dt><dd class="tbd">확정 후 기재</dd>
   </dl>
 
   <h2>금리 데이터 출처</h2>
