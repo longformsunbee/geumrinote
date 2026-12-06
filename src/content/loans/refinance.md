@@ -119,6 +119,7 @@ faq:
 related:
   guides:
     - { title: "대출 갈아타기, 정말 이득일까｜금리 차이에서 수수료·부대비용 빼고 계산하기", href: guide/refinance-profit-check/ }
+    - { title: "전세대출 갈아타기, 무엇이 다를까｜보증기관·집주인 통지·가능 시기 확인하기", href: guide/refinance-jeonse/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
