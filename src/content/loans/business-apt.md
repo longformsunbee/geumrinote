@@ -120,6 +120,7 @@ related:
   guides:
     - { title: "사업자금으로 받은 아파트담보대출, 어디까지 쓸 수 있나｜용도 외 유용과 사용처 증빙 정리", href: guide/business-fund-usage/ }
     - { title: "사장님 아파트담보대출 심사, 무엇을 보나요｜업력·매출·담보와 준비 서류 정리", href: guide/business-review-documents/ }
+    - { title: "사장님 대출, 만기일시와 원리금균등 중 무엇이 맞을까｜매달 부담과 총이자로 비교하기", href: guide/business-repayment-choice/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
