@@ -111,6 +111,7 @@ related:
     - { title: "전세대출, 언제 어떤 순서로 신청하나요｜계약부터 잔금·전입까지 한눈에 정리", href: guide/jeonse-apply-steps/ }
     - { title: "전세대출 보증기관, 무엇이 다른가요｜HUG·HF·SGI서울보증 차이와 보증료 계산", href: guide/jeonse-guarantor-compare/ }
     - { title: "전세 재계약 때 대출 연장과 보증금 증액｜준비 순서와 늘어나는 이자 계산", href: guide/jeonse-renewal-increase/ }
+    - { title: "전세 계약 전 집의 권리관계 확인하기｜등기부등본·체납 세금·건축물대장 점검 순서", href: guide/jeonse-rights-check/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
