@@ -109,6 +109,7 @@ related:
     - { title: "정책대출 4가지 한눈에 비교｜보금자리론·디딤돌·신생아 특례·버팀목 중 나에게 맞는 상품 찾기", href: guide/policy-compare-four/ }
     - { title: "디딤돌대출과 보금자리론 비교｜소득·집값 기준과 금리 차이로 고르는 방법", href: guide/policy-didimdol-vs-bogeumjari/ }
     - { title: "버팀목 전세자금대출과 은행 전세대출 비교｜대상·금리·한도 차이와 이자 계산", href: guide/policy-beotimmok-vs-bank-jeonse/ }
+    - { title: "신생아 특례 대출 신청 전 체크리스트｜출산 기준·소득·주택가격과 이자 차이 계산", href: guide/policy-newborn-checklist/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
