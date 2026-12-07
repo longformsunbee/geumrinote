@@ -122,6 +122,11 @@ related:
     - { title: "사장님 아파트담보대출 심사, 무엇을 보나요｜업력·매출·담보와 준비 서류 정리", href: guide/business-review-documents/ }
     - { title: "사장님 대출, 만기일시와 원리금균등 중 무엇이 맞을까｜매달 부담과 총이자로 비교하기", href: guide/business-repayment-choice/ }
     - { title: "사장님 대출 만기가 다가올 때｜연장·재약정과 갈아타기 비교하는 순서", href: guide/business-maturity-refinance/ }
+  qna:
+    - { title: "인테리어·장비 비용 1억 원, 5년과 10년 중 언제까지 갚을까｜기간별 월 상환액과 총이자", href: qna/qna-business-facility-term/ }
+    - { title: "매출이 계절마다 다른데 매달 갚을 수 있을까요｜비수기 기준으로 상환액 점검하기", href: qna/qna-business-seasonal-sales/ }
+    - { title: "아파트에 이미 주담대가 있는데 사업자금을 더 받을 수 있나요｜기존 대출을 뺀 여유 계산", href: qna/qna-business-existing-mortgage/ }
+    - { title: "매출이 좋아 사업자금 대출을 일부 먼저 갚으면｜줄어드는 이자와 수수료 계산", href: qna/qna-business-partial-prepay/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
