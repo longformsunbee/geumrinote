@@ -113,6 +113,11 @@ related:
     - { title: "전세 재계약 때 대출 연장과 보증금 증액｜준비 순서와 늘어나는 이자 계산", href: guide/jeonse-renewal-increase/ }
     - { title: "전세 계약 전 집의 권리관계 확인하기｜등기부등본·체납 세금·건축물대장 점검 순서", href: guide/jeonse-rights-check/ }
     - { title: "버팀목 전세자금대출과 은행 전세대출 비교｜대상·금리·한도 차이와 이자 계산", href: guide/policy-beotimmok-vs-bank-jeonse/ }
+  qna:
+    - { title: "보증금 3억 원 전셋집, 내 돈은 얼마나 있어야 하나요｜대출금·자기자금·부대비용 계산", href: qna/qna-jeonse-cash-needed/ }
+    - { title: "전세대출 이자와 월세, 어느 쪽이 덜 나갈까요｜매달 드는 돈으로 비교하기", href: qna/qna-jeonse-vs-monthly-rent/ }
+    - { title: "전세대출 금리, 은행마다 얼마나 다를까｜공시 금리로 2년 이자 차이 계산", href: qna/qna-jeonse-bank-rate-gap/ }
+    - { title: "전세 계약 중간에 이사 가면 전세대출은 어떻게 되나요｜보증금 반환과 대출 상환 순서", href: qna/qna-jeonse-move-early/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
