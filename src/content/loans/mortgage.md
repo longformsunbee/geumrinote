@@ -117,6 +117,11 @@ related:
     - { title: "주택담보대출 중도상환수수료 계산법｜남은 기간에 따라 줄어드는 수수료 미리 보기", href: guide/mortgage-prepayment-fee/ }
     - { title: "코픽스가 오르면 내 대출 금리도 오를까｜변동금리 주택담보대출 금리가 정해지는 구조", href: guide/mortgage-cofix/ }
     - { title: "주택담보대출 처음 알아볼 때 순서｜진행 단계와 준비 서류 한 번에 보기", href: guide/mortgage-apply-steps/ }
+  qna:
+    - { title: "생애최초로 집을 사면 대출을 더 받을 수 있나요｜지역별 LTV와 예상 금액", href: qna/qna-mortgage-first-home-ltv/ }
+    - { title: "1주택자가 집을 한 채 더 사면 주담대를 받을 수 있나요｜지역별 기준과 처분 조건", href: qna/qna-mortgage-second-home/ }
+    - { title: "스트레스 DSR 때문에 대출 한도가 줄었어요｜지역별로 얼마나 줄어드는지 계산", href: qna/qna-mortgage-stress-dsr/ }
+    - { title: "연봉이 올랐는데 대출 금리를 낮춰 달라고 할 수 있나요｜금리인하요구권 쓰는 법", href: qna/qna-mortgage-rate-cut-request/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
