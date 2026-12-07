@@ -112,6 +112,11 @@ related:
     - { title: 중도금대출을 잔금대출로 바꿀 때 확인할 것｜전환 절차와 비교 항목, href: guide/balance-midpayment-conversion/ }
     - { title: 잔금대출 한도는 어떻게 정해지나요｜담보 기준과 소득 기준으로 미리 계산하기, href: guide/balance-limit-check/ }
     - { title: "잔금대출 금리, 무엇을 비교해야 하나요｜변동·혼합·고정과 공시 금리 읽는 법", href: guide/balance-rate-compare/ }
+  qna:
+    - { title: "신용대출이 있으면 잔금대출 한도가 줄어드나요｜DSR로 남은 여유 계산하기", href: qna/qna-balance-credit-loan-dsr/ }
+    - { title: "중도금 이자후불제면 잔금 때 얼마를 더 내나요｜쌓인 이자 미리 계산하기", href: qna/qna-balance-deferred-interest/ }
+    - { title: "잔금일까지 대출이 안 나오면 어떻게 되나요｜입주 지정기간과 미리 할 일", href: qna/qna-balance-loan-delay/ }
+    - { title: "잔금대출을 받고 1년 만에 갈아타도 되나요｜중도상환수수료와 회수 기간 계산", href: qna/qna-balance-early-refinance/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
