@@ -122,6 +122,11 @@ related:
     - { title: "전세대출 갈아타기, 무엇이 다를까｜보증기관·집주인 통지·가능 시기 확인하기", href: guide/refinance-jeonse/ }
     - { title: "신용대출 갈아타기 전에 볼 것｜금리 차이·만기·마이너스통장까지 비교하기", href: guide/refinance-credit/ }
     - { title: "변동금리에서 고정금리로 바꿀까｜금리 오를 때 월 상환액으로 따져 보기", href: guide/refinance-variable-to-fixed/ }
+  qna:
+    - { title: "금리 차이가 0.3%p뿐이어도 갈아탈 만한가요｜비용 회수 기간으로 판단하기", href: qna/qna-refinance-small-rate-gap/ }
+    - { title: "갈아타면서 대출 기간을 늘리면 이득인가요｜월 상환액과 총이자 함께 보기", href: qna/qna-refinance-extend-term/ }
+    - { title: "중도상환수수료 면제가 6개월 남았다면 기다릴까요｜수수료와 기다리는 동안의 이자 비교", href: qna/qna-refinance-wait-fee-exemption/ }
+    - { title: "신용대출 여러 개를 하나로 합치면 이자가 줄까요｜합치기 전후 연 이자 계산", href: qna/qna-refinance-consolidate-credit/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
