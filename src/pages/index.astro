@@ -19,6 +19,10 @@ const HINT: Record<CategoryId, string | null> = {
   jeonse: lowOf('jeonse') && `전세대출 은행 평균 연 ${lowOf('jeonse')}부터`,
   refi: cofix && `코픽스(신규) ${cofix.value} 기준으로 비교`,
 };
+/* 카테고리 밖 상황 카드: 바로 '내 조건으로 대출 찾기' 사업자금 질문으로 보낸다 (2026-12-09 사용자 요청) */
+const EXTRA = [
+  { href: 'check/?p=biz', situation: '사업자금이 필요해요', hint: '부동산 담보로 예상 한도 바로 확인', icon: 'credit.png' },
+];
 const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: '금리노트', url: new URL(url(''), Astro.site).href, inLanguage: 'ko-KR' };
 ---
 <BaseLayout title="금리노트 | 은행별 대출금리 비교·월 상환액·한도·잔금 일정 계산" jsonLd={[siteLd]}>
@@ -34,6 +38,13 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: '�
             <li><a href={url(c.href)}>
               <img src={url(`images/icons/${c.icon}`)} alt="" width="48" height="48" decoding="async" />
               <span><b>{c.situation}</b>{HINT[c.id] && <small class="num">{HINT[c.id]}</small>}</span>
+              <span class="arr" aria-hidden="true">→</span>
+            </a></li>
+          ))}
+          {EXTRA.map((c) => (
+            <li><a href={url(c.href)}>
+              <img src={url(`images/icons/${c.icon}`)} alt="" width="48" height="48" decoding="async" />
+              <span><b>{c.situation}</b><small>{c.hint}</small></span>
               <span class="arr" aria-hidden="true">→</span>
             </a></li>
           ))}
