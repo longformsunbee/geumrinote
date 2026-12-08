@@ -32,7 +32,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   import { PURPOSE_PRODUCT } from '../../../lib/consult';
   import { head as tlHead, stageList, stagesFor, downloadIcs, icsDoneText, NOTE } from '../../../scripts/timeline-view';
   import { url } from '../../../lib/nav';
-  import { pzRegion, partnerLimits, interestOnly, PRIORITY, PRIORITY_BASIS, BIZ_RATE, BIZ_YEARS, type BizType } from '../../../lib/bizloan';
+  import { pzRegion, partnerLimits, interestOnly, PRIORITY, PRIORITY_BASIS, BIZ_RATES, BIZ_YEARS, type BizType } from '../../../lib/bizloan';
   import regJson from '../../../data/regulation.json';
   let tlStages: DatedStage[] = [];
 
@@ -197,8 +197,8 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       <p class="note">뱅크아파트와 협력하는 금융사의 안내 기준으로 계산한 참고값입니다. 실제 한도는 감정가, 신용, 상환능력, 자금 용도 심사로 정해집니다.</p>
       <h2>매달 내는 이자 (만기일시상환)</h2>
       <div class="card"><p style="margin-top:0">${manwon(base)} · 이자만 매달 내고 원금은 만기(보통 3~5년)에 한 번에 갚는 방식 · ${need > 0 ? '필요한 대출금' : '예상 한도'} 기준</p>
-        <table class="pay"><thead><tr><th scope="col">안내 금리</th><th scope="col">매달 이자</th>${yrs}</tr></thead><tbody>
-        ${tr(BIZ_RATE.low)}${tr(BIZ_RATE.high)}</tbody></table>
+        <table class="pay"><thead><tr><th scope="col">금리 구간</th><th scope="col">매달 이자</th>${yrs}</tr></thead><tbody>
+        ${BIZ_RATES.map(tr).join('')}</tbody></table>
         <div class="why"><p>사업자 담보대출은 대부분 3~5년 만기일시상환입니다. 매달 원금은 줄지 않고, 만기에 원금 ${manwon(base)}을 갚거나 연장 심사를 받습니다.</p></div>
         <ul class="note"><li>이자를 갚을 능력(매출·현금흐름)을 함께 봅니다.</li><li>사업자금 용도 증빙이 필요합니다.</li><li>기존 대출이 있어도 신청할 수 있지만, 한도에서 빠지고 심사에 반영됩니다.</li></ul></div>
       <div class="card" style="margin-top:12px"><h3>내 금리는 얼마일까요?</h3>

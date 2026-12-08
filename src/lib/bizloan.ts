@@ -55,8 +55,8 @@ export function partners(biz: BizType): Partner[] {
   ];
 }
 
-/** 안내 금리 범위(%) · 대출 기간(년) */
-export const BIZ_RATE = { low: 5.3, high: 5.5 } as const;
+/** 이자 표에 보여 줄 금리 구간(%, 운영자 요청 2026-12-08) · 대출 기간(년) */
+export const BIZ_RATES = [5.5, 5.8, 6.0, 6.2, 6.5] as const;
 export const BIZ_YEARS = [3, 5] as const;
 
 export interface PartnerLimit {
