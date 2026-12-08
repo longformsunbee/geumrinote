@@ -52,7 +52,7 @@ export const CATEGORIES: Category[] = [
   {
     id: 'redev', href: 'redev/', label: '재건축·재개발', situation: '재건축·재개발 구역이에요', icon: 'guide.png',
     title: '우리 구역 이주비·사업비·중도금 금리, 비교해 보세요',
-    lead: '조합원은 이주비·사업비대출, 일반분양자는 중도금대출 금리가 궁금합니다. 서울·경기·인천 정비사업 구역을 찾아 금리 비교 자료를 신청하세요.',
+    lead: '조합원은 이주비·사업비대출, 일반분양자는 중도금대출 금리가 궁금합니다. 전국 정비사업 구역을 찾아 금리 비교 자료를 신청하세요.',
     keyNumbers: [], rates: [], tools: [], guides: [],
   },
   {

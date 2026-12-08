@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { redev, phaseOf, shortName, normR } from '../src/lib/redev';
+import { redev, phaseOf, shortName, normR, SIDO_ORDER } from '../src/lib/redev';
 import { LEAD_PRODUCTS, isLead } from '../src/lib/consult';
 
 const none = { union: null, permit: null, builderPick: null, mgmt: null, lenderPick: null, relocation: null, construction: null, completion: null };
@@ -8,11 +8,17 @@ describe('재건축·재개발 구역 목록', () => {
     expect(redev.projects.length).toBeGreaterThan(0);
     const ids = new Set<string>();
     for (const p of redev.projects) {
-      expect(p.id).toMatch(/^(서울|경기|인천)-\d+$/);
+      expect(p.id).toMatch(/^[가-힣]+-n?\d+$/);
+      expect(SIDO_ORDER).toContain(p.sido);
       expect(p.name.length).toBeGreaterThan(0);
       expect(ids.has(p.id)).toBe(false); ids.add(p.id);
       for (const d of Object.values(p.dates)) if (d) expect(d).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
+  });
+  it('수도권은 추적표, 그 밖의 지역은 전국 통합 데이터', () => {
+    expect(redev.capital.projects.every((p) => ['서울', '경기', '인천'].includes(p.sido))).toBe(true);
+    expect(redev.national.projects.length).toBeGreaterThan(0);
+    expect(redev.national.projects.some((p) => ['서울', '경기', '인천'].includes(p.sido))).toBe(false);
   });
   it('공개 목록에 조합 연락처가 없다', () => {
     for (const p of redev.projects) expect(Object.keys(p)).not.toContain('phone');
@@ -27,6 +33,9 @@ describe('재건축·재개발 구역 목록', () => {
     expect(ph('착공')).toBe('build');
     expect(ph('조합원 동 호수 추첨, 일반분양')).toBe('build');
     expect(ph('부분준공인가')).toBe('done');
+    expect(ph('사업시행자지정')).toBe('early');
+    expect(ph('정비구역지정')).toBe('early');
+    expect(ph('추진위구성')).toBe('early');
     expect(phaseOf({ stage: null, dates: { ...none, construction: '2024-01-01' } })).toBe('build');
   });
   it('표시용 이름과 검색어', () => {

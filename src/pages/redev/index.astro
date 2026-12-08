@@ -8,10 +8,12 @@ import Badge from '../../components/Badge.astro';
 import { url } from '../../lib/nav';
 import { fmtDateDot, fmtDateKo } from '../../lib/data';
 import { breadcrumbLd } from '../../lib/seo';
-import { redev, phaseOf, PHASE, PHASES, normR, shortName } from '../../lib/redev';
+import { redev, phaseOf, PHASE, PHASES, normR, shortName, SIDO_ORDER } from '../../lib/redev';
 
 const SHOW = 10;
-const SIDO = ['서울', '경기', '인천'] as const;
+const SIDO = SIDO_ORDER.filter((s) => redev.projects.some((p) => p.sido === s));
+const CAP = ['서울', '경기', '인천'];
+const nCap = redev.capital.projects.length, nEtc = redev.national.projects.length;
 const list = redev.projects.map((p) => ({ ...p, ph: phaseOf(p) }));
 /* 처음 화면: 이주·착공 단계(금융 수요가 가까운 구역)부터 */
 const ORDER = { move: 0, build: 1, permit: 2, early: 3, done: 4 } as const;
@@ -26,7 +28,7 @@ const WHO = [
 ];
 ---
 <BaseLayout title="재건축·재개발 대출 금리 | 이주비·사업비·중도금 금리 비교 · 우리 구역 찾기"
-  description="재건축·재개발 조합원의 이주비·사업비대출, 일반분양자의 중도금대출 금리 비교 자료를 신청하세요. 서울·경기·인천 정비사업 구역의 단계와 다음 금융 일정을 한곳에서 확인합니다."
+  description="재건축·재개발 조합원의 이주비·사업비대출, 일반분양자의 중도금대출 금리 비교 자료를 신청하세요. 전국 정비사업 구역의 단계와 다음 금융 일정을 한곳에서 확인합니다."
   jsonLd={[breadcrumbLd([{ name: '홈', href: abs('') }, { name: '재건축·재개발', href: abs('redev/') }])]}>
   <section class="hero">
     <div class="wrap">
@@ -35,14 +37,15 @@ const WHO = [
       <div class="head">
         <img class="icon" src={url('images/icons/guide.png')} alt="" width="72" height="72" decoding="async" />
         <div>
-          <span class="tag">재건축·재개발 · 금리노트</span> <span class="pill">정비사업 공개 자료 기준 · {fmtDateKo(redev.checkedAt)} 확인</span>
+          <span class="tag">재건축·재개발 · 금리노트</span> <span class="pill">정비사업 공개 자료 기준 · 수도권 {fmtDateKo(redev.capital.checkedAt)} 확인</span>
           <h1>우리 구역 이주비·사업비·중도금,<br />금리 비교 자료를 받아 보세요</h1>
           <p class="lead">조합원은 이주비·사업비대출, 일반분양자는 중도금대출 금리가 궁금합니다. 구역을 찾아 신청하면 여러 금융사의 금리 비교 자료를 이메일이나 전화로 안내해 드립니다.</p>
         </div>
       </div>
       <ul class="sum" aria-label="요약">
         <li>정비사업 구역 <b class="num">{list.length}</b>곳</li>
-        {SIDO.map((s) => <li>{s} <b class="num">{list.filter((p) => p.sido === s).length}</b></li>)}
+        {CAP.map((s) => <li>{s} <b class="num">{list.filter((p) => p.sido === s).length}</b></li>)}
+        <li>그 밖의 지역 <b class="num">{nEtc}</b></li>
         <li>이주 단계 <b class="num">{count('move')}</b> · 착공·분양 <b class="num">{count('build')}</b></li>
       </ul>
     </div>
@@ -73,12 +76,12 @@ const WHO = [
 
     <section class="find" aria-labelledby="find-title">
       <h2 id="find-title">우리 구역 찾기</h2>
-      <p class="small muted">서울·경기·인천에서 조합이 설립된 정비사업 구역 <b class="num">{list.length}</b>곳이에요. 구역명·구·동 이름이나 시공사로 찾아 보세요.</p>
+      <p class="small muted">전국 정비사업 구역 <b class="num">{list.length}</b>곳이에요. 서울·경기·인천 {nCap}곳은 조합 설립 이후 구역을 단계 일자·시공사까지, 그 밖의 지역 {nEtc}곳은 정비구역 지정 단계부터 모았어요. 구역명·시군구·동 이름이나 시공사로 찾아 보세요.</p>
       <div class="find-bar">
         <label class="sr" for="find-q">구역 검색</label>
         <input id="find-q" type="search" placeholder="예: 개포, 노량진, 성수, 래미안" autocomplete="off" data-find-q />
         <label class="sr" for="find-s">지역</label>
-        <select id="find-s" data-find-s><option value="">전체 지역</option>{SIDO.map((s) => <option value={s}>{s}</option>)}</select>
+        <select id="find-s" data-find-s><option value="">전국</option>{SIDO.map((s) => <option value={s}>{s} ({list.filter((p) => p.sido === s).length})</option>)}</select>
         <label class="sr" for="find-p">단계</label>
         <select id="find-p" data-find-p><option value="">모든 단계</option>{PHASES.map((ph) => <option value={ph}>{PHASE[ph].label}</option>)}</select>
       </div>
@@ -89,14 +92,14 @@ const WHO = [
             <div class="ar-main">
               <p class="ar-badges"><Badge tone="neutral">{kindShort(p.kind)}</Badge> <Badge tone={p.ph === 'move' || p.ph === 'build' ? 'warn' : 'info'}>{p.stage ?? PHASE[p.ph].label}</Badge></p>
               <b class="ar-name">{shortName(p.name)}</b>
-              <p class="small muted">{p.sido} {p.gu}{p.lot && <> · {p.lot}</>}</p>
+              <p class="small muted">{p.sido} {p.gu}{p.lot && <> · {p.lot}</>}{p.households && <> · 공급 예정 <span class="num">{p.households.toLocaleString('ko-KR')}</span>세대</>}{p.operator && p.operator !== '조합' && <> · 시행 {p.operator}</>}</p>
               <p class="small ar-need">다음 금융 일정: {PHASE[p.ph].need}</p>
               {(p.builder || p.lender) && <p class="small muted ar-b">{p.builder && <>시공 {p.builder}</>}{p.builder && p.lender && ' · '}{p.lender && <>금융 {p.lender}</>}</p>}
             </div>
             <div class="ar-act">
               <a class="mini" href={url(`redev/member/?p=${p.id}`)}>조합원 신청</a>
               {(p.ph === 'build' || p.ph === 'done' || p.ph === 'move') && <a class="mini alt" href={url(`redev/buyer/?p=${p.id}`)}>일반분양 신청</a>}
-              {p.sourceUrl && <a class="doc" href={p.sourceUrl} target="_blank" rel="noopener">구역 정보<span class="sr"> (새 창)</span></a>}
+              {p.sourceUrl && p.sourceUrl !== redev.national.sourceUrl && <a class="doc" href={p.sourceUrl} target="_blank" rel="noopener">구역 정보<span class="sr"> (새 창)</span></a>}
             </div>
           </li>
         ))}
@@ -105,7 +108,7 @@ const WHO = [
         <p><b>찾는 구역이 없나요?</b> 목록에 없는 구역도 신청할 수 있어요. 구역 이름을 직접 적어 주세요.</p>
         <a class="mini" href={url('redev/member/')}>조합원으로 신청</a> <a class="mini alt" href={url('redev/buyer/')}>일반분양자로 신청</a>
       </div>
-      <p class="small muted find-src">출처: {redev.source} · <span class="num">{fmtDateDot(redev.checkedAt)}</span> 기준. 단계는 공개 자료 기준이라 실제와 다를 수 있어요. 금리는 구역마다 금융사·조건이 달라 신청하신 분께 비교 자료로 안내합니다.</p>
+      <p class="small muted find-src">출처: 서울·경기·인천 {redev.capital.source} · <span class="num">{fmtDateDot(redev.capital.checkedAt)}</span> 확인 / 그 밖의 지역 <a href={redev.national.sourceUrl} target="_blank" rel="noopener">{redev.national.source}</a> · <span class="num">{fmtDateDot(redev.national.checkedAt)}</span> 기준. 단계는 공개 자료 기준이라 실제와 다를 수 있어요. 금리는 구역마다 금융사·조건이 달라 신청하신 분께 비교 자료로 안내합니다.</p>
     </section>
 
     <section class="union" aria-labelledby="union-title">
