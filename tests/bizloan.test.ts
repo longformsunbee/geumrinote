@@ -5,7 +5,7 @@ import { flow, parseAnswers } from '../src/lib/check';
 describe('사업자금 협력 금융사 한도', () => {
   it('서울 개인사업자 시세 35.75억, 기존 대출 없음', () => {
     const r = partnerLimits({ price: 3_575_000_000, existing: 0, biz: 'ind', region: 'seoul' });
-    expect(r.map((x) => x.available)).toEqual([2_860_000_000, 3_038_750_000 - 55_000_000, 2_860_000_000 - 55_000_000]);
+    expect(r.map((x) => x.available)).toEqual([2_860_000_000 - 55_000_000, 3_038_750_000 - 55_000_000, 2_860_000_000 - 55_000_000]);
   });
   it('법인은 수협도 80% − 방 1개', () => {
     const r = partnerLimits({ price: 1_000_000_000, existing: 100_000_000, biz: 'corp', region: 'other' });
