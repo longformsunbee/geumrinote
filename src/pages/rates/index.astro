@@ -54,6 +54,8 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
       </div>
     </div>
 
+    <p class="tiernote" data-tiernote hidden>주택담보·전세대출은 집이나 보증기관 보증서를 담보로 해서, 신용점수가 낮은 구간의 금리가 오히려 낮게 공시되는 경우가 있습니다. 공시 금리는 그 달 실제로 취급한 대출을 금액 기준으로 평균 낸 값이라, 구간에 들어간 대출 상품(정책성·우대 상품 등)과 건수에 따라 달라지기 때문입니다. 원본 공시와 같은 숫자이며, 건수가 적은 구간은 참고만 하세요.</p>
+
     <div class="tablebox">
       <table aria-labelledby="rt-title" aria-describedby="rt-note">
         <thead>
@@ -160,6 +162,7 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
     $('[data-ratehead]').textContent = label;
     $$<HTMLElement>('[data-avgcol]').forEach((e) => (e.hidden = st.view === 'avg'));
     $<HTMLElement>('[data-tierbox]').hidden = st.view === 'avg';
+    $<HTMLElement>('[data-tiernote]').hidden = st.view === 'avg' || st.prod === 'credit';
     $$<HTMLButtonElement>('[data-prod]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.prod === st.prod)));
     $$<HTMLButtonElement>('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === st.view)));
 
@@ -256,6 +259,7 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
   /* JS가 다시 그리는 표·패널에도 적용되도록 전역 스타일 + .rt / .rt-drawer 접두사로 범위를 묶는다 */
   .rt .eyebrow { color: var(--accStrong); font-weight: 700; font-size: .875rem; margin-bottom: 6px; }
   .rt .lead { color: var(--sub); max-width: 46em; }
+  .rt .tiernote { background: var(--accSoft); border-radius: 12px; padding: 10px 14px; font-size: .875rem; margin: 0 0 12px; max-width: 52em; }
   .rt .controls { display: grid; gap: 12px; margin: 20px 0 16px; }
   .rt .seg { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; background: var(--muted); border-radius: var(--radius); width: fit-content; max-width: 100%; }
   .rt .segb { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; color: var(--sub); font-weight: 700; cursor: pointer; }
