@@ -25,7 +25,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
 
 <script>
   import { parseAnswers, isComplete, toQuery, purposeOf, SIDO, rateRows, avgStats, monthly, isTier,
-    buyLimits, refiFor, judgePolicy, policyCondOf, dday, elapsedMonths, DEFAULT_FEE, FEE_PERIOD, type Answers, type PolicyVerdict } from '../../../lib/check';
+    buyLimits, zoneText, refiFor, judgePolicy, policyCondOf, dday, elapsedMonths, DEFAULT_FEE, FEE_PERIOD, type Answers, type PolicyVerdict } from '../../../lib/check';
   import { shortTermCost, won, manwon, KB_LAND_URL, METHOD_LABEL, EXEMPTION_LABEL, type Method, type Exemption, type Regulation } from '../../../lib/calc';
   import { bankRates, TIER_IDS, TIER_LABEL, type TierId } from '../../../lib/data';
   import { diffDays, todayStr, dLabel, type DatedStage } from '../../../lib/timeline';
@@ -161,7 +161,8 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       : '';
     return `<h2>예상 한도</h2><div class="cards">${cases.map(one).join('')}</div>${kbNote}${houseNote}
       <p class="note">${rate !== null ? `은행 평균금리 평균 ${pct(rate)}` : '금리 확인 중'} · 은행(1금융) 기준 · 연소득 ${manwon(Number(a.inc))}, 기존 대출 연 원리금 ${manwon(Number(a.debt))}.
-      ${a.zone === 'unk' ? (same ? '이 조건에서는 규제지역 여부와 관계없이 결과가 같습니다.' : '규제지역 여부를 몰라 두 경우를 함께 보여 드립니다.') : ''} <a href="${url('tools/limit/')}">한도 계산기에서 자세히</a></p>`;
+      지역 판정: ${esc(zoneText(a))}.
+      ${a.zone === 'unk' ? (same ? '이 조건에서는 규제지역 여부와 관계없이 결과가 같습니다.' : '') : ''} <a href="${url('tools/limit/')}">한도 계산기에서 자세히</a></p>`;
   }
 
   /** 사업자금: 협력 금융사 기준 예상 한도 + 만기일시상환 이자 + 금리 상담 안내 */

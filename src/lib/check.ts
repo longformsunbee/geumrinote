@@ -27,6 +27,34 @@ export const SIDO: { v: string; label: string; cap: boolean }[] = [
 ];
 export const isCapital = (sido: string) => SIDO.find((s) => s.v === sido)?.cap ?? false;
 
+/* ---------------- 규제지역(투기과열지구·조정대상지역) 자동 판정 ----------------
+   국토교통부 지정 기준. 서울 25개 자치구 전역 + 경기 12곳(2025.10.16, 10·15 대책)
+   + 경기 화성 동탄구·용인 기흥구·구리시(2026.7.1 신규 지정). 확인일 2026-12-09.
+   바뀌면 이 목록만 고친다. */
+export const ZONE_CHECKED = '2026-12-09';
+export const GG_REG: { v: string; label: string }[] = [
+  { v: 'gwacheon', label: '과천시' }, { v: 'gwangmyeong', label: '광명시' }, { v: 'hanam', label: '하남시' },
+  { v: 'uiwang', label: '의왕시' }, { v: 'guri', label: '구리시' },
+  { v: 'seongnam', label: '성남시 분당구·수정구·중원구' }, { v: 'suwon', label: '수원시 영통구·장안구·팔달구' },
+  { v: 'anyang', label: '안양시 동안구' }, { v: 'yongin', label: '용인시 수지구·기흥구' }, { v: 'dongtan', label: '화성시 동탄구' },
+];
+/** 지역 답 → 규제지역 여부. 경기에서 시·구를 모르면 'unk'(두 경우 모두 계산), 아직 답이 없으면 undefined */
+export function zoneOf(a: Answers): 'reg' | 'non' | 'unk' | undefined {
+  if (!a.sido) return undefined;
+  if (a.sido === 'seoul') return 'reg';
+  if (a.sido === 'gyeonggi') return !a.gg ? undefined : a.gg === 'unk' ? 'unk' : a.gg === 'other' ? 'non' : 'reg';
+  return SIDO.some((x) => x.v === a.sido) ? 'non' : undefined;
+}
+/** 결과·요약에 보일 지역 판정 문구 */
+export function zoneText(a: Answers): string {
+  const z = zoneOf(a);
+  const sido = SIDO.find((x) => x.v === a.sido)?.label ?? '';
+  if (z === 'reg') return `${a.sido === 'seoul' ? '서울 전역' : `경기 ${GG_REG.find((g) => g.v === a.gg)?.label ?? ''}`} · 규제지역(투기과열지구·조정대상지역)`;
+  if (z === 'unk') return '경기 시·구를 몰라 규제지역·비규제 두 경우를 함께 계산';
+  if (z === 'non') return isCapital(a.sido) ? `${sido}${a.sido === 'gyeonggi' ? ' (규제지역 외)' : ''} · 비규제 수도권` : `${sido} · 지방(비규제지역)`;
+  return '';
+}
+
 /* ---------------- 질문 정의 (10-2) ---------------- */
 export type Kind = 'choice' | 'money' | 'date' | 'rate' | 'int';
 export interface Option { v: string; label: string; desc?: string }
@@ -57,10 +85,12 @@ const Q: Record<string, Question> = {
   p: { id: 'p', title: '어떤 자금이 필요하세요?', label: '목적', kind: 'choice', options: PURPOSES.map((p) => ({ v: p.id, label: p.label })) },
   ht: { id: 'ht', title: '어떤 주택인가요?', label: '주택 유형', kind: 'choice', options: [
     { v: 'apt', label: '아파트' }, { v: 'villa', label: '빌라·연립' }, { v: 'off', label: '오피스텔', desc: '주택이 아닌 담보로 보는 경우가 있어요' }, { v: 'house', label: '단독주택' }] },
-  sido: { id: 'sido', title: '주택이 있는 지역은 어디인가요?', label: '지역', kind: 'choice', options: SIDO.map((s) => ({ v: s.v, label: s.label })) },
-  zone: { id: 'zone', title: '규제지역(투기과열지구·조정대상지역)인가요?', label: '규제지역', kind: 'choice',
-    help: '규제지역이면 LTV(담보 대비 대출 비율)가 낮아집니다. 모르면 두 경우를 함께 보여 드려요.',
-    options: [{ v: 'reg', label: '예, 규제지역이에요' }, { v: 'non', label: '아니요' }, { v: 'unk', label: '잘 모르겠어요' }] },
+  sido: { id: 'sido', title: '주택이 있는 지역은 어디인가요?', label: '지역', kind: 'choice', options: SIDO.map((s) => ({ v: s.v, label: s.label })),
+    help: '지역만 고르면 규제지역·비규제 수도권·지방을 자동으로 나눠 계산해요.' },
+  gg: { id: 'gg', title: '경기도 어느 시·구인가요?', label: '경기 시·구', kind: 'choice', when: (a) => a.sido === 'gyeonggi',
+    help: '규제지역(투기과열지구·조정대상지역)인지 지역으로 자동 판단해요.',
+    options: [...GG_REG.map((g) => ({ v: g.v, label: g.label, desc: '규제지역' })),
+      { v: 'other', label: '그 밖의 경기 지역', desc: '비규제 수도권' }, { v: 'unk', label: '잘 모르겠어요', desc: '두 경우를 함께 보여 드려요' }] },
   price: { id: 'price', title: '주택 가격은 얼마인가요?', label: '주택 가격', kind: 'money', unit: '원', max: MONEY_MAX, def: 600_000_000,
     help: '사려는 집은 매매가·분양가, 가지고 있는 집은 지금 시세를 넣어 주세요.' },
   kb: { id: 'kb', title: 'KB시세(일반평균가)는 얼마인가요?', label: 'KB시세', kind: 'money', unit: '원', max: MONEY_MAX,
@@ -142,11 +172,11 @@ export const QUESTIONS = Q;
 
 const isPolicyOn = (a: Answers) => a.pol === 'y';
 const FLOW: Record<Purpose, (string | [string, (a: Answers) => boolean])[]> = {
-  buy: ['ht', 'sido', 'zone', 'price', 'kb', 'date', 'hold', 'first', 'job', 'inc', 'joint', 'debt', 'need', 'yrs', 'm', 'pol',
+  buy: ['ht', 'sido', 'gg', 'price', 'kb', 'date', 'hold', 'first', 'job', 'inc', 'joint', 'debt', 'need', 'yrs', 'm', 'pol',
     ['mar', isPolicyOn], ['birth', isPolicyOn], ['kids', isPolicyOn]],
   refi: ['bal', 'rate', 'rem', 'rm', 'ld', 'fee', 'ex', 'price', 'inc'],
-  living: ['ht', 'sido', 'zone', 'price', 'mbal', 'inc', 'debt', 'amt'],
-  biz: ['biz', 'age', 'sido', 'pzg', 'pzi', 'zone', 'price', 'mbal', 'rank', 'ln', 'cm1', 'lb1', 'cm2', 'lb2', 'cm3', 'lb3', 'ten', 'tdep', 'amt', 'use'],
+  living: ['ht', 'sido', 'gg', 'price', 'mbal', 'inc', 'debt', 'amt'],
+  biz: ['biz', 'age', 'sido', 'gg', 'pzg', 'pzi', 'price', 'mbal', 'rank', 'ln', 'cm1', 'lb1', 'cm2', 'lb2', 'cm3', 'lb3', 'ten', 'tdep', 'amt', 'use'],
   jeonse: ['dep', 'sido', 'nh', 'inc', 'joint', 'amt', 'mar', 'birth', 'kids'],
 };
 
@@ -196,6 +226,9 @@ export function parseAnswers(src: URLSearchParams | Answers): Answers {
   // 흐름에서 빠진 답 정리 (예: 정책대출 '아니오'로 바꾼 뒤 남은 혼인·출산 답)
   const ids = new Set(flow(out).map((q) => q.id));
   for (const k of Object.keys(out)) if (!ids.has(k)) delete out[k];
+  // 규제지역은 묻지 않고 지역 답으로 정한다 (쿼리에는 싣지 않고 매번 다시 계산)
+  const z = zoneOf(out);
+  if (z && ids.has('sido') && out.p !== 'jeonse') out.zone = z;
   return out;
 }
 

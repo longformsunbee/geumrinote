@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { flow, parseAnswers, isComplete, missing, toQuery, judgePolicy, policyCondOf, buyLimits, elapsedMonths, rateRows, avgStats, refiFor, type Answers } from '../src/lib/check';
+import { zoneOf, zoneText, flow, parseAnswers, isComplete, missing, toQuery, judgePolicy, policyCondOf, buyLimits, elapsedMonths, rateRows, avgStats, refiFor, type Answers } from '../src/lib/check';
 import { bankRates } from '../src/lib/data';
 import type { Regulation } from '../src/lib/calc';
 import regJson from '../src/data/regulation.json';
@@ -15,7 +15,7 @@ describe('질문 흐름', () => {
       buy: BUY,
       refi: { p: 'refi', bal: '250000000', rate: '5.6', rem: '25', rm: 'eq', ld: '2025-10-01', fee: '1.2', ex: 'none', price: '600000000', inc: '70000000' },
       living: { p: 'living', ht: 'apt', sido: 'busan', zone: 'non', price: '500000000', mbal: '0', inc: '60000000', debt: '0', amt: '50000000' },
-      biz: { p: 'biz', biz: 'ind', age: 'gt3', sido: 'incheon', pzi: 'dense', zone: 'unk', price: '700000000', mbal: '100000000', rank: 'senior', amt: '100000000', use: 'op' },
+      biz: { p: 'biz', biz: 'ind', age: 'gt3', sido: 'incheon', pzi: 'dense', zone: 'non', price: '700000000', mbal: '100000000', rank: 'senior', amt: '100000000', use: 'op' },
       jeonse: { p: 'jeonse', dep: '250000000', sido: 'daejeon', nh: 'y', inc: '45000000', joint: 'y', amt: '150000000', mar: 'n', birth: 'n', kids: '0' },
     };
     for (const a of Object.values(full)) {
@@ -35,8 +35,32 @@ describe('질문 흐름', () => {
   });
   it('잘못된 값·모르는 키는 버린다', () => {
     const a = parseAnswers(new URLSearchParams('p=buy&ht=castle&price=-5&zone=reg&evil=<script>&date=2027-02-30'));
-    expect(a).toEqual({ p: 'buy', zone: 'reg' });
+    expect(a).toEqual({ p: 'buy' });
     expect(isComplete(a)).toBe(false);
+  });
+});
+
+describe('규제지역 자동 판정 (지역만 고르면)', () => {
+  const z = (q: string) => parseAnswers(new URLSearchParams(q)).zone;
+  it('서울은 규제지역, 경기 시·구 질문 없음', () => {
+    expect(z('p=buy&ht=apt&sido=seoul')).toBe('reg');
+    expect(flow({ p: 'buy', ht: 'apt', sido: 'seoul' }).some((q) => q.id === 'gg' || q.id === 'zone')).toBe(false);
+  });
+  it('경기는 시·구를 물어 규제·비규제를 나눈다', () => {
+    expect(flow({ p: 'buy', ht: 'apt', sido: 'gyeonggi' }).some((q) => q.id === 'gg')).toBe(true);
+    expect(z('p=buy&ht=apt&sido=gyeonggi')).toBeUndefined();
+    expect(z('p=buy&ht=apt&sido=gyeonggi&gg=dongtan')).toBe('reg');
+    expect(z('p=buy&ht=apt&sido=gyeonggi&gg=other')).toBe('non');
+    expect(z('p=buy&ht=apt&sido=gyeonggi&gg=unk')).toBe('unk');
+  });
+  it('인천은 비규제 수도권, 그 밖은 지방', () => {
+    expect(z('p=living&ht=apt&sido=incheon')).toBe('non');
+    expect(zoneText({ sido: 'incheon' })).toContain('비규제 수도권');
+    expect(zoneText({ sido: 'busan' })).toContain('지방');
+    expect(zoneOf({ sido: 'jeju' })).toBe('non');
+  });
+  it('주소창의 zone 값은 무시하고 지역으로 다시 정한다', () => {
+    expect(z('p=buy&ht=apt&sido=busan&zone=reg')).toBe('non');
   });
 });
 
