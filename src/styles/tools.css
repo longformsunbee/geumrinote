@@ -23,11 +23,11 @@
 .fld .ext { font-size: .8125rem; font-weight: 700; color: var(--pri); text-decoration: underline; text-underline-offset: 2px; padding: 6px 0; }
 .fld .hint { font-size: .8125rem; color: var(--sub); margin: 0; }
 .fld .box {
-  display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px;
+  display: flex; align-items: center; gap: 6px; min-height: 48px; min-width: 0; padding: 0 14px;
   border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
 }
 .fld .box:focus-within { border-color: var(--pri); outline: 3px solid var(--accStrong); outline-offset: 1px; }
-.fld input, .fld select { border: 0; background: transparent; min-width: 0; flex: 1; height: 46px; font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+.fld input, .fld select { border: 0; background: transparent; min-width: 0; width: 100%; flex: 1; height: 46px; font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
 .fld input:focus, .fld select:focus { outline: none; }
 .fld input { text-align: right; }
 .fld input[type="date"] { text-align: left; }
@@ -44,7 +44,8 @@
   border: 1px solid var(--line); background: var(--muted); font-size: .8125rem; font-weight: 700;
 }
 .chips button:hover { border-color: var(--pri); color: var(--pri); }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+/* 두 칸 나란히: 입력칸 기본 너비(약 20글자) 때문에 옆 칸을 넘지 않도록 minmax(0, 1fr) */
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 .row2 > * { min-width: 0; }
 @media (max-width: 420px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 400px) { .ttable .hide-s { display: none; } }
