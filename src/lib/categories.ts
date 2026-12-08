@@ -20,6 +20,8 @@ export interface Category {
   rates: CatLink[];
   tools: CatLink[];
   guides: GuideCategory[];
+  /** 머리말 바로 아래 '내 조건으로 대출 찾기' 배너 (check/ 로 이동, p 로 목적 미리 선택) */
+  finder?: { href: string; desc: string };
 }
 
 export const CATEGORIES: Category[] = [
@@ -39,9 +41,9 @@ export const CATEGORIES: Category[] = [
       { label: '대출 한도 계산', href: 'tools/limit/', desc: 'LTV·스트레스 DSR 기준' },
       { label: '월 상환액 계산', href: 'tools/payment/', desc: '상환 방식별 비교' },
       { label: '잔금 일정 계산', href: 'tools/timeline/', desc: '잔금 D-day 준비 단계' },
-      { label: '내 조건으로 대출 찾기', href: 'check/', desc: '질문 몇 개로 한도·정책대출 확인' },
     ],
     guides: ['주택담보대출', '잔금대출', '정책대출'],
+    finder: { href: 'check/', desc: '집값·소득 몇 가지만 답하면 예상 한도, 월 상환액, 정책대출 해당 여부를 바로 보여 드려요.' },
   },
   {
     id: 'apply', href: 'apply/', label: '청약', situation: '청약 당첨됐어요', icon: 'calculator.png',
@@ -67,9 +69,9 @@ export const CATEGORIES: Category[] = [
     ],
     tools: [
       { label: '월 이자 계산', href: 'tools/payment/', desc: '만기일시 상환으로 매달 이자 확인' },
-      { label: '내 조건으로 대출 찾기', href: 'check/', desc: '전세 목적으로 질문에 답하기' },
     ],
     guides: ['전세대출'],
+    finder: { href: 'check/?p=jeonse', desc: '보증금·소득 몇 가지만 답하면 예상 한도, 매달 이자, 버팀목 등 정책대출 해당 여부를 바로 보여 드려요.' },
   },
   {
     id: 'refi', href: 'refi/', label: '갈아타기', situation: '대출 갈아타요', icon: 'refinance.png',
@@ -87,6 +89,7 @@ export const CATEGORIES: Category[] = [
       { label: '월 상환액 계산', href: 'tools/payment/', desc: '바꾼 뒤 매달 내는 돈' },
     ],
     guides: ['갈아타기'],
+    finder: { href: 'check/?p=refi', desc: '지금 금리·잔액 몇 가지만 답하면 공시 금리 기준으로 갈아탔을 때 월 상환액과 남는 금액을 바로 보여 드려요.' },
   },
 ];
 
