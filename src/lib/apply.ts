@@ -22,6 +22,8 @@ export interface Complex {
   id: string; name: string; kind: 'public' | 'private'; region: string; sido: string; address: string;
   households: number; noticeDate: string; specialDate: string; firstDate: string; winnerDate: string;
   moveIn: string; zone: 'reg' | 'non'; priceCap: boolean | null; noticeUrl: string; types: ApplyType[]; interim: Interim;
+  /** 청약홈 청약 경쟁률(예: '1순위 평균 3.2:1'). 발표 전이면 없음 */
+  competition?: string | null;
 }
 export interface ApplyWeek {
   weekFrom: string; weekTo: string; checkedAt: string; source: string; sourceUrl: string; zoneBasis: string; complexes: Complex[];

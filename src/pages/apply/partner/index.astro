@@ -4,7 +4,10 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import LeadForm from '../../../components/apply/LeadForm.astro';
 import { applyWeek } from '../../../lib/apply';
 import { url } from '../../../lib/nav';
-const cxs = applyWeek.complexes.map((c) => ({ id: c.id, name: c.name, types: c.types.map((t) => t.type) }));
+const cxs = applyWeek.complexes.map((c) => ({
+  id: c.id, name: c.name, types: c.types.map((t) => t.type),
+  hh: c.households, m1: c.interim.dates[0]?.slice(0, 7) ?? '', first: c.firstDate, comp: c.competition ?? null,
+}));
 ---
 <BaseLayout title="분양 단지 중도금대출 금리 비교 자료 요청 | 시행사·분양 담당자" description="중도금 집단대출 금융사를 정하기 전, 여러 금융사의 중도금 금리 비교 자료를 받아 보세요. 시행사·시공사·분양대행 담당자용 요청 창구입니다.">
   <div class="wrap section ld">

@@ -3,7 +3,8 @@
    단지·회사 정보는 '상품' 칸 뒤 요약(최대 200자)에 붙여 보낸다. 받는 개인정보는 이름·휴대폰·연락 가능 시간뿐이다. */
 import { TIMES, CONTACT_PHONE } from '../../lib/consult';
 import { url } from '../../lib/nav';
-interface Props { mode: 'winner' | 'partner'; complexes: { id: string; name: string; types: string[] }[]; pre?: string }
+interface Cx { id: string; name: string; types: string[]; hh?: number; m1?: string; first?: string; comp?: string | null }
+interface Props { mode: 'winner' | 'partner'; complexes: Cx[]; pre?: string }
 const { mode, complexes } = Astro.props;
 const isW = mode === 'winner';
 ---
@@ -34,13 +35,19 @@ const isW = mode === 'winner';
         <div class="f"><label for="lf-role">구분</label>
           <select id="lf-role" name="role"><option>시행사</option><option>시공사</option><option>분양대행사</option><option>기타</option></select></div>
       </div>
-      <div class="f"><label for="lf-cxn">단지명</label><input id="lf-cxn" name="cxn" maxlength="40" required list="lf-cxlist" /></div>
+      <div class="f">
+        <label for="lf-cxn">단지명</label>
+        <input id="lf-cxn" name="cxn" maxlength="40" required list="lf-cxlist" placeholder="단지명을 입력하거나 목록에서 고르세요"
+          data-cx={JSON.stringify(Object.fromEntries(complexes.map((c) => [c.name, { hh: c.hh, m1: c.m1, first: c.first, comp: c.comp }])))} />
+        <p class="hint" data-auto hidden>이번 주 청약 단지라 세대수·1회차 실행 예정을 입주자모집공고문 기준으로 채웠어요. 다르면 고쳐 주세요.</p>
+      </div>
       <datalist id="lf-cxlist">{complexes.map((c) => <option value={c.name} />)}</datalist>
       <div class="row3">
         <div class="f"><label for="lf-hh">세대수</label><input id="lf-hh" name="hh" inputmode="numeric" maxlength="6" placeholder="예: 650" /></div>
         <div class="f"><label for="lf-rt">분양률(%)</label><input id="lf-rt" name="rt" inputmode="numeric" maxlength="3" placeholder="예: 85" /></div>
         <div class="f"><label for="lf-m1">1회차 실행 예정</label><input id="lf-m1" name="m1" type="month" /></div>
       </div>
+      <p class="hint" data-comp hidden></p>
       <div class="f"><label for="lf-memo">요청 내용 <span class="muted">(선택)</span></label><input id="lf-memo" name="memo" maxlength="60" placeholder="예: 은행권·상호금융 비교 자료 필요" /></div>
     </>
   )}
@@ -101,6 +108,26 @@ const isW = mode === 'winner';
         form.querySelector<HTMLElement>('[data-etc]')!.hidden = cx.value !== 'etc';
       };
       cx.addEventListener('change', fill); fill();
+    } else {
+      // 이번 주 청약 단지를 고르면 세대수·1회차 실행 예정월을 채우고, 청약홈 경쟁률(발표 뒤)을 분양률 칸 아래에 보여 준다.
+      // 계약 분양률은 청약홈에 공개되지 않으므로 담당자가 직접 넣는다.
+      const cxn = f('cxn') as HTMLInputElement, hh = f('hh') as HTMLInputElement, m1 = f('m1') as HTMLInputElement;
+      const auto = form.querySelector<HTMLElement>('[data-auto]')!, comp = form.querySelector<HTMLElement>('[data-comp]')!;
+      const info: Record<string, { hh?: number; m1?: string; first?: string; comp?: string | null }> = JSON.parse(cxn.dataset.cx || '{}');
+      let last = '';
+      const pick = () => {
+        const c = info[cxn.value.trim()];
+        if (!c) { auto.hidden = true; comp.hidden = true; last = ''; return; }
+        if (last === cxn.value.trim()) return;
+        last = cxn.value.trim();
+        if (c.hh) hh.value = String(c.hh);
+        if (c.m1) m1.value = c.m1;
+        auto.hidden = false;
+        const [, mm, dd] = (c.first ?? '').split('-');
+        comp.textContent = c.comp ? `분양률: 청약홈 경쟁률은 ${c.comp}예요. 계약 분양률은 청약홈에 공개되지 않아 직접 넣어 주세요.` : `분양률: 청약홈 경쟁률은 아직 발표 전이에요${mm ? `(1순위 ${Number(mm)}.${Number(dd)})` : ''}. 계약 분양률은 청약홈에 공개되지 않아 아시는 값을 넣어 주세요.`;
+        comp.hidden = false;
+      };
+      cxn.addEventListener('input', pick); cxn.addEventListener('change', pick);
     }
     const phone = f('phone') as HTMLInputElement;
     phone.addEventListener('input', () => {
@@ -167,7 +194,7 @@ const isW = mode === 'winner';
 <style>
   .lf { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 22px; display: grid; gap: 14px; min-width: 0; }
   .lf h2 { margin: 0; font-size: 1.25rem; }
-  .f { display: grid; gap: 6px; min-width: 0; }
+  .f { display: grid; gap: 6px; min-width: 0; align-content: start; }
   .f > label { font-weight: 700; font-size: .9375rem; }
   .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -183,6 +210,7 @@ const isW = mode === 'winner';
   .pv dt { font-weight: 700; color: var(--ink); }
   .pv dd { margin: 0; }
   .pv-more { margin: 6px 0 0; }
+  .hint { margin: 0; font-size: .8125rem; color: var(--sub); }
   .err { margin: 0; color: var(--up); font-size: .8125rem; font-weight: 700; }
   .err:empty { display: none; }
   .hp { position: absolute !important; left: -9999px !important; width: 1px !important; height: 1px !important; opacity: 0; }
