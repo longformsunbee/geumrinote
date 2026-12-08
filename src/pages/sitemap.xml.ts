@@ -5,7 +5,7 @@ import { getCollection } from 'astro:content';
 import { url } from '../lib/nav';
 
 const STATIC = [
-  '', 'rates/', 'rates/indicators/', 'apply/', 'find/', 'check/', 'tools/',
+  '', 'rates/', 'rates/indicators/', 'rates/weekly/', 'apply/', 'find/', 'check/', 'tools/',
   'tools/payment/', 'tools/limit/', 'tools/refinance/', 'tools/prepayment/', 'tools/timeline/',
   'guide/', 'qna/', 'faq/', 'consult/', 'about/', 'privacy/', 'terms/',
 ];

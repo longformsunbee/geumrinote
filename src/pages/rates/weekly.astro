@@ -1,0 +1,174 @@
+---
+/* /rates/weekly/ 주간 금리 브리핑. 데이터: src/data/weekly.json (맨 앞이 최신 호).
+   지표 값은 공시 사이트에서 확인한 값만, 해설은 값의 변화만 설명한다(전망·투자 권유 없음). */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Badge from '../../components/Badge.astro';
+import Button from '../../components/Button.astro';
+import SourceStamp from '../../components/SourceStamp.astro';
+import { latest as w, issues, delta, deltaLabel, linePath, md } from '../../lib/weekly';
+import { fmtDateKo, fmtDateDot } from '../../lib/data';
+import { url } from '../../lib/nav';
+
+const W = 640, H = 200;
+const chart = linePath(w.series.points, W, H, 28);
+const pct = (i: { id: string }, v: number | null) => (v === null ? '확인 중' : `${v.toFixed(i.id.startsWith('bankbond') ? 3 : 2)}%`);
+const sources = [...new Map(w.indicators.map((i) => [i.source, i.sourceUrl])).entries()];
+---
+<BaseLayout title={`주간 금리 브리핑 (${fmtDateKo(w.publishedAt)}) | 금융채·코픽스·기준금리 한 주 변화`}
+  description={`${w.headline} 금융채 5년물·코픽스·기준금리의 한 주 변화와 이번 주 공시 일정을 정리했습니다.`}>
+  <section class="hero">
+    <div class="wrap">
+      <nav aria-label="이동 경로" class="crumb"><a href={url('rates/')}>금리비교</a><span aria-hidden="true"> › </span><span aria-current="page">주간 금리 브리핑</span></nav>
+      <span class="pill">{fmtDateKo(w.publishedAt)} 발행 · <span class="num">{md(w.weekFrom)} ~ {md(w.weekTo)}</span> 변화</span>
+      <div class="head">
+        <img class="icon" src={url('images/icons/refinance.png')} alt="" width="72" height="72" decoding="async" />
+        <div>
+          <h1>주간 금리 브리핑</h1>
+          <p class="headline">{w.headline}</p>
+        </div>
+      </div>
+      <p class="lead">{w.summary}</p>
+    </div>
+  </section>
+
+  <div class="wrap section wk">
+    <h2 class="sr">한 주 지표 변화</h2>
+    <ul class="ind">
+      {w.indicators.map((i) => {
+        const d = delta(i);
+        return (
+          <li class="card">
+            <div class="top">
+              <h3>{i.name}</h3>
+              {d === null ? <Badge tone="neutral">확인 중</Badge> : d === 0 ? <Badge tone="neutral">변동 없음</Badge> : <Badge tone={d > 0 ? 'up' : 'down'}><span class="num">{deltaLabel(d).replace(/^[+−]/, '')}</span></Badge>}
+            </div>
+            <p class="val num">{pct(i, i.curr)}</p>
+            <p class="small muted">지난주 <span class="num">{pct(i, i.prev)}</span>{i.prevDate && <span class="num"> ({md(i.prevDate)})</span>} → <span class="num">{i.currDate ? md(i.currDate) : ''}</span></p>
+            <p class="link small"><span>연동 대출</span>{i.links}</p>
+          </li>
+        );
+      })}
+    </ul>
+
+    <section class="card chart" aria-labelledby="wk-chart">
+      <div class="top">
+        <h2 id="wk-chart">{w.series.name} 일별 흐름</h2>
+        <span class="muted small">{w.series.note}</span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H + 28}`} role="img" aria-label={`${w.series.name}: ${w.series.points.map((p) => `${md(p.date)} ${p.value}%`).join(', ')}`}>
+        <line x1="0" x2={W} y1={chart.xy[chart.xy.length - 1][1]} y2={chart.xy[chart.xy.length - 1][1]} class="base" />
+        <path d={chart.d} class="ln" />
+        {chart.xy.map(([x, y], k) => {
+          const p = w.series.points[k];
+          const last = k === chart.xy.length - 1;
+          const showVal = last || k === 0 || p.value === chart.min || p.value === chart.max;
+          return (
+            <g>
+              <circle cx={x} cy={y} r={last ? 6 : 4} class={last ? 'dot last' : 'dot'} />
+              {showVal && <text x={x} y={y - 12} class={last ? 'v last' : 'v'} text-anchor="middle">{p.value.toFixed(3)}</text>}
+              <text x={x} y={H + 22} class={k % 2 === 1 && !last ? 'd odd' : 'd'} text-anchor="middle">{md(p.date)}</text>
+            </g>
+          );
+        })}
+      </svg>
+    </section>
+
+    <section class="pts" aria-labelledby="wk-pts">
+      <h2 id="wk-pts">이번 주 짚어 볼 점</h2>
+      <ol>
+        {w.points.map((p, k) => (
+          <li><span class="no num" aria-hidden="true">{k + 1}</span><div><h3>{p.title}</h3><p>{p.body}</p></div></li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="sch" aria-labelledby="wk-sch">
+      <h2 id="wk-sch">이번 주·다음 공시 일정</h2>
+      <ul>
+        {w.schedule.map((s) => (
+          <li><span class="date num">{md(s.date, true)}</span><div><b>{s.title}</b><p class="small muted">{s.desc}</p></div></li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="tip" aria-labelledby="wk-tip">
+      <img src={url('images/icons/guide.png')} alt="" width="56" height="56" decoding="async" />
+      <div>
+        <h2 id="wk-tip">대출 꿀팁</h2>
+        <p>{w.tip}</p>
+        <div class="ctas">
+          <Button href={url('rates/')} variant="pri">은행별 금리 비교</Button>
+          <Button href={url('rates/indicators/')} variant="line">지표 자세히 보기</Button>
+          <Button href={url('consult/')} variant="line">금리 상담 신청</Button>
+        </div>
+      </div>
+    </section>
+
+    <div class="src">
+      {sources.map(([s, h]) => <SourceStamp source={s} sourceHref={h} date={fmtDateDot(w.publishedAt)} dateLabel="확인일" />)}
+      <p class="small muted">이 브리핑은 공시된 지표의 변화를 정리한 참고 자료입니다. 금리 전망이나 특정 상품 권유가 아니며, 실제 대출 금리는 금융사 심사로 정해집니다.</p>
+    </div>
+
+    {issues.length > 1 && (
+      <section class="past" aria-labelledby="wk-past">
+        <h2 id="wk-past">지난 브리핑</h2>
+        <ul>{issues.slice(1).map((i) => <li><span class="num">{fmtDateDot(i.publishedAt)}</span> {i.headline}</li>)}</ul>
+      </section>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .hero { background: linear-gradient(180deg, var(--priSoft) 0%, var(--bg) 100%); padding-block: clamp(24px, 4vw, 48px) 8px; }
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 12px; }
+  .crumb a { color: var(--sub); }
+  .pill { display: inline-block; padding: 5px 12px; border-radius: var(--radius-pill); background: var(--card); color: var(--pri); font-size: .8125rem; font-weight: 700; box-shadow: var(--shadow); }
+  .head { display: flex; gap: 16px; align-items: center; margin-top: 16px; }
+  .head .icon { flex: none; width: clamp(56px, 8vw, 72px); height: auto; }
+  .head h1 { margin: 0; font-size: clamp(1.25rem, 2.6vw, 1.5rem); color: var(--pri); }
+  .headline { margin: 4px 0 0; font-size: clamp(1.375rem, 3.4vw, 2rem); font-weight: 800; line-height: 1.35; }
+  .lead { color: var(--sub); font-size: 1.0625rem; max-width: 44em; margin: 14px 0 0; }
+
+  .wk { padding-top: 24px; display: grid; gap: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px 20px; box-shadow: var(--shadow); }
+  .ind { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ind h3 { font-size: 1rem; margin: 0; }
+  .val { font-size: clamp(1.75rem, 4vw, 2.125rem); font-weight: 800; margin: 8px 0 2px; }
+  .ind p { margin: 0; }
+  .link { margin-top: 10px !important; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .link span { display: inline-block; background: var(--priSoft); color: var(--pri); font-weight: 700; font-size: .75rem; border-radius: 6px; padding: 1px 6px; margin-right: 6px; }
+
+  .chart h2 { font-size: 1.0625rem; margin: 0; }
+  .chart svg { width: 100%; height: auto; margin-top: 8px; overflow: visible; }
+  .chart .ln { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .base { stroke: var(--line); stroke-dasharray: 4 4; }
+  .chart .dot { fill: var(--card); stroke: var(--brand); stroke-width: 2.5; }
+  .chart .dot.last { fill: var(--acc); stroke: var(--acc); }
+  .chart .v { font-size: 13px; fill: var(--sub); font-weight: 700; }
+  .chart .v.last { fill: var(--ink); font-size: 15px; }
+  .chart .d { font-size: 12px; fill: var(--sub); }
+  @media (max-width: 640px) { .chart .d { font-size: 22px; } .chart .d.odd { display: none; } .chart .v { font-size: 22px; } .chart .v.last { font-size: 26px; } }
+
+  .pts h2, .sch h2, .past h2 { font-size: 1.125rem; margin: 0 0 10px; }
+  .pts ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .pts li { display: flex; gap: 14px; background: var(--muted); border-radius: var(--radius); padding: 14px 16px; }
+  .no { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--pri); color: var(--priInk); display: grid; place-items: center; font-weight: 800; }
+  .pts h3 { font-size: 1rem; margin: 3px 0 4px; }
+  .pts p { margin: 0; font-size: .9375rem; }
+
+  .sch ul { list-style: none; padding: 0; margin: 0; border-left: 3px solid var(--priSoft); margin-left: 8px; }
+  .sch li { display: flex; gap: 14px; align-items: baseline; padding: 8px 0 8px 16px; position: relative; }
+  .sch li::before { content: ''; position: absolute; left: -8px; top: 15px; width: 13px; height: 13px; border-radius: 50%; background: var(--brand); border: 3px solid var(--bg); }
+  .sch .date { flex: none; min-width: 64px; font-weight: 800; color: var(--pri); }
+  .sch p { margin: 2px 0 0; }
+
+  .tip { display: flex; gap: 16px; align-items: flex-start; background: var(--accSoft); border-radius: var(--radius-lg); padding: clamp(18px, 3vw, 26px); }
+  .tip img { flex: none; }
+  .tip h2 { font-size: 1.125rem; margin: 0 0 6px; color: var(--accStrong); }
+  .tip p { margin: 0; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  @media (max-width: 640px) { .tip { flex-direction: column; } .tip img { width: 44px; height: 44px; } }
+  .src { display: grid; gap: 4px; }
+  .past ul { margin: 0; padding-left: 1.1em; }
+</style>

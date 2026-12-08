@@ -30,7 +30,7 @@ const H = `h${level}` as 'h2' | 'h3';
   </ul>
   {chart && <div class="chartbox"><CofixChart idPrefix="board-cofix" /></div>}
   <SourceStamp source="한국은행 기준금리 · 금융투자협회 금융채 · 은행연합회 COFIX 공시" date={fmtDateDot(indicators.checkedAt)} dateLabel="확인일" next={nextOf('cofix')} />
-  {moreLink && <a class="more" href={url('rates/indicators/')}>지표 자세히 보기<span aria-hidden="true" class="arr">→</span></a>}
+  {moreLink && <div class="mores"><a class="more" href={url('rates/indicators/')}>지표 자세히 보기<span aria-hidden="true" class="arr">→</span></a><a class="more" href={url('rates/weekly/')}>주간 금리 브리핑<span aria-hidden="true" class="arr">→</span></a></div>}
 </section>
 
 <style>
@@ -54,6 +54,7 @@ const H = `h${level}` as 'h2' | 'h3';
     .val { order: 0; }
   }
   .chartbox { margin-top: 14px; }
+  .mores { display: flex; flex-wrap: wrap; gap: 0 20px; }
   .more { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; text-decoration: none; }
   .more:hover { text-decoration: underline; }
   .arr { margin-left: .3em; }
