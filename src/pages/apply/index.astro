@@ -12,6 +12,7 @@ import { manwon } from '../../lib/calc';
 import { fmtDateKo, fmtDateDot } from '../../lib/data';
 import { url } from '../../lib/nav';
 import ratesJson from '../../data/interim-rates.json';
+import { archive, weekIds, stageOf, STAGE_LABEL, norm } from '../../lib/apply-archive';
 
 /* 중도금 금리 1~3위: 구글 시트 '사이트표시(자동)' 값을 옮긴 것. enabled 전에는 개발 화면에서만 시안으로 보인다. */
 interface RateItem { name: string; sector: string; base: string; rate: number; type: string; guarantor: string; region: string; checkedAt: string }
@@ -25,6 +26,12 @@ const freeN = w.complexes.filter((c) => c.interim.interest === 'free').length;
 const rateN = w.complexes.filter((c) => c.interim.rate).length;
 const DEF_RATE = AFTER_RATES[1];
 
+/* 우리 단지 찾기: 최근 12개월 청약 단지(청약홈). 처음엔 최근 공고 순 SHOW개만 보이고, 검색·지역을 고르면 맞는 단지를 모두 보여 준다. */
+const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+const SHOW = 8;
+const regions = [...new Set(archive.complexes.map((c) => c.region))].sort((a, b) =>
+  archive.complexes.filter((c) => c.region === b).length - archive.complexes.filter((c) => c.region === a).length);
+
 const short = (v: number) => manwon(v).replace(/원$/, '');
 const INTEREST: Record<string, { label: string; tone: 'info' | 'warn' | 'neutral'; text: string }> = {
   after: { label: '이자후불제', tone: 'warn', text: '입주 전까지 시행사가 이자를 대신 내고, 입주할 때 그동안 쌓인 이자를 잔금과 함께 한꺼번에 냅니다.' },
@@ -34,7 +41,7 @@ const INTEREST: Record<string, { label: string; tone: 'info' | 'warn' | 'neutral
 const consultHref = (c: Complex) =>
   url(`apply/join/?c=${c.id}`);
 ---
-<BaseLayout title="이번 주 청약 단지 중도금대출 | 주택형별 중도금·계약금·잔금과 이자 조건"
+<BaseLayout title="청약 중도금대출 금리 | 중도금 금리 비교·우리 단지 찾기·이번 주 청약 단지"
   description="이번 주 청약 접수 아파트의 중도금대출 범위, 이자후불제·무이자 조건, 회차별 납부 일정과 주택형별 계약금·중도금·잔금을 한 번에 확인하세요.">
   <section class="hero">
     <div class="wrap">
@@ -44,12 +51,13 @@ const consultHref = (c: Complex) =>
         <img class="icon" src={url('images/icons/calculator.png')} alt="" width="72" height="72" decoding="async" />
         <div>
           <span class="tag">청약 · 금리노트</span> <span class="pill">입주자모집공고문 기준 · {fmtDateKo(w.checkedAt)} 확인</span>
-          <h1>이번 주 청약 단지,<br />중도금대출은 어떻게 되나요?</h1>
-          <p class="lead">{dayLabel(w.weekFrom)} ~ {dayLabel(w.weekTo)} 청약 접수 단지의 중도금 대출 범위와 이자 조건, 회차별 납부 일정을 공고문에서 정리했습니다. 중도금 대출 은행·금리가 정해지면 이 페이지에 바로 반영합니다.</p>
+          <h1>청약 당첨 뒤,<br />중도금대출 금리부터 확인하세요</h1>
+          <p class="lead">중도금 금리 낮은 순 1~3위와 최근 12개월 청약 단지 검색, 이번 주 청약 단지의 중도금 일정·이자 조건을 한곳에 모았습니다. 중도금 대출 은행·금리가 확인되면 바로 반영합니다.</p>
         </div>
       </div>
-      <ul class="sum" aria-label="이번 주 요약">
-        <li><b class="num">{w.complexes.length}</b>개 단지 · <b class="num">{total.toLocaleString('ko-KR')}</b>세대</li>
+      <ul class="sum" aria-label="요약">
+        <li>최근 12개월 청약 단지 <b class="num">{archive.complexes.length}</b>곳</li>
+        <li>이번 주 <b class="num">{w.complexes.length}</b>개 단지 · <b class="num">{total.toLocaleString('ko-KR')}</b>세대</li>
         <li>이자후불제 <b class="num">{afterN}</b> · 무이자 <b class="num">{freeN}</b></li>
         <li>중도금 금리 확정 <b class="num">{rateN}</b>곳{rateN === 0 && <span class="muted"> (모두 확정 전)</span>}</li>
       </ul>
@@ -57,20 +65,6 @@ const consultHref = (c: Complex) =>
   </section>
 
   <div class="wrap section ap">
-    <div class="bar">
-      <fieldset class="seg" data-ap-rate>
-        <legend>후불 이자 계산 금리</legend>
-        {AFTER_RATES.map((r) => <label><input type="radio" name="rate" value={String(r)} checked={r === DEF_RATE} /><span class="num">{r.toFixed(1)}%</span></label>)}
-      </fieldset>
-      <fieldset class="seg" data-ap-area>
-        <legend>지역</legend>
-        <label><input type="radio" name="area" value="all" checked /><span>전체</span></label>
-        <label><input type="radio" name="area" value="cap" /><span>수도권</span></label>
-        <label><input type="radio" name="area" value="loc" /><span>지방</span></label>
-      </fieldset>
-    </div>
-    <p class="bar-note small muted">중도금 금리가 정해지기 전이라, 이자후불제 단지는 위에서 고른 금리로 입주 때 낼 이자를 어림해 보여 드려요.</p>
-
     {showRates && (
       <section class="rk" aria-labelledby="rk-title">
         <div class="rk-head">
@@ -114,6 +108,61 @@ const consultHref = (c: Complex) =>
         <span><b>시행사·분양 담당자라면</b><span class="muted small">중도금 금리 비교 자료 요청하기</span></span>
       </a>
     </div>
+
+    <section class="find" aria-labelledby="find-title">
+      <h2 id="find-title">우리 단지 찾기</h2>
+      <p class="small muted">최근 12개월 동안 청약홈에 공고된 분양 단지 <b class="num">{archive.complexes.length}</b>곳 중 입주 전 단지를 모았어요. 단지명·지역·시공사로 찾아 보세요.</p>
+      <div class="find-bar">
+        <label class="sr" for="find-q">단지 검색</label>
+        <input id="find-q" type="search" placeholder="예: 동탄, 송도, 자이, 힐스테이트" autocomplete="off" data-find-q />
+        <label class="sr" for="find-r">지역</label>
+        <select id="find-r" data-find-r>
+          <option value="">전국</option>
+          {regions.map((r) => <option value={r}>{r}</option>)}
+        </select>
+      </div>
+      <p class="find-count small" data-find-count aria-live="polite">최근 공고 {SHOW}곳을 먼저 보여 드려요.</p>
+      <ul class="ar-list" data-find-list>
+        {archive.complexes.map((c, k) => {
+          const st = stageOf(c, today);
+          return (
+            <li class="ar" data-q={norm([c.name, c.region, c.address, c.builder ?? ''].join(' '))} data-reg={c.region} hidden={k >= SHOW}>
+              <div class="ar-main">
+                <p class="ar-badges"><Badge tone={c.kind === 'public' ? 'info' : 'neutral'}>{c.kind === 'public' ? '공공' : '민영'}</Badge> <Badge tone={st === 'interim' ? 'warn' : 'info'}>{STAGE_LABEL[st]}</Badge></p>
+                <b class="ar-name">{c.name}</b>
+                <p class="small muted">{c.region} · <span class="num">{c.households?.toLocaleString('ko-KR') ?? '-'}</span>세대 · 공고 <span class="num">{fmtDateDot(c.noticeDate)}</span>{c.moveIn && <> · 입주 {ymLabel(c.moveIn)}</>}</p>
+                {c.builder && <p class="small muted ar-b">시공 {c.builder}</p>}
+              </div>
+              <div class="ar-act">
+                <a class="mini" href={url(`apply/join/?c=${c.id}`)}>금리 비교 신청</a>
+                {weekIds.has(c.id) && <a class="doc" href={`#c${c.id}`}>중도금 일정 보기</a>}
+                <a class="doc" href={c.noticeUrl} target="_blank" rel="noopener">공고 보기<span class="sr"> (새 창)</span></a>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <div class="find-none" data-find-none hidden>
+        <p><b>찾는 단지가 없나요?</b> 목록에 없는 단지도 신청할 수 있어요. 신청이 들어온 단지부터 중도금 정보를 정리해 드립니다.</p>
+        <a class="mini" href={url('apply/join/?c=etc')}>목록에 없는 단지로 신청</a>
+      </div>
+      <p class="small muted find-src">출처: {archive.source} · <span class="num">{fmtDateDot(archive.checkedAt)}</span> 확인. 중도금 은행·금리는 단지마다 계약 뒤 정해지며, 확인된 단지부터 반영합니다.</p>
+    </section>
+
+    <h2 class="week-h" id="week">이번 주 청약 단지 중도금 상세</h2>
+    <div class="bar">
+      <fieldset class="seg" data-ap-rate>
+        <legend>후불 이자 계산 금리</legend>
+        {AFTER_RATES.map((r) => <label><input type="radio" name="rate" value={String(r)} checked={r === DEF_RATE} /><span class="num">{r.toFixed(1)}%</span></label>)}
+      </fieldset>
+      <fieldset class="seg" data-ap-area>
+        <legend>지역</legend>
+        <label><input type="radio" name="area" value="all" checked /><span>전체</span></label>
+        <label><input type="radio" name="area" value="cap" /><span>수도권</span></label>
+        <label><input type="radio" name="area" value="loc" /><span>지방</span></label>
+      </fieldset>
+    </div>
+    <p class="bar-note small muted">중도금 금리가 정해지기 전이라, 이자후불제 단지는 위에서 고른 금리로 입주 때 낼 이자를 어림해 보여 드려요.</p>
 
     <ul class="list">
       {w.complexes.map((c) => {
@@ -232,6 +281,31 @@ const consultHref = (c: Complex) =>
 </BaseLayout>
 
 <script>
+  {
+    const q = document.querySelector<HTMLInputElement>('[data-find-q]');
+    const r = document.querySelector<HTMLSelectElement>('[data-find-r]');
+    const items = [...document.querySelectorAll<HTMLElement>('[data-find-list] > li')];
+    const count = document.querySelector<HTMLElement>('[data-find-count]');
+    const none = document.querySelector<HTMLElement>('[data-find-none]');
+    const SHOW = 8;
+    const norm = (s: string) => s.toLowerCase().replace(/[\s()·\-_.,]/g, '');
+    const run = () => {
+      const t = norm(q?.value ?? ''), reg = r?.value ?? '';
+      if (!t && !reg) {
+        items.forEach((li, k) => { li.hidden = k >= SHOW; });
+        if (count) count.textContent = `최근 공고 ${SHOW}곳을 먼저 보여 드려요.`;
+        if (none) none.hidden = true;
+        return;
+      }
+      let n = 0;
+      items.forEach((li) => { const ok = (!t || (li.dataset.q ?? '').includes(t)) && (!reg || li.dataset.reg === reg); li.hidden = !ok; if (ok) n++; });
+      if (count) count.textContent = n ? `${n}곳을 찾았어요.` : '맞는 단지가 없어요.';
+      if (none) none.hidden = n > 0;
+    };
+    q?.addEventListener('input', run); r?.addEventListener('change', run);
+  }
+</script>
+<script>
   const root = document.querySelector<HTMLElement>('.ap');
   if (root) {
     const pick = (sel: string, d: string) => root.querySelector<HTMLInputElement>(`${sel} input:checked`)?.value ?? d;
@@ -289,6 +363,26 @@ const consultHref = (c: Complex) =>
   .who-card { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; text-decoration: none; color: var(--ink); box-shadow: var(--shadow); }
   .who-card:hover { border-color: var(--pri); }
   .who-card > span { display: grid; }
+  .find { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: clamp(16px, 2.6vw, 24px); box-shadow: var(--shadow); }
+  .find h2 { margin: 0 0 4px; font-size: clamp(1.125rem, 2.4vw, 1.3125rem); }
+  .find > p { margin: 0; }
+  .find-bar { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 8px; margin-top: 12px; }
+  .find-bar input, .find-bar select { min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 1rem; width: 100%; }
+  .find-bar input:focus-visible, .find-bar select:focus-visible { outline: 3px solid var(--accStrong); outline-offset: 1px; border-color: var(--pri); }
+  .find-count { margin: 10px 0 0 !important; color: var(--pri); font-weight: 700; }
+  .ar-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; max-height: 640px; overflow-y: auto; }
+  .ar { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .ar[hidden] { display: none; }
+  .ar-main { min-width: 0; flex: 1 1 220px; }
+  .ar-main p { margin: 2px 0 0; }
+  .ar-badges { margin: 0 0 4px !important; }
+  .ar-name { font-size: 1rem; }
+  .ar-b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ar-act { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+  .find-none { margin-top: 10px; background: var(--accSoft); border-radius: var(--radius); padding: 14px 16px; }
+  .find-none p { margin: 0 0 8px; }
+  .find-src { margin-top: 12px !important; }
+  .week-h { margin: 32px 0 0; font-size: clamp(1.25rem, 2.6vw, 1.5rem); }
   .list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 18px; }
   .cx { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: clamp(16px, 2.6vw, 24px); box-shadow: var(--shadow); }
   .cx[hidden] { display: none; }

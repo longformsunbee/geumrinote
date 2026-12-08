@@ -3,10 +3,14 @@
    단지·회사 정보는 '상품' 칸 뒤 요약(최대 200자)에 붙여 보낸다. 받는 개인정보는 이름·휴대폰·연락 가능 시간뿐이다. */
 import { TIMES, CONTACT_PHONE } from '../../lib/consult';
 import { url } from '../../lib/nav';
-interface Cx { id: string; name: string; types: string[]; hh?: number; m1?: string; first?: string; comp?: string | null }
+interface Cx { id: string; name: string; types: string[]; region?: string; hh?: number | null; m1?: string; first?: string; comp?: string | null }
 interface Props { mode: 'winner' | 'partner'; complexes: Cx[]; pre?: string }
 const { mode, complexes } = Astro.props;
 const isW = mode === 'winner';
+/* 신청서 단지 목록: 지역이 있으면 지역별로 묶는다(많은 지역 먼저, 지역 안에서는 이름순) */
+const groups = [...complexes.reduce((m, c) => m.set(c.region ?? '', [...(m.get(c.region ?? '') ?? []), c]), new Map<string, Cx[]>())]
+  .sort((a, b) => b[1].length - a[1].length)
+  .map(([region, items]) => ({ region, items: [...items].sort((a, b) => a.name.localeCompare(b.name, 'ko')) }));
 ---
 <form class="lf" id="lead-form" data-mode={mode} novalidate aria-labelledby="lf-title">
   <h2 id="lf-title">{isW ? '중도금 금리 비교 신청서' : '중도금 금리 비교 자료 요청서'}</h2>
@@ -14,9 +18,12 @@ const isW = mode === 'winner';
     <>
       <div class="f">
         <label for="lf-cx">당첨(관심) 단지</label>
-        <select id="lf-cx" name="cx" data-types={JSON.stringify(Object.fromEntries(complexes.map((c) => [c.id, c.types])))}>
-          {complexes.map((c) => <option value={c.id}>{c.name}</option>)}
-          <option value="etc">목록에 없는 단지</option>
+        <select id="lf-cx" name="cx" data-types={JSON.stringify(Object.fromEntries(complexes.filter((c) => c.types.length).map((c) => [c.id, c.types])))}>
+          <option value="">단지를 골라 주세요</option>
+          <option value="etc">목록에 없는 단지 (직접 입력)</option>
+          {groups.map((g) => g.region
+            ? <optgroup label={g.region}>{g.items.map((c) => <option value={c.id}>{c.name}</option>)}</optgroup>
+            : g.items.map((c) => <option value={c.id}>{c.name}</option>))}
         </select>
       </div>
       <div class="f" data-etc hidden>
@@ -38,8 +45,8 @@ const isW = mode === 'winner';
       <div class="f">
         <label for="lf-cxn">단지명</label>
         <input id="lf-cxn" name="cxn" maxlength="40" required list="lf-cxlist" placeholder="단지명을 입력하거나 목록에서 고르세요"
-          data-cx={JSON.stringify(Object.fromEntries(complexes.map((c) => [c.name, { hh: c.hh, m1: c.m1, first: c.first, comp: c.comp }])))} />
-        <p class="hint" data-auto hidden>이번 주 청약 단지라 세대수·1회차 실행 예정을 입주자모집공고문 기준으로 채웠어요. 다르면 고쳐 주세요.</p>
+          data-cx={JSON.stringify(Object.fromEntries(complexes.map((c) => [c.name, { hh: c.hh, m1: c.m1 || undefined, first: c.first, comp: c.comp }])))} />
+        <p class="hint" data-auto hidden>청약홈·입주자모집공고문 기준으로 아는 값을 채웠어요. 다르면 고쳐 주세요.</p>
       </div>
       <datalist id="lf-cxlist">{complexes.map((c) => <option value={c.name} />)}</datalist>
       <div class="row3">
@@ -124,7 +131,13 @@ const isW = mode === 'winner';
         if (c.m1) m1.value = c.m1;
         auto.hidden = false;
         const [, mm, dd] = (c.first ?? '').split('-');
-        comp.textContent = c.comp ? `분양률: 청약홈 경쟁률은 ${c.comp}예요. 계약 분양률은 청약홈에 공개되지 않아 직접 넣어 주세요.` : `분양률: 청약홈 경쟁률은 아직 발표 전이에요${mm ? `(1순위 ${Number(mm)}.${Number(dd)})` : ''}. 계약 분양률은 청약홈에 공개되지 않아 아시는 값을 넣어 주세요.`;
+        const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+        const notYet = !!c.first && c.first >= today;
+        comp.textContent = c.comp
+          ? `분양률: 청약홈 경쟁률은 ${c.comp}예요. 계약 분양률은 청약홈에 공개되지 않아 직접 넣어 주세요.`
+          : notYet
+            ? `분양률: 청약 접수 전이에요(${Number(mm)}.${Number(dd)} 접수 시작). 예상 분양률이 있으면 넣어 주세요.`
+            : '분양률: 계약 분양률은 청약홈에 공개되지 않아 아시는 값을 넣어 주세요.';
         comp.hidden = false;
       };
       cxn.addEventListener('input', pick); cxn.addEventListener('change', pick);
@@ -139,8 +152,8 @@ const isW = mode === 'winner';
     const summary = (): { text: string; missing: string | null } => {
       if (isW) {
         const cx = f('cx') as HTMLSelectElement;
-        const name = cx.value === 'etc' ? v('etc') : cx.selectedOptions[0]?.text ?? '';
-        if (!name) return { text: '', missing: '단지명을 입력해 주세요.' };
+        const name = cx.value === 'etc' ? v('etc') : cx.value ? cx.selectedOptions[0]?.text ?? '' : '';
+        if (!name) return { text: '', missing: cx.value === 'etc' ? '단지명을 입력해 주세요.' : '단지를 골라 주세요.' };
         return { text: [name, v('ty') && `주택형 ${v('ty')}`].filter(Boolean).join(' | '), missing: null };
       }
       if (!v('co')) return { text: '', missing: '회사명을 입력해 주세요.' };
