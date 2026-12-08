@@ -1,6 +1,6 @@
 {
  "checkedAt": "2026-12-09",
- "from": "2025-12-01",
+ "from": "2025-12-09",
  "source": "한국부동산원 청약홈 APT 분양정보 (공공데이터포털 청약홈 분양정보 조회 서비스)",
  "sourceUrl": "https://www.applyhome.co.kr",
  "complexes": [
@@ -5219,38 +5219,6 @@
    "builder": "주식회사 대우건설",
    "developer": "우리자산신탁 주식회사",
    "noticeUrl": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2025000524&pblancNo=2025000524"
-  },
-  {
-   "id": "2025000566",
-   "name": "역삼센트럴자이",
-   "kind": "private",
-   "region": "서울",
-   "address": "서울특별시 강남구 역삼동 758번지 일원",
-   "households": 87,
-   "noticeDate": "2025-12-05",
-   "receiptFrom": "2025-12-15",
-   "winnerDate": "2025-12-24",
-   "contractFrom": "2026-01-05",
-   "moveIn": "2028-08",
-   "builder": "지에스건설(주)",
-   "developer": "역삼동(758, 은하수,760)주택재건축정비사업조합",
-   "noticeUrl": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2025000566&pblancNo=2025000566"
-  },
-  {
-   "id": "2025000582",
-   "name": "송도 한내들 센트럴리버",
-   "kind": "private",
-   "region": "인천",
-   "address": "인천광역시 연수구 송도동 543번지(송도국제도시 11공구 RC3BL)",
-   "households": 501,
-   "noticeDate": "2025-12-04",
-   "receiptFrom": "2025-12-15",
-   "winnerDate": "2025-12-23",
-   "contractFrom": "2026-01-05",
-   "moveIn": "2029-03",
-   "builder": "(주)유승건설,(주)유승종합건설",
-   "developer": "(주)동인개발,(주)창해건설",
-   "noticeUrl": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2025000582&pblancNo=2025000582"
   }
  ]
 }
