@@ -1,10 +1,37 @@
 {
   "enabled": true,
   "sheetId": "1Hm7IH1ixB48bDaPUDUphfNvObgZGK4LxXa81jeZ34oM",
-  "checkedAt": "2026-12-08",
+  "checkedAt": "2026-12-09",
   "items": [
-    { "name": "A은행", "sector": "은행", "base": "코픽스(신규취급액)", "rate": 4.82, "type": "변동", "guarantor": "HUG", "region": "", "checkedAt": "2026-12-01" },
-    { "name": "C새마을", "sector": "새마을금고", "base": "코픽스(신잔액)", "rate": 4.83, "type": "변동", "guarantor": "HUG", "region": "", "checkedAt": "2026-12-01" },
-    { "name": "B농협", "sector": "지역농협", "base": "예탁금 전국평균금리(잔액)", "rate": 4.90, "type": "변동", "guarantor": "HUG", "region": "", "checkedAt": "2026-12-01" }
+    {
+      "name": "A은행",
+      "sector": "은행",
+      "base": "CD(91일물)",
+      "rate": 4.81,
+      "type": "변동",
+      "guarantor": "HUG",
+      "region": "",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "name": "C새마을",
+      "sector": "새마을금고",
+      "base": "코픽스(신잔액)",
+      "rate": 4.83,
+      "type": "변동",
+      "guarantor": "HUG",
+      "region": "",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "name": "B농협",
+      "sector": "지역농협",
+      "base": "예탁금 전국평균금리(잔액)",
+      "rate": 4.9,
+      "type": "변동",
+      "guarantor": "HUG",
+      "region": "",
+      "checkedAt": "2026-12-01"
+    }
   ]
 }
