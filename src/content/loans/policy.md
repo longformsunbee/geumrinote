@@ -110,6 +110,11 @@ related:
     - { title: "디딤돌대출과 보금자리론 비교｜소득·집값 기준과 금리 차이로 고르는 방법", href: guide/policy-didimdol-vs-bogeumjari/ }
     - { title: "버팀목 전세자금대출과 은행 전세대출 비교｜대상·금리·한도 차이와 이자 계산", href: guide/policy-beotimmok-vs-bank-jeonse/ }
     - { title: "신생아 특례 대출 신청 전 체크리스트｜출산 기준·소득·주택가격과 이자 차이 계산", href: guide/policy-newborn-checklist/ }
+  qna:
+    - { title: "소득이 디딤돌 기준을 조금 넘으면｜생애최초·신혼 기준과 다른 상품 비교", href: qna/qna-policy-income-slightly-over/ }
+    - { title: "맞벌이 소득 1.5억, 신생아 특례 대출 될까｜맞벌이 기준과 이자 차이 계산", href: qna/qna-policy-newborn-dual-income/ }
+    - { title: "디딤돌 한도가 모자라면｜은행 대출을 더할 때와 보금자리론 하나로 빌릴 때 비교", href: qna/qna-policy-limit-shortfall/ }
+    - { title: "정책대출 금리 범위, 나는 몇 %일까｜범위 양 끝의 상환액 차이 계산", href: qna/qna-policy-rate-range/ }
 updatedAt: 2026년 12월 기준
 stickyCta:
   text: 조회 없이 계산만 해요
