@@ -10,6 +10,13 @@ import { applyWeek as w, areaOf, payPlan, afterInterest, AFTER_RATES, pyeong, pr
 import { manwon } from '../../lib/calc';
 import { fmtDateKo, fmtDateDot } from '../../lib/data';
 import { url } from '../../lib/nav';
+import ratesJson from '../../data/interim-rates.json';
+
+/* 중도금 금리 1~3위: 구글 시트 '사이트표시(자동)' 값을 옮긴 것. enabled 전에는 개발 화면에서만 시안으로 보인다. */
+interface RateItem { name: string; sector: string; base: string; rate: number; type: string; guarantor: string; region: string; checkedAt: string }
+const rates = ratesJson as { enabled: boolean; checkedAt: string | null; items: RateItem[] };
+const showRates = rates.enabled || import.meta.env.DEV;
+const slots: (RateItem | null)[] = [0, 1, 2].map((k) => rates.items[k] ?? null);
 
 const total = w.complexes.reduce((s, c) => s + c.households, 0);
 const afterN = w.complexes.filter((c) => c.interim.interest === 'after').length;
@@ -24,7 +31,7 @@ const INTEREST: Record<string, { label: string; tone: 'info' | 'warn' | 'neutral
   none: { label: '공고문에 없음', tone: 'neutral', text: '이자 조건은 집단대출 협약 뒤 안내됩니다.' },
 };
 const consultHref = (c: Complex) =>
-  url(`consult/?${new URLSearchParams({ product: 'balance', sum: `중도금 문의 | ${c.name} | 입주 ${ymLabel(c.moveIn)}` })}`);
+  url(`apply/join/?c=${c.id}`);
 ---
 <BaseLayout title="이번 주 청약 단지 중도금대출 | 주택형별 중도금·계약금·잔금과 이자 조건"
   description="이번 주 청약 접수 아파트의 중도금대출 범위, 이자후불제·무이자 조건, 회차별 납부 일정과 주택형별 계약금·중도금·잔금을 한 번에 확인하세요.">
@@ -60,6 +67,50 @@ const consultHref = (c: Complex) =>
       </fieldset>
     </div>
     <p class="bar-note small muted">중도금 금리가 정해지기 전이라, 이자후불제 단지는 위에서 고른 금리로 입주 때 낼 이자를 어림해 보여 드려요.</p>
+
+    {showRates && (
+      <section class="rk" aria-labelledby="rk-title">
+        <div class="rk-head">
+          <div>
+            <h2 id="rk-title"><img src={url('images/icons/refinance.png')} alt="" width="40" height="40" decoding="async" />중도금대출 금리, 지금 어디가 낮을까요?</h2>
+            <p class="small muted">협력 금융사에서 확인한 중도금 집단대출 금리를 금리 낮은 순으로 보여 드려요.{rates.checkedAt && <> <span class="num">{fmtDateDot(rates.checkedAt)}</span> 확인.</>}</p>
+          </div>
+          {!rates.enabled && <Badge tone="warn">시안 · 사이트에는 아직 안 보여요</Badge>}
+        </div>
+        <ol class="rk-list">
+          {slots.map((it, k) => (
+            <li class:list={['rk-item', { empty: !it }]}>
+              <span class="rk-no num">{k + 1}</span>
+              {it ? (
+                <div class="rk-body">
+                  <p class="rk-name">{it.name}<small class="muted"> {it.sector}</small></p>
+                  <p class="rk-rate num">연 {it.rate.toFixed(2)}%</p>
+                  <p class="small muted">{[it.base, it.type, it.guarantor, it.region].filter(Boolean).join(' · ')}</p>
+                </div>
+              ) : (
+                <div class="rk-body">
+                  <p class="rk-name muted">입력 대기</p>
+                  <p class="rk-rate muted num">연 -.--%</p>
+                  <p class="small muted">금융사 금리를 확인하는 중이에요</p>
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+        <p class="small muted rk-note">중도금 집단대출 금리는 공시되지 않아 협력 금융사 안내 금리를 옮겼습니다. 실제 금리는 단지 조건(세대수·분양률·보증기관)과 금융사 심사로 정해집니다.</p>
+      </section>
+    )}
+
+    <div class="who">
+      <a class="who-card" href={url('apply/join/')}>
+        <img src={url('images/icons/mortgage.png')} alt="" width="48" height="48" decoding="async" />
+        <span><b>당첨자라면</b><span class="muted small">우리 단지 중도금 금리 비교 신청하기</span></span>
+      </a>
+      <a class="who-card" href={url('apply/partner/')}>
+        <img src={url('images/icons/calculator.png')} alt="" width="48" height="48" decoding="async" />
+        <span><b>시행사·분양 담당자라면</b><span class="muted small">중도금 금리 비교 자료 요청하기</span></span>
+      </a>
+    </div>
 
     <ul class="list">
       {w.complexes.map((c) => {
@@ -140,7 +191,7 @@ const consultHref = (c: Complex) =>
             <p class="jan"><b>잔금대출은?</b> 입주지정 첫날로부터 2개월 전부터 잔금대출 지정은행과 협의하면 됩니다. 공고문상 입주 2개월 전에 입주예정월이, 1개월 전에 실제 입주일이 안내됩니다.</p>
 
             <div class="cx-foot">
-              <a class="mini" href={consultHref(c)}>중도금 금리 소식 받기</a>
+              <a class="mini" href={consultHref(c)}>우리 단지 금리 비교 신청</a>
               <a class="doc" href={c.noticeUrl} target="_blank" rel="noopener">입주자모집공고문<span class="sr"> (새 창, PDF)</span><span aria-hidden="true"> ↗</span></a>
               <span class="muted small">공고일 <span class="num">{fmtDateDot(c.noticeDate)}</span></span>
             </div>
@@ -167,7 +218,8 @@ const consultHref = (c: Complex) =>
         <h2 id="ap-cta">당첨됐다면, 중도금 금리부터 챙겨 보세요</h2>
         <p class="muted">중도금 대출 은행과 금리가 정해지면 이 페이지에 바로 올립니다. 금리노트는 공시 금리 비교와 대출 꿀팁을 알려 드리며, 궁금한 점은 금리 상담으로 신청해 주세요.</p>
         <div class="ctas">
-          <Button href={url('consult/?product=balance')} variant="pri">금리 상담 신청</Button>
+          <Button href={url('apply/join/')} variant="pri">중도금 금리 비교 신청</Button>
+          <Button href={url('apply/partner/')} variant="line">시행사·분양 담당자 문의</Button>
           <Button href={url('rates/weekly/')} variant="line">주간 금리 브리핑</Button>
           <Button href={url('rates/')} variant="line">은행별 금리 비교</Button>
         </div>
@@ -213,6 +265,26 @@ const consultHref = (c: Complex) =>
   .seg input:checked + span { background: var(--pri); border-color: var(--pri); color: var(--priInk); }
   .seg input:focus-visible + span { outline: 3px solid var(--accStrong); outline-offset: 2px; }
 
+  .rk { margin-top: 16px; background: var(--card); border: 2px solid var(--brand); border-radius: var(--radius-lg); padding: clamp(16px, 2.6vw, 24px); box-shadow: var(--shadow); }
+  .rk-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  .rk h2 { display: flex; align-items: center; gap: 8px; font-size: clamp(1.125rem, 2.4vw, 1.3125rem); margin: 0; }
+  .rk-head p { margin: 4px 0 0; }
+  .rk-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 760px) { .rk-list { grid-template-columns: minmax(0, 1fr); } }
+  .rk-item { display: flex; gap: 12px; align-items: flex-start; background: var(--priSoft); border-radius: var(--radius); padding: 14px; }
+  .rk-item.empty { background: var(--muted); }
+  .rk-no { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--pri); color: var(--priInk); font-weight: 800; }
+  .rk-item:first-child .rk-no { background: var(--acc); color: #1f1300; }
+  .rk-item.empty .rk-no { background: var(--line); color: var(--sub); }
+  .rk-body p { margin: 0; }
+  .rk-name { font-weight: 700; }
+  .rk-rate { font-size: 1.5rem; font-weight: 800; color: var(--pri); margin: 2px 0 !important; }
+  .rk-note { margin: 10px 0 0; }
+  .who { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  @media (max-width: 640px) { .who { grid-template-columns: minmax(0, 1fr); } }
+  .who-card { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; text-decoration: none; color: var(--ink); box-shadow: var(--shadow); }
+  .who-card:hover { border-color: var(--pri); }
+  .who-card > span { display: grid; }
   .list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 18px; }
   .cx { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: clamp(16px, 2.6vw, 24px); box-shadow: var(--shadow); }
   .cx[hidden] { display: none; }

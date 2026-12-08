@@ -1,0 +1,35 @@
+---
+/* /apply/partner/ 시행사·시공사·분양대행 담당자용 중도금 금리 비교 자료 요청. */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import LeadForm from '../../../components/apply/LeadForm.astro';
+import { applyWeek } from '../../../lib/apply';
+import { url } from '../../../lib/nav';
+const cxs = applyWeek.complexes.map((c) => ({ id: c.id, name: c.name, types: c.types.map((t) => t.type) }));
+---
+<BaseLayout title="분양 단지 중도금대출 금리 비교 자료 요청 | 시행사·분양 담당자" description="중도금 집단대출 금융사를 정하기 전, 여러 금융사의 중도금 금리 비교 자료를 받아 보세요. 시행사·시공사·분양대행 담당자용 요청 창구입니다.">
+  <div class="wrap section ld">
+    <div class="info">
+      <nav aria-label="이동 경로" class="crumb"><a href={url('apply/')}>이번 주 청약 중도금</a><span aria-hidden="true"> › </span><span aria-current="page">시행사·분양 담당자</span></nav>
+      <img src={url('images/icons/calculator.png')} alt="" width="64" height="64" decoding="async" />
+      <h1>중도금 금융사 정하기 전,<br />금리 비교 자료를 받아 보세요</h1>
+      <p class="lead">시행사·시공사·분양대행 담당자용 창구입니다. 단지 정보를 남겨 주시면 뱅크아파트공인중개사사무소가 파악한 여러 금융사의 중도금 금리 비교 자료를 안내해 드립니다.</p>
+      <ul class="pts">
+        <li><b>당첨자에게 좋은 조건</b>은 계약률과 입주 만족도로 이어집니다. 금리가 낮은 금융사를 고르는 근거로 써 보세요.</li>
+        <li><b>세대수·분양률·1회차 실행 시기</b>를 알려 주시면 그 조건에 맞춰 확인합니다.</li>
+        <li>비교 자료 안내에는 수수료가 없습니다.</li>
+      </ul>
+    </div>
+    <LeadForm mode="partner" complexes={cxs} />
+  </div>
+</BaseLayout>
+<style>
+  .ld { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: 40px; align-items: start; }
+  @media (max-width: 900px) { .ld { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 14px; }
+  .crumb a { color: var(--sub); }
+  .info h1 { margin: 10px 0 0; }
+  .lead { color: var(--sub); }
+  .pts { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .pts li { background: var(--accSoft); border-radius: 12px; padding: 10px 14px; font-size: .9375rem; }
+  .pts b { color: var(--accStrong); }
+</style>

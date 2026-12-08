@@ -27,7 +27,13 @@ export const PRODUCTS = [
   { v: 'bizapt', label: '사업자 아파트담보대출금리' },
 ] as const;
 export type ProductCode = (typeof PRODUCTS)[number]['v'];
-export const productLabel = (v: string) => PRODUCTS.find((p) => p.v === v)?.label ?? null;
+/** 청약 단지 중도금 신청(상담 화면 버튼에는 없고 /apply/ 신청 화면에서만 쓴다). 응답 시트 '상품' 칸에 이 이름이 들어간다. */
+export const LEAD_PRODUCTS = [
+  { v: 'interimPartner', label: '중도금 금리 비교 자료 요청(시행사·분양)' },
+  { v: 'interimWinner', label: '중도금 금리 비교 신청(당첨자)' },
+] as const;
+export const isLead = (v: string) => LEAD_PRODUCTS.some((p) => p.v === v);
+export const productLabel = (v: string) => [...PRODUCTS, ...LEAD_PRODUCTS].find((p) => p.v === v)?.label ?? null;
 
 /** 조건 입력 목적 → 상담 상품 */
 export const PURPOSE_PRODUCT: Record<string, ProductCode> = { buy: 'balance', refi: 'refinance', jeonse: 'jeonse', biz: 'bizapt', living: 'mortgage' };
@@ -41,9 +47,9 @@ export function formatPhone(raw: string): string | null {
   return d.length === 11 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
 }
 
-/** 결과 요약 문자열 정리: 제어문자 제거, 공백 정리, 80자 제한 */
-export function cleanSummary(s: string | null | undefined): string {
-  return (s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+/** 결과 요약 문자열 정리: 제어문자 제거, 공백 정리, 글자 수 제한(기본 80자) */
+export function cleanSummary(s: string | null | undefined, max = 80): string {
+  return (s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -77,7 +83,7 @@ export function validate(i: ConsultInput): Errors {
 /** 보낼 값 5개 */
 export function buildValues(i: ConsultInput, now: Date): Record<Field, string> {
   const label = productLabel(i.product) ?? '';
-  const sum = i.attachSummary ? cleanSummary(i.summary) : '';
+  const sum = i.attachSummary ? cleanSummary(i.summary, isLead(i.product) ? 200 : 80) : '';
   return {
     name: i.name.trim().slice(0, 40),
     phone: formatPhone(i.phone) ?? '',

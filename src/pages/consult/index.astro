@@ -86,7 +86,7 @@ const tel = CONTACT_PHONE.replaceAll('-', '');
   // 조건 입력 결과에서 넘어온 상품·요약
   const q = new URLSearchParams(location.search);
   const pre = q.get('product');
-  if (pre && productLabel(pre)) form.querySelector<HTMLInputElement>(`input[name="product"][value="${CSS.escape(pre)}"]`)!.checked = true;
+  if (pre && productLabel(pre)) { const r = form.querySelector<HTMLInputElement>(`input[name="product"][value="${CSS.escape(pre)}"]`); if (r) r.checked = true; }
   const summary = cleanSummary(q.get('sum'));
   if (summary) {
     form.querySelector<HTMLElement>('[data-sum]')!.hidden = false;
@@ -152,7 +152,7 @@ const tel = CONTACT_PHONE.replaceAll('-', '');
       const when = input.time === '언제든' ? '곧' : `${input.time}에`;
       say(`${input.name.trim()}님, 상담 신청이 접수되었습니다. 뱅크아파트공인중개사사무소 상담 직원이 ${when} 연락드리겠습니다. 연락이 늦어지면 문자 전용 번호 ${CONTACT_PHONE}로 문자를 남겨 주세요.`, true);
       form.reset();
-      if (pre && productLabel(pre)) form.querySelector<HTMLInputElement>(`input[name="product"][value="${CSS.escape(pre)}"]`)!.checked = true;
+      if (pre && productLabel(pre)) { const r = form.querySelector<HTMLInputElement>(`input[name="product"][value="${CSS.escape(pre)}"]`); if (r) r.checked = true; }
       return;
     }
     if (r.reason === 'invalid') { showErrors(r.errors); say('표시된 항목을 확인해 주세요.'); return; }
