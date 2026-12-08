@@ -1,9 +1,9 @@
-// 상황별 카테고리 4개 (2026-12-09 사용자 결정: 아파트·청약·전세·갈아타기).
+// 상황별 카테고리 5개 (2026-12-09 사용자 결정: 아파트·청약·재건축·재개발·전세·갈아타기).
 // 메뉴·첫 화면 상황 카드·카테고리 첫 페이지가 모두 이 목록을 쓴다.
 import type { KeyNumberId } from './key-numbers';
 import type { GuideCategory } from './seo';
 
-export type CategoryId = 'apt' | 'apply' | 'jeonse' | 'refi';
+export type CategoryId = 'apt' | 'apply' | 'redev' | 'jeonse' | 'refi';
 export interface CatLink { label: string; href: string; desc: string }
 export interface Category {
   id: CategoryId;
@@ -48,6 +48,12 @@ export const CATEGORIES: Category[] = [
     title: '청약 당첨 뒤, 중도금대출 금리부터 확인하세요',
     lead: '중도금 금리 낮은 순, 단지별 중도금 일정과 이자 조건, 잔금대출 준비 시기까지 청약 당첨자에게 필요한 것을 모았습니다.',
     keyNumbers: [], rates: [], tools: [], guides: ['잔금대출'],
+  },
+  {
+    id: 'redev', href: 'redev/', label: '재건축·재개발', situation: '재건축·재개발 구역이에요', icon: 'guide.png',
+    title: '우리 구역 이주비·사업비·중도금 금리, 비교해 보세요',
+    lead: '조합원은 이주비·사업비대출, 일반분양자는 중도금대출 금리가 궁금합니다. 서울·경기·인천 정비사업 구역을 찾아 금리 비교 자료를 신청하세요.',
+    keyNumbers: [], rates: [], tools: [], guides: [],
   },
   {
     id: 'jeonse', href: 'jeonse/', label: '전세', situation: '전세 구해요', icon: 'jeonse.png',

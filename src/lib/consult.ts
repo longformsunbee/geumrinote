@@ -31,6 +31,10 @@ export type ProductCode = (typeof PRODUCTS)[number]['v'];
 export const LEAD_PRODUCTS = [
   { v: 'interimPartner', label: '중도금 금리 비교 자료 요청(시행사·분양)' },
   { v: 'interimWinner', label: '중도금 금리 비교 신청(당첨자)' },
+  // 재건축·재개발 (/redev/)
+  { v: 'redevMember', label: '정비사업 이주비·사업비 금리 비교 신청(조합원)' },
+  { v: 'redevBuyer', label: '정비사업 중도금 금리 비교 신청(일반분양)' },
+  { v: 'redevUnion', label: '정비사업 금융 금리 비교 자료 요청(조합·추진위)' },
 ] as const;
 /** 중도금 신청서 요약 글자 수 한도(회사·단지·이메일·요청 내용이 들어간다) */
 export const LEAD_SUMMARY_MAX = 300;

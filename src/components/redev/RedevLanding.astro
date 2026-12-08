@@ -1,0 +1,44 @@
+---
+/* 재건축·재개발 신청 화면 공통 틀 (조합원 / 일반분양자 / 조합·추진위). 구역 목록은 redevelopment.json 전체. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import RedevForm from './RedevForm.astro';
+import { url } from '../../lib/nav';
+import { redev, phaseOf, shortName, type RedevMode } from '../../lib/redev';
+
+interface Props { mode: RedevMode; metaTitle: string; description: string; crumb: string; title: string; lead: string; points: { b: string; t: string }[] }
+const { mode, metaTitle, description, crumb, title, lead, points } = Astro.props;
+/* 이름이 같은 구역이 있어 '이름 (시도 구)'로 구분한다 */
+const seen = new Set<string>();
+const projects = redev.projects.map((p) => ({ id: p.id, label: `${shortName(p.name)} (${p.sido} ${p.gu ?? ''})`.replace(' )', ')'), phase: phaseOf(p) }))
+  .filter((p) => (seen.has(p.label) ? false : (seen.add(p.label), true)));
+---
+<BaseLayout title={metaTitle} description={description}>
+  <div class="wrap section ld">
+    <div class="info">
+      <nav aria-label="이동 경로" class="crumb"><a href={url('redev/')}>재건축·재개발</a><span aria-hidden="true"> › </span><span aria-current="page">{crumb}</span></nav>
+      <img src={url('images/icons/guide.png')} alt="" width="64" height="64" decoding="async" />
+      <h1 set:html={title} />
+      <p class="lead">{lead}</p>
+      <ul class="pts">{points.map((p) => <li><b>{p.b}</b> {p.t}</li>)}</ul>
+      <p class="small muted other">다른 입장이신가요?
+        {mode !== 'member' && <a href={url('redev/member/')}>조합원 신청</a>}
+        {mode !== 'buyer' && <a href={url('redev/buyer/')}>일반분양자 신청</a>}
+        {mode !== 'union' && <a href={url('redev/union/')}>조합·추진위 자료 요청</a>}
+      </p>
+    </div>
+    <RedevForm mode={mode} projects={projects} />
+  </div>
+</BaseLayout>
+<style>
+  .ld { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 40px; align-items: start; }
+  @media (max-width: 900px) { .ld { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 14px; }
+  .crumb a { color: var(--sub); }
+  .info h1 { margin: 10px 0 0; }
+  .lead { color: var(--sub); }
+  .pts { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .pts li { background: var(--priSoft); border-radius: 12px; padding: 10px 14px; font-size: .9375rem; }
+  .pts b { color: var(--pri); }
+  .other { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .other a { font-weight: 700; }
+</style>
