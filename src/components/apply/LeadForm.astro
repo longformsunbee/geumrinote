@@ -48,7 +48,7 @@ const groups = [...complexes.reduce((m, c) => m.set(c.region ?? '', [...(m.get(c
           data-cx={JSON.stringify(Object.fromEntries(complexes.map((c) => [c.name, { hh: c.hh, m1: c.m1 || undefined, first: c.first, comp: c.comp }])))} />
         <p class="hint" data-auto hidden>청약홈·입주자모집공고문 기준으로 아는 값을 채웠어요. 다르면 고쳐 주세요.</p>
       </div>
-      <datalist id="lf-cxlist">{complexes.map((c) => <option value={c.name} />)}</datalist>
+      <datalist id="lf-cxlist">{[...complexes].sort((a, b) => a.name.localeCompare(b.name, 'ko')).map((c) => <option value={c.name} />)}</datalist>
       <div class="row3">
         <div class="f"><label for="lf-hh">세대수</label><input id="lf-hh" name="hh" inputmode="numeric" maxlength="6" placeholder="예: 650" /></div>
         <div class="f"><label for="lf-rt">분양률(%)</label><input id="lf-rt" name="rt" inputmode="numeric" maxlength="3" placeholder="예: 85" /></div>
@@ -130,11 +130,15 @@ const groups = [...complexes.reduce((m, c) => m.set(c.region ?? '', [...(m.get(c
       let last = '';
       const pick = () => {
         const c = info[cxn.value.trim()];
-        if (!c) { auto.hidden = true; comp.hidden = true; last = ''; return; }
+        if (!c) { if (last) { hh.value = ''; m1.value = ''; } auto.hidden = true; comp.hidden = true; last = ''; return; }
         if (last === cxn.value.trim()) return;
         last = cxn.value.trim();
         if (c.hh) hh.value = String(c.hh);
-        if (c.m1) m1.value = c.m1;
+        // 1회차 실행 예정월은 공고문 중도금 일정을 정리한 단지만 있다. 없으면 앞서 채운 값을 지우고 이유를 알린다.
+        m1.value = c.m1 ?? '';
+        auto.textContent = c.m1
+          ? '세대수·1회차 실행 예정을 청약홈·입주자모집공고문 기준으로 채웠어요. 다르면 고쳐 주세요.'
+          : '세대수는 청약홈 기준으로 채웠어요. 1회차 실행 예정은 이 단지 공고문의 중도금 일정을 아직 정리하지 않아 비워 뒀어요. 아시면 넣어 주세요.';
         auto.hidden = false;
         const [, mm, dd] = (c.first ?? '').split('-');
         const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
