@@ -4,6 +4,10 @@
 export const SITE_NAME = '금리노트';
 export const SITE_ORIGIN = 'https://longformsunbee.github.io';
 
+// 검색 노출 스위치. false면 모든 페이지에 noindex를 넣어 검색엔진에 나오지 않게 한다.
+// 2026-12-08 사용자 결정: 첫 공개는 블로그 방문자 등에게만, 검색 노출은 나중에 필요할 때 true로.
+export const SEARCH_INDEXING = false;
+
 export const GUIDE_CATEGORIES = ['주택담보대출', '잔금대출', '전세대출', '갈아타기', '정책대출', '금리 기초'] as const;
 export type GuideCategory = (typeof GUIDE_CATEGORIES)[number];
 

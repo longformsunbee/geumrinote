@@ -5,7 +5,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import MobileTabBar from '../components/MobileTabBar.astro';
 import { url } from '../lib/nav';
-import { SITE_NAME, ldJson } from '../lib/seo';
+import { SITE_NAME, SEARCH_INDEXING, ldJson } from '../lib/seo';
 
 interface Props {
   title: string;              // 페이지 제목 (뒤에 " | 금리노트"가 붙는다)
@@ -30,7 +30,7 @@ const FONT = 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    {noindex || !SEARCH_INDEXING ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:locale" content="ko_KR" />
