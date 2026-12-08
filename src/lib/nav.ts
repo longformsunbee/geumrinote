@@ -1,7 +1,7 @@
-// 사이트 주소 도우미. GitHub Pages 기본 경로(/geumrinote/)를 항상 붙인다.
+// 사이트 주소 도우미. astro.config의 base(지금은 '/')를 항상 붙인다.
 const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
-/** 사이트 안 경로 → 실제 주소. 예: url('rates/') → '/geumrinote/rates/' */
+/** 사이트 안 경로 → 실제 주소. 예: url('rates/') → '/rates/' */
 export const url = (path = ''): string => BASE + path.replace(/^\//, '');
 
 /** 현재 주소가 메뉴 항목에 해당하는지 (홈은 정확히 일치할 때만) */

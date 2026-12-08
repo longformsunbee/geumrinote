@@ -1,7 +1,7 @@
-# 참고: GitHub Pages 프로젝트 주소(/geumrinote/) 아래의 robots.txt는 검색엔진이 읽지 않습니다.
-# 자체 도메인으로 옮기면 이 파일이 사이트 루트가 되어 적용됩니다. 지금은 사이트맵을
-# 네이버 서치어드바이저·Google Search Console에 직접 등록하세요.
+# 2026-12-08: 첫 공개는 검색 노출 안 함(src/lib/seo.ts SEARCH_INDEXING=false, 모든 페이지 noindex).
+# 크롤러가 noindex 표시를 읽을 수 있도록 막지는 않는다. 검색 노출을 켜면 아래 사이트맵을
+# 네이버 서치어드바이저·Google Search Console에 등록한다.
 User-agent: *
 Allow: /
 
-Sitemap: https://longformsunbee.github.io/geumrinote/sitemap.xml
+Sitemap: https://rate.bankapt.co.kr/sitemap.xml

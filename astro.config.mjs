@@ -24,10 +24,10 @@ const freshness = () => {
   };
 };
 
-// GitHub Pages: https://longformsunbee.github.io/geumrinote/
+// GitHub Pages + 자체 도메인: https://rate.bankapt.co.kr/ (public/CNAME, DNS는 카페24에서 rate CNAME → longformsunbee.github.io)
 export default defineConfig({
-  site: 'https://longformsunbee.github.io',
-  base: '/geumrinote/',
+  site: 'https://rate.bankapt.co.kr',
+  base: '/',
   output: 'static',
   trailingSlash: 'always',
   devToolbar: { enabled: false },
