@@ -12,6 +12,16 @@
       "sourceUrl": "https://www.bok.or.kr"
     },
     {
+      "id": "bankbond5",
+      "name": "금융채 5년물",
+      "value": 4.061,
+      "change": -0.037,
+      "announcedAt": "2026-12-08",
+      "label": "12.08 은행채 AAA 시가평가",
+      "source": "금융투자협회 채권정보센터 (금융채Ⅰ 은행채 무보증 AAA 5년, 민평 5사 평균)",
+      "sourceUrl": "https://www.kofiabond.or.kr"
+    },
+    {
       "id": "cofix_new",
       "name": "코픽스 신규취급액",
       "value": 3.62,

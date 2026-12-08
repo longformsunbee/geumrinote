@@ -1,6 +1,6 @@
 ---
 /* "오늘의 기준 지표" 카드 (9-1 홈 히어로, /rates/indicators/).
-   지표 5개 + 코픽스 추이 + 출처. 값이 null이면 "확인 중". */
+   지표 6개 + 코픽스 추이 + 출처. 값이 null이면 "확인 중". */
 import Badge from './Badge.astro';
 import SourceStamp from './SourceStamp.astro';
 import CofixChart from './CofixChart.astro';
@@ -29,7 +29,7 @@ const H = `h${level}` as 'h2' | 'h3';
     ))}
   </ul>
   {chart && <div class="chartbox"><CofixChart idPrefix="board-cofix" /></div>}
-  <SourceStamp source="한국은행 기준금리 · 은행연합회 COFIX 공시" date={fmtDateDot(indicators.checkedAt)} dateLabel="확인일" next={nextOf('cofix')} />
+  <SourceStamp source="한국은행 기준금리 · 금융투자협회 금융채 · 은행연합회 COFIX 공시" date={fmtDateDot(indicators.checkedAt)} dateLabel="확인일" next={nextOf('cofix')} />
   {moreLink && <a class="more" href={url('rates/indicators/')}>지표 자세히 보기<span aria-hidden="true" class="arr">→</span></a>}
 </section>
 

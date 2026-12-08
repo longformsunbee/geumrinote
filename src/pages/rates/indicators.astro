@@ -13,13 +13,14 @@ const EXPLAIN: Record<string, string> = {
   cofix_new: '은행들이 지난달 새로 조달한 자금의 평균 금리입니다. 신규 변동금리 대출에 가장 빨리 반영됩니다.',
   cofix_balance: '은행이 보유한 전체 조달 자금의 평균 금리입니다. 신규취급액보다 천천히 움직입니다.',
   cofix_new_balance: '잔액 코픽스에서 결제성 자금 등을 넣어 계산한 지표로, 보통 가장 낮게 나옵니다.',
+  bankbond5: '은행이 5년 동안 돈을 빌릴 때의 금리(은행채 AAA 5년물 시가평가)입니다. 5년 고정(혼합형) 주택담보대출 금리의 기준이 됩니다. 매일 바뀌며 전일 대비 변동을 표시합니다.',
   cofix_short: '만기 3개월짜리 조달 금리로 매주 공시됩니다. 단기 변동금리 상품에 씁니다.',
 };
 ---
 <BaseLayout title="기준금리·코픽스 지표 | 최신 값과 추이·다음 공시일" description="한국은행 기준금리와 코픽스(신규취급액·잔액·신잔액·단기) 최신 값과 추이를 출처와 함께 확인하세요.">
   <div class="wrap section">
     <nav aria-label="이동 경로" class="crumb"><a href={url('rates/')}>금리비교</a><span aria-hidden="true"> › </span><span aria-current="page">기준 지표</span></nav>
-    <h1>기준금리 · 코픽스 지표</h1>
+    <h1>기준금리 · 금융채 · 코픽스 지표</h1>
     <p class="lead">변동금리 대출은 이 지표에 가산금리를 더해 정해집니다. {fmtDateKo(indicators.checkedAt)}에 공시 사이트에서 확인한 값입니다.</p>
 
     <ul class="grid">
@@ -33,7 +34,7 @@ const EXPLAIN: Record<string, string> = {
           </div>
           <p class="val num">{fmtRate(i.value)}</p>
           <p class="small muted">{EXPLAIN[i.id] ?? ''}</p>
-          <SourceStamp source={i.source} sourceHref={i.sourceUrl} date={i.announcedAt ? fmtDateDot(i.announcedAt) : null} dateLabel={i.id === 'base' ? '결정일' : '공시일'} />
+          <SourceStamp source={i.source} sourceHref={i.sourceUrl} date={i.announcedAt ? fmtDateDot(i.announcedAt) : null} dateLabel={i.id === 'base' ? '결정일' : i.id === 'bankbond5' ? '기준일' : '공시일'} />
         </li>
       ))}
     </ul>
