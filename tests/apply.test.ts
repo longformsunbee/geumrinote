@@ -1,34 +1,37 @@
 import { describe, it, expect } from 'vitest';
-import { applyWeek, typeLimit, areaOf, dayLabel, pyeong } from '../src/lib/apply';
-import reg from '../src/data/regulation.json';
+import { applyWeek, payPlan, afterInterest, areaOf, dayLabel, pyeong, ymShort } from '../src/lib/apply';
 
-describe('이번 주 청약 단지', () => {
-  it('데이터가 비어 있지 않고 주택형마다 분양가가 있다', () => {
+describe('이번 주 청약 단지 중도금', () => {
+  it('단지마다 분양가·중도금 회차·납부일이 있다', () => {
     expect(applyWeek.complexes.length).toBeGreaterThan(0);
     for (const c of applyWeek.complexes) {
       expect(c.types.length).toBeGreaterThan(0);
       for (const t of c.types) expect(t.price).toBeGreaterThan(100_000_000);
+      expect(c.interim.dates.length).toBe(c.interim.count);
+      expect(c.interim.deposit + c.interim.interim).toBeLessThan(100);
+      expect([...c.interim.dates].sort()).toEqual(c.interim.dates);
+      expect(c.interim.dates.at(-1)! < `${c.moveIn}-32`).toBe(true);
       expect(c.noticeUrl).toMatch(/^https:\/\//);
     }
   });
-  it('수도권 비규제 무주택: LTV 70%와 6억 한도 중 작은 값', () => {
-    const c = { zone: 'non' as const, sido: 'incheon' };
-    expect(areaOf(c)).toBe('cap');
-    const r = typeLimit(reg, c, 888_000_000, 'none', '2026-12-08');
-    expect(r.ltv).toBe(70);
-    expect(r.limit).toBe(600_000_000);
-    expect(r.self).toBe(288_000_000);
-    const s = typeLimit(reg, c, 443_000_000, 'none', '2026-12-08');
-    expect(s.limit).toBe(310_000_000);
+  it('계약금 5%·중도금 60%·잔금 35% 나누기', () => {
+    const p = payPlan(443_000_000, { deposit: 5, interim: 60, count: 6 });
+    expect(p.deposit).toBe(22_150_000);
+    expect(p.interim).toBe(265_800_000);
+    expect(p.perRound).toBe(44_300_000);
+    expect(p.balance).toBe(155_050_000);
   });
-  it('지방 비규제 생애최초: LTV 80%, 가격별 한도 없음', () => {
-    const r = typeLimit(reg, { zone: 'non', sido: 'busan' }, 970_000_000, 'first', '2026-12-08');
-    expect(r.ltv).toBe(80);
-    expect(r.cap).toBeNull();
-    expect(r.limit).toBe(776_000_000);
+  it('이자후불제: 회차별 실행일부터 입주예정월 1일까지 단리', () => {
+    // 6억 × 60% = 3.6억, 1회분 3.6억을 정확히 365일 → 4% 이자 1,440만
+    const v = afterInterest(600_000_000, { interim: 60, count: 1, dates: ['2027-01-01'] }, '2028-01', 4);
+    expect(v).toBe(14_400_000);
+    // 입주 뒤에 잡힌 회차는 이자 0
+    expect(afterInterest(600_000_000, { interim: 60, count: 1, dates: ['2029-02-01'] }, '2029-01', 4)).toBe(0);
   });
-  it('날짜·면적 표시', () => {
+  it('표시 도우미', () => {
+    expect(areaOf({ sido: 'incheon' })).toBe('cap');
     expect(dayLabel('2026-12-07~2026-12-08')).toBe('12.07(월) ~ 12.08(화)');
     expect(pyeong(84.89)).toBe(25.7);
+    expect(ymShort('2027-05-19')).toBe('27.05');
   });
 });

@@ -1,55 +1,56 @@
 ---
-/* /apply/ 이번 주 청약 단지 대출 계산. 데이터: src/data/apply-week.json (청약홈 공고, 주 1회 갱신).
-   잔금대출 규제는 입주자모집공고일 당시 규정을 따르므로 regulation.json(금융위 발표) 수치로 LTV 한도만 계산한다. */
+/* /apply/ 이번 주 청약 단지 중도금대출 안내. 데이터: src/data/apply-week.json (청약홈 공고 + 각 단지 입주자모집공고문, 주 1회 갱신).
+   중도금 대출 은행·금리는 계약 뒤 정해진다. 확정 전에는 "확정 전"으로 두고, 확인되면 데이터(interim.lender·rate)에 넣어 바로 반영한다.
+   잔금대출은 계산하지 않고 "입주지정 첫날 2개월 전부터 지정은행과 협의" 안내로 마무리한다(운영자 요청 2026-12-08). */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Badge from '../../components/Badge.astro';
 import Button from '../../components/Button.astro';
 import SourceStamp from '../../components/SourceStamp.astro';
-import { applyWeek as w, areaOf, typeLimit, pyeong, priceRange, dayLabel, ymLabel, type Complex } from '../../lib/apply';
+import { applyWeek as w, areaOf, payPlan, afterInterest, AFTER_RATES, pyeong, priceRange, dayLabel, ymLabel, ymShort, type Complex } from '../../lib/apply';
 import { manwon } from '../../lib/calc';
 import { fmtDateKo, fmtDateDot } from '../../lib/data';
 import { url } from '../../lib/nav';
-import regJson from '../../data/regulation.json';
 
-const reg = regJson;
-const today = w.checkedAt;
 const total = w.complexes.reduce((s, c) => s + c.households, 0);
-const capCount = w.complexes.filter((c) => areaOf(c) === 'cap').length;
-const allNon = w.complexes.every((c) => c.zone === 'non');
+const afterN = w.complexes.filter((c) => c.interim.interest === 'after').length;
+const freeN = w.complexes.filter((c) => c.interim.interest === 'free').length;
+const rateN = w.complexes.filter((c) => c.interim.rate).length;
+const DEF_RATE = AFTER_RATES[1];
 
-/** 만원 단위 짧은 금액: 4억 4,300만 */
 const short = (v: number) => manwon(v).replace(/원$/, '');
-const limitHref = (c: Complex, price: number, holding: string) =>
-  url(`tools/limit/?price=${price}&zone=${c.zone}&area=${areaOf(c)}&holding=${holding}`);
-const payHref = (amount: number) => url(`tools/payment/?amount=${amount}&years=30&method=eq`);
+const INTEREST: Record<string, { label: string; tone: 'info' | 'warn' | 'neutral'; text: string }> = {
+  after: { label: '이자후불제', tone: 'warn', text: '입주 전까지 시행사가 이자를 대신 내고, 입주할 때 그동안 쌓인 이자를 잔금과 함께 한꺼번에 냅니다.' },
+  free: { label: '무이자', tone: 'info', text: '입주지정기간이 시작되기 전날까지 중도금 이자를 사업주체가 부담합니다. 그 뒤 이자는 직접 냅니다.' },
+  none: { label: '공고문에 없음', tone: 'neutral', text: '이자 조건은 집단대출 협약 뒤 안내됩니다.' },
+};
+const consultHref = (c: Complex) =>
+  url(`consult/?${new URLSearchParams({ product: 'balance', sum: `중도금 문의 | ${c.name} | 입주 ${ymLabel(c.moveIn)}` })}`);
 ---
-<BaseLayout title="이번 주 청약 단지 대출 계산 | 분양가별 잔금대출 예상 한도"
-  description="이번 주 청약 접수하는 아파트 단지의 주택형별 분양가와 잔금대출 예상 한도(LTV), 필요한 자기자금을 한 번에 확인하세요.">
+<BaseLayout title="이번 주 청약 단지 중도금대출 | 주택형별 중도금·계약금·잔금과 이자 조건"
+  description="이번 주 청약 접수 아파트의 중도금대출 범위, 이자후불제·무이자 조건, 회차별 납부 일정과 주택형별 계약금·중도금·잔금을 한 번에 확인하세요.">
   <section class="hero">
     <div class="wrap">
-      <span class="pill">청약홈 공고 기준 · {fmtDateKo(w.checkedAt)} 확인</span>
+      <span class="pill">입주자모집공고문 기준 · {fmtDateKo(w.checkedAt)} 확인</span>
       <div class="head">
         <img class="icon" src={url('images/icons/mortgage.png')} alt="" width="72" height="72" decoding="async" />
         <div>
-          <h1>이번 주 청약 단지,<br />잔금대출은 얼마나 나올까요?</h1>
-          <p class="lead">{dayLabel(w.weekFrom)} ~ {dayLabel(w.weekTo)} 청약 접수 단지의 주택형별 분양가로 잔금대출 예상 한도와 필요한 자기자금을 계산했습니다.</p>
+          <h1>이번 주 청약 단지,<br />중도금대출은 어떻게 되나요?</h1>
+          <p class="lead">{dayLabel(w.weekFrom)} ~ {dayLabel(w.weekTo)} 청약 접수 단지의 중도금 대출 범위와 이자 조건, 회차별 납부 일정을 공고문에서 정리했습니다. 중도금 대출 은행·금리가 정해지면 이 페이지에 바로 반영합니다.</p>
         </div>
       </div>
       <ul class="sum" aria-label="이번 주 요약">
-        <li><b class="num">{w.complexes.length}</b>개 단지</li>
-        <li><b class="num">{total.toLocaleString('ko-KR')}</b>세대</li>
-        <li>수도권 <b class="num">{capCount}</b> · 지방 <b class="num">{w.complexes.length - capCount}</b></li>
-        {allNon && <li>모두 <b>비규제지역</b></li>}
+        <li><b class="num">{w.complexes.length}</b>개 단지 · <b class="num">{total.toLocaleString('ko-KR')}</b>세대</li>
+        <li>이자후불제 <b class="num">{afterN}</b> · 무이자 <b class="num">{freeN}</b></li>
+        <li>중도금 금리 확정 <b class="num">{rateN}</b>곳{rateN === 0 && <span class="muted"> (모두 확정 전)</span>}</li>
       </ul>
     </div>
   </section>
 
   <div class="wrap section ap">
     <div class="bar">
-      <fieldset class="seg" data-ap-hold>
-        <legend>내 상황</legend>
-        <label><input type="radio" name="hold" value="none" checked /><span>무주택</span></label>
-        <label><input type="radio" name="hold" value="first" /><span>생애최초 구입</span></label>
+      <fieldset class="seg" data-ap-rate>
+        <legend>후불 이자 계산 금리</legend>
+        {AFTER_RATES.map((r) => <label><input type="radio" name="rate" value={String(r)} checked={r === DEF_RATE} /><span class="num">{r.toFixed(1)}%</span></label>)}
       </fieldset>
       <fieldset class="seg" data-ap-area>
         <legend>지역</legend>
@@ -58,11 +59,15 @@ const payHref = (amount: number) => url(`tools/payment/?amount=${amount}&years=3
         <label><input type="radio" name="area" value="loc" /><span>지방</span></label>
       </fieldset>
     </div>
+    <p class="bar-note small muted">중도금 금리가 정해지기 전이라, 이자후불제 단지는 위에서 고른 금리로 입주 때 낼 이자를 어림해 보여 드려요.</p>
 
     <ul class="list">
       {w.complexes.map((c) => {
         const [lo, hi] = priceRange(c);
         const area = areaOf(c);
+        const it = c.interim;
+        const ik = INTEREST[it.interest ?? 'none'];
+        const balPct = 100 - it.deposit - it.interim;
         return (
           <li class="cx" data-area={area} id={`c${c.id}`}>
             <div class="cx-head">
@@ -70,10 +75,9 @@ const payHref = (amount: number) => url(`tools/payment/?amount=${amount}&years=3
                 <Badge tone={c.kind === 'public' ? 'warn' : 'info'}>{c.kind === 'public' ? '공공분양' : '민영'}</Badge>
                 <Badge tone="neutral">{area === 'cap' ? '수도권' : '지방'}</Badge>
                 <Badge tone="neutral">{c.zone === 'reg' ? '규제지역' : '비규제지역'}</Badge>
-                {c.priceCap && <Badge tone="neutral">분양가상한제</Badge>}
               </div>
               <h2>{c.name}</h2>
-              <p class="addr muted small">{c.region} · <span class="num">{c.households.toLocaleString('ko-KR')}</span>세대 · 분양가 <span class="num">{lo === hi ? short(lo) : `${short(lo)} ~ ${short(hi)}`}</span></p>
+              <p class="addr muted small">{c.region} · <span class="num">{c.households.toLocaleString('ko-KR')}</span>세대 · 분양가 <span class="num">{lo === hi ? short(lo) : `${short(lo)} ~ ${short(hi)}`}</span> · 입주 {ymLabel(c.moveIn)}</p>
             </div>
 
             <dl class="sched">
@@ -83,42 +87,61 @@ const payHref = (amount: number) => url(`tools/payment/?amount=${amount}&years=3
               <div><dt>입주 예정</dt><dd class="num">{ymLabel(c.moveIn)}</dd></div>
             </dl>
 
-            <div class="tbl" role="table" aria-label={`${c.name} 주택형별 잔금대출 예상`}>
+            <section class="mid" aria-label={`${c.name} 중도금대출`}>
+              <h3><img src={url('images/icons/calculator.png')} alt="" width="28" height="28" decoding="async" />중도금대출</h3>
+              <dl class="facts">
+                <div><dt>대출 범위</dt><dd>{it.loanRatio ? <>분양가의 <b class="num">{it.loanRatio}%</b> 이내</> : <span class="muted">공고문에 없음</span>}</dd></div>
+                <div><dt>이자 조건</dt><dd><Badge tone={ik.tone}>{ik.label}</Badge></dd></div>
+                <div><dt>대출 은행</dt><dd>{it.lender ?? <span class="tbd">확정 전</span>}</dd></div>
+                <div><dt>금리</dt><dd>{it.rate ? <b class="num">{it.rate}</b> : <span class="tbd">확정 전</span>}{it.rateUpdatedAt && <small class="muted num"> ({fmtDateDot(it.rateUpdatedAt)} 확인)</small>}</dd></div>
+              </dl>
+              <ol class="rounds" aria-label="중도금 회차별 납부 예정">
+                <li class="dep"><span>계약금</span><b class="num">{it.deposit}%</b></li>
+                {it.dates.map((d, k) => <li><span>{k + 1}회 <span class="num">{ymShort(d)}</span></span><b class="num">{Math.round((it.interim / it.count) * 10) / 10}%</b></li>)}
+                <li class="bal"><span>잔금 <span class="num">{ymShort(c.moveIn)}</span></span><b class="num">{balPct}%</b></li>
+              </ol>
+              <ul class="mnotes small">
+                <li>{ik.text}</li>
+                <li>{it.lenderNote}</li>
+                <li>{it.limitNote}</li>
+                {it.guarantee && <li>{it.guarantee}</li>}
+              </ul>
+            </section>
+
+            <div class="tbl" role="table" aria-label={`${c.name} 주택형별 납부 금액`}>
               <div class="tr th" role="row">
                 <span role="columnheader">주택형</span>
                 <span role="columnheader">분양가</span>
-                <span role="columnheader">잔금대출 예상</span>
-                <span role="columnheader">자기자금</span>
-                <span role="columnheader"><span class="sr">계산</span></span>
+                <span role="columnheader">계약금 {it.deposit}%</span>
+                <span role="columnheader">중도금 {it.interim}%{it.loanRatio ? ' (대출)' : ''}</span>
+                <span role="columnheader">잔금 {balPct}%</span>
+                <span role="columnheader">{it.interest === 'after' ? '후불 이자(예상)' : '중도금 이자'}</span>
               </div>
               {c.types.map((t) => {
-                const n = typeLimit(reg, c, t.price, 'none', today);
-                const f = typeLimit(reg, c, t.price, 'first', today);
+                const p = payPlan(t.price, it);
                 return (
                   <div class="tr" role="row">
                     <span role="cell" class="ty"><b>{t.type}</b><small class="muted num">전용 {t.area}㎡ · {pyeong(t.area)}평</small></span>
                     <span role="cell" class="num pr" data-l="분양가">{short(t.price)}</span>
-                    <span role="cell" class="num lim" data-l="잔금대출 예상">
-                      <span data-h="none">{n.limit === null ? '확인 중' : short(n.limit)}<small class="muted"> LTV {n.ltv}%{n.cap !== null && n.limit === n.cap ? ' · 한도 적용' : ''}</small></span>
-                      <span data-h="first" hidden>{f.limit === null ? '확인 중' : short(f.limit)}<small class="muted"> LTV {f.ltv}%{f.cap !== null && f.limit === f.cap ? ' · 한도 적용' : ''}</small></span>
-                    </span>
-                    <span role="cell" class="num self" data-l="자기자금">
-                      <span data-h="none">{n.self === null ? '-' : short(n.self)}</span>
-                      <span data-h="first" hidden>{f.self === null ? '-' : short(f.self)}</span>
-                    </span>
-                    <span role="cell" class="go">
-                      <a class="mini" data-h="none" href={limitHref(c, t.price, 'none')}><img src={url('images/icons/calculator.png')} alt="" width="22" height="22" decoding="async" />내 소득으로</a>
-                      <a class="mini" data-h="first" hidden href={limitHref(c, t.price, 'first')}><img src={url('images/icons/calculator.png')} alt="" width="22" height="22" decoding="async" />내 소득으로</a>
+                    <span role="cell" class="num dp" data-l={`계약금 ${it.deposit}%`}>{short(p.deposit)}</span>
+                    <span role="cell" class="num im" data-l={`중도금 ${it.interim}%`}><span>{short(p.interim)}<small class="muted"> 회당 {short(p.perRound)}</small></span></span>
+                    <span role="cell" class="num bl" data-l={`잔금 ${balPct}%`}>{short(p.balance)}</span>
+                    <span role="cell" class="num ai" data-l={it.interest === 'after' ? '후불 이자(예상)' : '중도금 이자'}>
+                      {it.interest === 'after'
+                        ? AFTER_RATES.map((r) => <span data-r={String(r)} hidden={r !== DEF_RATE}>약 {short(afterInterest(t.price, it, c.moveIn, r))}</span>)
+                        : <span class="muted">{it.interest === 'free' ? '무이자' : '안내 전'}</span>}
                     </span>
                   </div>
                 );
               })}
             </div>
+            {it.balanceNote && <p class="small muted bnote">{it.balanceNote}</p>}
+
+            <p class="jan"><b>잔금대출은?</b> 입주지정 첫날로부터 2개월 전부터 잔금대출 지정은행과 협의하면 됩니다. 공고문상 입주 2개월 전에 입주예정월이, 1개월 전에 실제 입주일이 안내됩니다.</p>
 
             <div class="cx-foot">
-              <a class="doc" href={c.noticeUrl} target="_blank" rel="noopener">입주자모집공고문 보기<span class="sr"> (새 창, PDF)</span><span aria-hidden="true"> ↗</span></a>
-              <a class="doc" data-h="none" href={payHref(typeLimit(reg, c, c.types[0].price, 'none', today).limit ?? 0)}>월 상환액 계산 ({c.types[0].type}형 기준)<span aria-hidden="true"> →</span></a>
-              <a class="doc" data-h="first" hidden href={payHref(typeLimit(reg, c, c.types[0].price, 'first', today).limit ?? 0)}>월 상환액 계산 ({c.types[0].type}형 기준)<span aria-hidden="true"> →</span></a>
+              <a class="mini" href={consultHref(c)}>중도금 금리 소식 받기</a>
+              <a class="doc" href={c.noticeUrl} target="_blank" rel="noopener">입주자모집공고문<span class="sr"> (새 창, PDF)</span><span aria-hidden="true"> ↗</span></a>
               <span class="muted small">공고일 <span class="num">{fmtDateDot(c.noticeDate)}</span></span>
             </div>
           </li>
@@ -127,13 +150,13 @@ const payHref = (amount: number) => url(`tools/payment/?amount=${amount}&years=3
     </ul>
 
     <section class="note" aria-labelledby="ap-how">
-      <h2 id="ap-how">이렇게 계산했어요</h2>
+      <h2 id="ap-how">이렇게 정리했어요</h2>
       <ul>
-        <li><b>규제 기준일</b>: 일반분양 잔금대출의 LTV·DSR은 입주 때가 아니라 <b>입주자모집공고일</b> 당시 규정을 따릅니다. 이번 단지는 모두 11월 26~27일 공고라 지금 규정(금융위원회 발표, {fmtDateKo(reg.checkedAt)} 확인)으로 계산했습니다.</li>
-        <li><b>LTV</b>: 비규제지역 무주택 {reg.ltv.noHome.other}% · 생애최초 수도권 {reg.ltv.firstHome.strict}% / 지방 {reg.ltv.firstHome.other}%. 수도권은 집값 15억원 이하면 대출이 최대 6억원으로 제한됩니다('한도 적용' 표시).</li>
-        <li><b>분양가</b>: 주택형별 층·동 중 가장 높은 공급금액입니다(발코니 확장·옵션 비용 제외). 실제 대출은 입주 때 감정가·KB시세와 분양가 중 낮은 값으로 정해질 수 있습니다.</li>
-        <li><b>소득(DSR)은 반영하지 않았어요.</b> 연소득과 다른 대출에 따라 한도가 더 줄어들 수 있으니 '내 소득으로'를 눌러 계산해 보세요. 중도금대출(집단대출)은 시공사·금융사 협약에 따라 따로 정해집니다.</li>
-        <li><b>규제지역</b>: {w.zoneBasis}. 공고문의 규제지역 표시도 함께 확인하세요.</li>
+        <li><b>중도금 비율·회차·납부일·이자 조건</b>은 각 단지 입주자모집공고문에 적힌 내용입니다. 납부일은 공정에 따라 바뀔 수 있어요.</li>
+        <li><b>중도금 대출</b>은 개인이 은행을 고르는 것이 아니라, 시행사가 정한 은행에서 단체로 받는 집단대출입니다. 은행과 금리는 계약 뒤 정해지며, 확인되는 대로 이 페이지에 반영합니다.</li>
+        <li><b>후불 이자(예상)</b>는 금리가 정해지기 전이라, 위에서 고른 금리로 회차마다 실행일부터 입주예정월 1일 전날까지의 이자를 더한 어림값입니다. 실제 이자는 확정 금리와 입주일에 따라 달라집니다.</li>
+        <li><b>금액</b>은 주택형별로 가장 높은 층의 공급금액(발코니 확장·옵션 제외) 기준이며 만원 단위로 반올림했습니다.</li>
+        <li><b>잔금대출</b>은 입주지정 첫날로부터 2개월 전부터 잔금대출 지정은행과 협의하면 됩니다. 그때의 한도·금리는 은행 심사로 정해집니다.</li>
       </ul>
       <SourceStamp source={w.source} sourceHref={w.sourceUrl} date={fmtDateDot(w.checkedAt)} dateLabel="확인일" />
     </section>
@@ -141,12 +164,12 @@ const payHref = (amount: number) => url(`tools/payment/?amount=${amount}&years=3
     <section class="cta" aria-labelledby="ap-cta">
       <img src={url('images/icons/guide.png')} alt="" width="64" height="64" decoding="async" />
       <div>
-        <h2 id="ap-cta">당첨됐다면, 잔금 금리부터 비교해 두세요</h2>
-        <p class="muted">입주까지 남은 기간 동안 금리가 바뀝니다. 금리노트는 공시 금리 비교와 대출 꿀팁을 알려 드리며, 내 조건의 금리가 궁금하면 금리 상담을 신청해 주세요.</p>
+        <h2 id="ap-cta">당첨됐다면, 중도금 금리부터 챙겨 보세요</h2>
+        <p class="muted">중도금 대출 은행과 금리가 정해지면 이 페이지에 바로 올립니다. 금리노트는 공시 금리 비교와 대출 꿀팁을 알려 드리며, 궁금한 점은 금리 상담으로 신청해 주세요.</p>
         <div class="ctas">
-          <Button href={url('rates/')} variant="pri">주담대 금리 비교</Button>
-          <Button href={url('loans/balance/')} variant="line">잔금대출 준비 안내</Button>
-          <Button href={url('consult/')} variant="line">금리 상담 신청</Button>
+          <Button href={url('consult/?product=balance')} variant="pri">금리 상담 신청</Button>
+          <Button href={url('rates/weekly/')} variant="line">주간 금리 브리핑</Button>
+          <Button href={url('rates/')} variant="line">은행별 금리 비교</Button>
         </div>
       </div>
     </section>
@@ -156,11 +179,10 @@ const payHref = (amount: number) => url(`tools/payment/?amount=${amount}&years=3
 <script>
   const root = document.querySelector<HTMLElement>('.ap');
   if (root) {
-    const hold = () => root.querySelector<HTMLInputElement>('[data-ap-hold] input:checked')?.value ?? 'none';
-    const area = () => root.querySelector<HTMLInputElement>('[data-ap-area] input:checked')?.value ?? 'all';
+    const pick = (sel: string, d: string) => root.querySelector<HTMLInputElement>(`${sel} input:checked`)?.value ?? d;
     const apply = () => {
-      const h = hold(), a = area();
-      root.querySelectorAll<HTMLElement>('[data-h]').forEach((el) => { el.hidden = el.dataset.h !== h; });
+      const r = pick('[data-ap-rate]', '4.5'), a = pick('[data-ap-area]', 'all');
+      root.querySelectorAll<HTMLElement>('[data-r]').forEach((el) => { el.hidden = el.dataset.r !== r; });
       root.querySelectorAll<HTMLElement>('.cx').forEach((el) => { el.hidden = a !== 'all' && el.dataset.area !== a; });
     };
     root.addEventListener('change', apply);
@@ -174,7 +196,7 @@ const payHref = (amount: number) => url(`tools/payment/?amount=${amount}&years=3
   .head { display: flex; gap: 16px; align-items: flex-start; margin-top: 16px; }
   .head .icon { flex: none; width: clamp(56px, 8vw, 72px); height: auto; }
   .head h1 { margin: 0; }
-  .lead { color: var(--sub); font-size: 1.0625rem; max-width: 40em; margin: 10px 0 0; }
+  .lead { color: var(--sub); font-size: 1.0625rem; max-width: 42em; margin: 10px 0 0; }
   .sum { list-style: none; padding: 0; margin: 20px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .sum li { background: var(--card); border-radius: var(--radius-pill); padding: 8px 16px; font-size: .875rem; box-shadow: var(--shadow); }
   .sum b { color: var(--pri); font-size: 1rem; }
@@ -182,15 +204,16 @@ const payHref = (amount: number) => url(`tools/payment/?amount=${amount}&years=3
   .ap { padding-top: 24px; }
   .bar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; position: sticky; top: var(--header-h); z-index: 5; background: var(--bg); padding-block: 10px; }
   @media (max-width: 640px) { .bar { position: static; } }
+  .bar-note { margin: 0; }
   .seg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border: 0; padding: 0; margin: 0; }
   .seg legend { float: left; font-size: .8125rem; font-weight: 700; color: var(--sub); margin-right: 4px; }
   .seg label { position: relative; }
   .seg input { position: absolute; opacity: 0; inset: 0; }
-  .seg span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--card); font-size: .875rem; font-weight: 700; cursor: pointer; }
+  .seg span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--card); font-size: .875rem; font-weight: 700; cursor: pointer; }
   .seg input:checked + span { background: var(--pri); border-color: var(--pri); color: var(--priInk); }
   .seg input:focus-visible + span { outline: 3px solid var(--accStrong); outline-offset: 2px; }
 
-  .list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 18px; }
+  .list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 18px; }
   .cx { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: clamp(16px, 2.6vw, 24px); box-shadow: var(--shadow); }
   .cx[hidden] { display: none; }
   .badges { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -198,34 +221,48 @@ const payHref = (amount: number) => url(`tools/payment/?amount=${amount}&years=3
   .addr { margin: 0; }
   .sched { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; }
   .sched div { background: var(--muted); border-radius: 12px; padding: 8px 12px; }
-  .sched dt { font-size: .75rem; color: var(--sub); font-weight: 700; }
+  .sched dt, .facts dt { font-size: .75rem; color: var(--sub); font-weight: 700; }
   .sched dd { margin: 2px 0 0; font-size: .875rem; font-weight: 700; }
   @media (max-width: 640px) { .sched { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+  .mid { margin-top: 14px; background: var(--priSoft); border-radius: var(--radius); padding: 14px 16px; }
+  .mid h3 { display: flex; align-items: center; gap: 6px; font-size: 1rem; margin: 0 0 10px; color: var(--pri); }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+  .facts div { background: var(--card); border-radius: 12px; padding: 8px 12px; }
+  .facts dd { margin: 4px 0 0; font-size: .9375rem; font-weight: 700; }
+  .tbd { display: inline-block; background: var(--accSoft); color: var(--accStrong); border-radius: 8px; padding: 1px 8px; font-size: .8125rem; }
+  @media (max-width: 640px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .rounds { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .rounds li { display: flex; flex-direction: column; align-items: center; min-width: 64px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; font-size: .75rem; color: var(--sub); }
+  .rounds b { font-size: .9375rem; color: var(--pri); }
+  .rounds .dep b, .rounds .bal b { color: var(--accStrong); }
+  .mnotes { margin: 12px 0 0; padding-left: 1.1em; display: grid; gap: 4px; color: var(--ink); }
+
   .tbl { margin-top: 14px; border-top: 1px solid var(--line); }
-  .tr { display: grid; grid-template-columns: 1.3fr 1fr 1.5fr 1fr auto; gap: 8px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+  .tr { display: grid; grid-template-columns: 1.2fr 1fr .9fr 1.5fr 1fr 1fr; gap: 8px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line); }
   .th { font-size: .75rem; font-weight: 700; color: var(--sub); padding-block: 8px; }
   .ty b { font-size: 1rem; }
   .ty small { display: block; font-size: .75rem; }
   .pr { font-weight: 700; }
-  .lim { color: var(--pri); font-weight: 800; }
-  .lim small { font-weight: 500; font-size: .75rem; }
-  .self { color: var(--accStrong); font-weight: 700; }
-  [data-h][hidden] { display: none !important; }
-  .mini { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px 0 6px; border-radius: var(--radius-pill); background: var(--priSoft); color: var(--pri); font-size: .8125rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
-  .mini:hover { background: var(--pri); color: var(--priInk); }
-  .go { text-align: right; }
+  .im { color: var(--pri); font-weight: 800; }
+  .im small { font-weight: 500; font-size: .75rem; }
+  .bl { font-weight: 700; }
+  .ai { color: var(--accStrong); font-weight: 700; }
+  [data-r][hidden] { display: none !important; }
   @media (max-width: 640px) {
     .th { display: none; }
-    .tr { grid-template-columns: 1fr 1fr; gap: 4px 12px; }
-    .ty { grid-column: 1; }
-    .go { grid-column: 2; grid-row: 1; }
-    .pr, .lim, .self { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
-    .pr::before, .lim::before, .self::before { content: attr(data-l); color: var(--sub); font-size: .8125rem; font-weight: 500; }
-    .lim > span, .self > span { text-align: right; }
+    .tr { grid-template-columns: 1fr; gap: 4px; }
+    .pr, .dp, .im, .bl, .ai { display: flex; justify-content: space-between; gap: 8px; }
+    .pr::before, .dp::before, .im::before, .bl::before, .ai::before { content: attr(data-l); color: var(--sub); font-size: .8125rem; font-weight: 500; }
+    .im > span { text-align: right; }
   }
+  .bnote { margin: 8px 0 0; }
+  .jan { margin: 14px 0 0; background: var(--muted); border-radius: 12px; padding: 10px 14px; font-size: .9375rem; }
+  .jan b { color: var(--pri); margin-right: 4px; }
 
-  .cx-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin-top: 12px; }
+  .cx-foot { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 12px; }
+  .mini { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--radius-pill); background: var(--accStrong); color: var(--accInk); font-size: .875rem; font-weight: 700; text-decoration: none; }
+  .mini:hover { filter: brightness(1.08); }
   .doc { display: inline-flex; align-items: center; min-height: 40px; font-weight: 700; font-size: .875rem; }
   .cx-foot .muted { margin-left: auto; }
 
