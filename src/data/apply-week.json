@@ -1,0 +1,425 @@
+{
+ "weekFrom": "2026-12-07",
+ "weekTo": "2026-12-13",
+ "checkedAt": "2026-12-08",
+ "source": "한국부동산원 청약홈 APT 분양정보·입주자모집공고 (LH 공공분양은 LH청약플러스 공고문)",
+ "sourceUrl": "https://www.applyhome.co.kr",
+ "zoneBasis": "2026.07.01 화성 동탄구·용인 기흥구·구리시 추가 지정 이후 현황(서울 25개 구·경기 15곳) 기준",
+ "complexes": [
+  {
+   "id": "2026000612",
+   "name": "용인반도체클러스터 동일하이빌 파크밸리 2단지(D1-2블록)",
+   "kind": "private",
+   "region": "경기도 용인시 처인구",
+   "sido": "gyeonggi",
+   "address": "경기도 용인시 처인구 원삼면 용인 반도체 클러스터 일반산업단지 D1-2BL",
+   "households": 661,
+   "noticeDate": "2026-11-27",
+   "specialDate": "2026-12-07~2026-12-08",
+   "firstDate": "2026-12-09",
+   "winnerDate": "2026-12-16",
+   "moveIn": "2029-05",
+   "zone": "non",
+   "priceCap": true,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000612&pblancNo=2026000612&atchmnflSeqNo=2037190&atchmnflSn=3",
+   "types": [
+    {
+     "type": "59A",
+     "area": 59.94,
+     "price": 443000000
+    },
+    {
+     "type": "59B",
+     "area": 59.9,
+     "price": 432000000
+    },
+    {
+     "type": "71B",
+     "area": 71.82,
+     "price": 495000000
+    },
+    {
+     "type": "84A",
+     "area": 84.76,
+     "price": 568000000
+    }
+   ]
+  },
+  {
+   "id": "2026000592",
+   "name": "경북도청 푸르지오 퍼스티온",
+   "kind": "private",
+   "region": "경상북도 예천군",
+   "sido": "gyeongbuk",
+   "address": "경상북도 예천군 호명읍 경북도청신도시 2단계 B-10BL",
+   "households": 1165,
+   "noticeDate": "2026-11-27",
+   "specialDate": "2026-12-07",
+   "firstDate": "2026-12-08",
+   "winnerDate": "2026-12-15",
+   "moveIn": "2029-08",
+   "zone": "non",
+   "priceCap": true,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000592&pblancNo=2026000592&atchmnflSeqNo=2024049&atchmnflSn=7",
+   "types": [
+    {
+     "type": "84A",
+     "area": 84.89,
+     "price": 446100000
+    },
+    {
+     "type": "84B",
+     "area": 84.94,
+     "price": 441200000
+    },
+    {
+     "type": "84C",
+     "area": 84.71,
+     "price": 449600000
+    },
+    {
+     "type": "84D",
+     "area": 84.99,
+     "price": 436100000
+    }
+   ]
+  },
+  {
+   "id": "2026000588",
+   "name": "일광 THE S",
+   "kind": "private",
+   "region": "부산광역시 기장군",
+   "sido": "busan",
+   "address": "부산광역시 기장군 일광읍 이천리 345-1번지 일원",
+   "households": 1968,
+   "noticeDate": "2026-11-27",
+   "specialDate": "2026-12-07",
+   "firstDate": "2026-12-08",
+   "winnerDate": "2026-12-15",
+   "moveIn": "2029-07",
+   "zone": "non",
+   "priceCap": null,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000588&pblancNo=2026000588&atchmnflSeqNo=2037290&atchmnflSn=1",
+   "types": [
+    {
+     "type": "84",
+     "area": 84.36,
+     "price": 970000000
+    },
+    {
+     "type": "103",
+     "area": 103.23,
+     "price": 1295000000
+    },
+    {
+     "type": "111",
+     "area": 111.86,
+     "price": 1468000000
+    },
+    {
+     "type": "189",
+     "area": 189.97,
+     "price": 3200000000
+    },
+    {
+     "type": "217",
+     "area": 217.3,
+     "price": 4100000000
+    }
+   ]
+  },
+  {
+   "id": "2026000574",
+   "name": "송도 대광로제비앙 모아엘가",
+   "kind": "private",
+   "region": "인천광역시 연수구",
+   "sido": "incheon",
+   "address": "인천광역시 연수구 송도동 544 (송도국제도시 11공구 RC2BL)",
+   "households": 592,
+   "noticeDate": "2026-11-27",
+   "specialDate": "2026-12-07",
+   "firstDate": "2026-12-08",
+   "winnerDate": "2026-12-15",
+   "moveIn": "2030-01",
+   "zone": "non",
+   "priceCap": null,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000574&pblancNo=2026000574&atchmnflSeqNo=2014088&atchmnflSn=8",
+   "types": [
+    {
+     "type": "84A",
+     "area": 84.89,
+     "price": 888000000
+    },
+    {
+     "type": "84B",
+     "area": 84.81,
+     "price": 888000000
+    },
+    {
+     "type": "84C",
+     "area": 84.81,
+     "price": 882000000
+    },
+    {
+     "type": "84D",
+     "area": 84.9,
+     "price": 888000000
+    },
+    {
+     "type": "84E",
+     "area": 84.8,
+     "price": 888000000
+    }
+   ]
+  },
+  {
+   "id": "2026000573",
+   "name": "세종스마트시티 엘 수자인 L11블록 (꽃나루마을 28단지)",
+   "kind": "private",
+   "region": "세종특별자치시",
+   "sido": "sejong",
+   "address": "세종특별자치시 합강동 40번지 일원(행정중심복합도시 5-1생활권 L11BL)",
+   "households": 507,
+   "noticeDate": "2026-11-27",
+   "specialDate": "2026-12-07",
+   "firstDate": "2026-12-08",
+   "winnerDate": "2026-12-16",
+   "moveIn": "2029-11",
+   "zone": "non",
+   "priceCap": true,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000573&pblancNo=2026000573&atchmnflSeqNo=2026041&atchmnflSn=6",
+   "types": [
+    {
+     "type": "84A",
+     "area": 84.94,
+     "price": 657900000
+    },
+    {
+     "type": "84B",
+     "area": 84.0,
+     "price": 657800000
+    },
+    {
+     "type": "84C",
+     "area": 84.97,
+     "price": 638300000
+    }
+   ]
+  },
+  {
+   "id": "2026000572",
+   "name": "세종스마트시티 엘 수자인 L8블록 (꽃나루마을 26단지)",
+   "kind": "private",
+   "region": "세종특별자치시",
+   "sido": "sejong",
+   "address": "세종특별자치시 합강동 산74-1번지 일원(행정중심복합도시 5-1생활권 L8BL)",
+   "households": 218,
+   "noticeDate": "2026-11-27",
+   "specialDate": "2026-12-07",
+   "firstDate": "2026-12-08",
+   "winnerDate": "2026-12-17",
+   "moveIn": "2029-05",
+   "zone": "non",
+   "priceCap": true,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000572&pblancNo=2026000572&atchmnflSeqNo=2027058&atchmnflSn=4",
+   "types": [
+    {
+     "type": "84A",
+     "area": 84.0,
+     "price": 663800000
+    },
+    {
+     "type": "84B",
+     "area": 84.96,
+     "price": 657200000
+    },
+    {
+     "type": "84C",
+     "area": 84.97,
+     "price": 644000000
+    }
+   ]
+  },
+  {
+   "id": "2026000571",
+   "name": "세종스마트시티 엘 수자인 L7블록 (꽃나루마을 24단지)",
+   "kind": "private",
+   "region": "세종특별자치시",
+   "sido": "sejong",
+   "address": "세종특별자치시 합강동 산74-1번지 일원(행정중심복합도시 5-1생활권 L7BL)",
+   "households": 648,
+   "noticeDate": "2026-11-27",
+   "specialDate": "2026-12-07",
+   "firstDate": "2026-12-08",
+   "winnerDate": "2026-12-15",
+   "moveIn": "2029-10",
+   "zone": "non",
+   "priceCap": true,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000571&pblancNo=2026000571&atchmnflSeqNo=2026043&atchmnflSn=5",
+   "types": [
+    {
+     "type": "84A",
+     "area": 84.0,
+     "price": 656700000
+    },
+    {
+     "type": "84B",
+     "area": 84.0,
+     "price": 656600000
+    },
+    {
+     "type": "84C",
+     "area": 84.0,
+     "price": 656600000
+    },
+    {
+     "type": "84D",
+     "area": 84.0,
+     "price": 656600000
+    }
+   ]
+  },
+  {
+   "id": "2026000570",
+   "name": "세종스마트시티 엘 수자인 L6블록 (꽃나루마을 16단지)",
+   "kind": "private",
+   "region": "세종특별자치시",
+   "sido": "sejong",
+   "address": "세종특별자치시 합강동 171-3번지 일원 (행정중심복합도시 5-1생활권 L6BL)",
+   "households": 818,
+   "noticeDate": "2026-11-27",
+   "specialDate": "2026-12-07",
+   "firstDate": "2026-12-08",
+   "winnerDate": "2026-12-15",
+   "moveIn": "2030-01",
+   "zone": "non",
+   "priceCap": true,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000570&pblancNo=2026000570&atchmnflSeqNo=2026046&atchmnflSn=6",
+   "types": [
+    {
+     "type": "84A",
+     "area": 84.0,
+     "price": 680600000
+    },
+    {
+     "type": "84B",
+     "area": 84.96,
+     "price": 668100000
+    },
+    {
+     "type": "84C",
+     "area": 84.97,
+     "price": 654700000
+    },
+    {
+     "type": "84D",
+     "area": 84.0,
+     "price": 674800000
+    }
+   ]
+  },
+  {
+   "id": "2026000611",
+   "name": "병점복합타운 주복1블록 공공분양",
+   "kind": "public",
+   "region": "경기도 화성시 병점구",
+   "sido": "gyeonggi",
+   "address": "경기도 화성시 병점구 병점동, 진안동 일원 병점복합타운 내 주복1블록",
+   "households": 726,
+   "noticeDate": "2026-11-26",
+   "specialDate": "2026-12-07~2026-12-08",
+   "firstDate": "2026-12-09~2026-12-10",
+   "winnerDate": "2026-12-23",
+   "moveIn": "2030-06",
+   "zone": "non",
+   "priceCap": true,
+   "noticeUrl": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69618419",
+   "types": [
+    {
+     "type": "61A",
+     "area": 61.98,
+     "price": 500890000
+    },
+    {
+     "type": "63A",
+     "area": 63.83,
+     "price": 515840000
+    },
+    {
+     "type": "65A",
+     "area": 65.99,
+     "price": 538580000
+    },
+    {
+     "type": "66A",
+     "area": 66.97,
+     "price": 546570000
+    },
+    {
+     "type": "71A",
+     "area": 71.88,
+     "price": 586650000
+    },
+    {
+     "type": "72A",
+     "area": 72.98,
+     "price": 595620000
+    },
+    {
+     "type": "72B",
+     "area": 72.98,
+     "price": 595620000
+    },
+    {
+     "type": "73A",
+     "area": 73.99,
+     "price": 603880000
+    },
+    {
+     "type": "84A",
+     "area": 84.81,
+     "price": 692180000
+    }
+   ]
+  },
+  {
+   "id": "2026000568",
+   "name": "사천선인지구 S4블록(한림풀에버)",
+   "kind": "private",
+   "region": "경상남도 사천시",
+   "sido": "gyeongnam",
+   "address": "경상남도 사천시 사천선인 공공주택지구 S-4BL",
+   "households": 562,
+   "noticeDate": "2026-11-26",
+   "specialDate": "2026-12-07",
+   "firstDate": "2026-12-08",
+   "winnerDate": "2026-12-15",
+   "moveIn": "2029-11",
+   "zone": "non",
+   "priceCap": true,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000568&pblancNo=2026000568&atchmnflSeqNo=2016034&atchmnflSn=5",
+   "types": [
+    {
+     "type": "84",
+     "area": 84.77,
+     "price": 466250000
+    },
+    {
+     "type": "96",
+     "area": 96.71,
+     "price": 550560000
+    },
+    {
+     "type": "105",
+     "area": 105.95,
+     "price": 857460000
+    },
+    {
+     "type": "137",
+     "area": 137.86,
+     "price": 1151880000
+    }
+   ]
+  }
+ ]
+}

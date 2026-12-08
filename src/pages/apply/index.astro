@@ -1,0 +1,241 @@
+---
+/* /apply/ 이번 주 청약 단지 대출 계산. 데이터: src/data/apply-week.json (청약홈 공고, 주 1회 갱신).
+   잔금대출 규제는 입주자모집공고일 당시 규정을 따르므로 regulation.json(금융위 발표) 수치로 LTV 한도만 계산한다. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Badge from '../../components/Badge.astro';
+import Button from '../../components/Button.astro';
+import SourceStamp from '../../components/SourceStamp.astro';
+import { applyWeek as w, areaOf, typeLimit, pyeong, priceRange, dayLabel, ymLabel, type Complex } from '../../lib/apply';
+import { manwon } from '../../lib/calc';
+import { fmtDateKo, fmtDateDot } from '../../lib/data';
+import { url } from '../../lib/nav';
+import regJson from '../../data/regulation.json';
+
+const reg = regJson;
+const today = w.checkedAt;
+const total = w.complexes.reduce((s, c) => s + c.households, 0);
+const capCount = w.complexes.filter((c) => areaOf(c) === 'cap').length;
+const allNon = w.complexes.every((c) => c.zone === 'non');
+
+/** 만원 단위 짧은 금액: 4억 4,300만 */
+const short = (v: number) => manwon(v).replace(/원$/, '');
+const limitHref = (c: Complex, price: number, holding: string) =>
+  url(`tools/limit/?price=${price}&zone=${c.zone}&area=${areaOf(c)}&holding=${holding}`);
+const payHref = (amount: number) => url(`tools/payment/?amount=${amount}&years=30&method=eq`);
+---
+<BaseLayout title="이번 주 청약 단지 대출 계산 | 분양가별 잔금대출 예상 한도"
+  description="이번 주 청약 접수하는 아파트 단지의 주택형별 분양가와 잔금대출 예상 한도(LTV), 필요한 자기자금을 한 번에 확인하세요.">
+  <section class="hero">
+    <div class="wrap">
+      <span class="pill">청약홈 공고 기준 · {fmtDateKo(w.checkedAt)} 확인</span>
+      <div class="head">
+        <img class="icon" src={url('images/icons/mortgage.png')} alt="" width="72" height="72" decoding="async" />
+        <div>
+          <h1>이번 주 청약 단지,<br />잔금대출은 얼마나 나올까요?</h1>
+          <p class="lead">{dayLabel(w.weekFrom)} ~ {dayLabel(w.weekTo)} 청약 접수 단지의 주택형별 분양가로 잔금대출 예상 한도와 필요한 자기자금을 계산했습니다.</p>
+        </div>
+      </div>
+      <ul class="sum" aria-label="이번 주 요약">
+        <li><b class="num">{w.complexes.length}</b>개 단지</li>
+        <li><b class="num">{total.toLocaleString('ko-KR')}</b>세대</li>
+        <li>수도권 <b class="num">{capCount}</b> · 지방 <b class="num">{w.complexes.length - capCount}</b></li>
+        {allNon && <li>모두 <b>비규제지역</b></li>}
+      </ul>
+    </div>
+  </section>
+
+  <div class="wrap section ap">
+    <div class="bar">
+      <fieldset class="seg" data-ap-hold>
+        <legend>내 상황</legend>
+        <label><input type="radio" name="hold" value="none" checked /><span>무주택</span></label>
+        <label><input type="radio" name="hold" value="first" /><span>생애최초 구입</span></label>
+      </fieldset>
+      <fieldset class="seg" data-ap-area>
+        <legend>지역</legend>
+        <label><input type="radio" name="area" value="all" checked /><span>전체</span></label>
+        <label><input type="radio" name="area" value="cap" /><span>수도권</span></label>
+        <label><input type="radio" name="area" value="loc" /><span>지방</span></label>
+      </fieldset>
+    </div>
+
+    <ul class="list">
+      {w.complexes.map((c) => {
+        const [lo, hi] = priceRange(c);
+        const area = areaOf(c);
+        return (
+          <li class="cx" data-area={area} id={`c${c.id}`}>
+            <div class="cx-head">
+              <div class="badges">
+                <Badge tone={c.kind === 'public' ? 'warn' : 'info'}>{c.kind === 'public' ? '공공분양' : '민영'}</Badge>
+                <Badge tone="neutral">{area === 'cap' ? '수도권' : '지방'}</Badge>
+                <Badge tone="neutral">{c.zone === 'reg' ? '규제지역' : '비규제지역'}</Badge>
+                {c.priceCap && <Badge tone="neutral">분양가상한제</Badge>}
+              </div>
+              <h2>{c.name}</h2>
+              <p class="addr muted small">{c.region} · <span class="num">{c.households.toLocaleString('ko-KR')}</span>세대 · 분양가 <span class="num">{lo === hi ? short(lo) : `${short(lo)} ~ ${short(hi)}`}</span></p>
+            </div>
+
+            <dl class="sched">
+              <div><dt>특별공급</dt><dd class="num">{dayLabel(c.specialDate)}</dd></div>
+              <div><dt>1순위</dt><dd class="num">{dayLabel(c.firstDate)}</dd></div>
+              <div><dt>당첨 발표</dt><dd class="num">{dayLabel(c.winnerDate)}</dd></div>
+              <div><dt>입주 예정</dt><dd class="num">{ymLabel(c.moveIn)}</dd></div>
+            </dl>
+
+            <div class="tbl" role="table" aria-label={`${c.name} 주택형별 잔금대출 예상`}>
+              <div class="tr th" role="row">
+                <span role="columnheader">주택형</span>
+                <span role="columnheader">분양가</span>
+                <span role="columnheader">잔금대출 예상</span>
+                <span role="columnheader">자기자금</span>
+                <span role="columnheader"><span class="sr">계산</span></span>
+              </div>
+              {c.types.map((t) => {
+                const n = typeLimit(reg, c, t.price, 'none', today);
+                const f = typeLimit(reg, c, t.price, 'first', today);
+                return (
+                  <div class="tr" role="row">
+                    <span role="cell" class="ty"><b>{t.type}</b><small class="muted num">전용 {t.area}㎡ · {pyeong(t.area)}평</small></span>
+                    <span role="cell" class="num pr" data-l="분양가">{short(t.price)}</span>
+                    <span role="cell" class="num lim" data-l="잔금대출 예상">
+                      <span data-h="none">{n.limit === null ? '확인 중' : short(n.limit)}<small class="muted"> LTV {n.ltv}%{n.cap !== null && n.limit === n.cap ? ' · 한도 적용' : ''}</small></span>
+                      <span data-h="first" hidden>{f.limit === null ? '확인 중' : short(f.limit)}<small class="muted"> LTV {f.ltv}%{f.cap !== null && f.limit === f.cap ? ' · 한도 적용' : ''}</small></span>
+                    </span>
+                    <span role="cell" class="num self" data-l="자기자금">
+                      <span data-h="none">{n.self === null ? '-' : short(n.self)}</span>
+                      <span data-h="first" hidden>{f.self === null ? '-' : short(f.self)}</span>
+                    </span>
+                    <span role="cell" class="go">
+                      <a class="mini" data-h="none" href={limitHref(c, t.price, 'none')}><img src={url('images/icons/calculator.png')} alt="" width="22" height="22" decoding="async" />내 소득으로</a>
+                      <a class="mini" data-h="first" hidden href={limitHref(c, t.price, 'first')}><img src={url('images/icons/calculator.png')} alt="" width="22" height="22" decoding="async" />내 소득으로</a>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div class="cx-foot">
+              <a class="doc" href={c.noticeUrl} target="_blank" rel="noopener">입주자모집공고문 보기<span class="sr"> (새 창, PDF)</span><span aria-hidden="true"> ↗</span></a>
+              <a class="doc" data-h="none" href={payHref(typeLimit(reg, c, c.types[0].price, 'none', today).limit ?? 0)}>월 상환액 계산 ({c.types[0].type}형 기준)<span aria-hidden="true"> →</span></a>
+              <a class="doc" data-h="first" hidden href={payHref(typeLimit(reg, c, c.types[0].price, 'first', today).limit ?? 0)}>월 상환액 계산 ({c.types[0].type}형 기준)<span aria-hidden="true"> →</span></a>
+              <span class="muted small">공고일 <span class="num">{fmtDateDot(c.noticeDate)}</span></span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+
+    <section class="note" aria-labelledby="ap-how">
+      <h2 id="ap-how">이렇게 계산했어요</h2>
+      <ul>
+        <li><b>규제 기준일</b>: 일반분양 잔금대출의 LTV·DSR은 입주 때가 아니라 <b>입주자모집공고일</b> 당시 규정을 따릅니다. 이번 단지는 모두 11월 26~27일 공고라 지금 규정(금융위원회 발표, {fmtDateKo(reg.checkedAt)} 확인)으로 계산했습니다.</li>
+        <li><b>LTV</b>: 비규제지역 무주택 {reg.ltv.noHome.other}% · 생애최초 수도권 {reg.ltv.firstHome.strict}% / 지방 {reg.ltv.firstHome.other}%. 수도권은 집값 15억원 이하면 대출이 최대 6억원으로 제한됩니다('한도 적용' 표시).</li>
+        <li><b>분양가</b>: 주택형별 층·동 중 가장 높은 공급금액입니다(발코니 확장·옵션 비용 제외). 실제 대출은 입주 때 감정가·KB시세와 분양가 중 낮은 값으로 정해질 수 있습니다.</li>
+        <li><b>소득(DSR)은 반영하지 않았어요.</b> 연소득과 다른 대출에 따라 한도가 더 줄어들 수 있으니 '내 소득으로'를 눌러 계산해 보세요. 중도금대출(집단대출)은 시공사·금융사 협약에 따라 따로 정해집니다.</li>
+        <li><b>규제지역</b>: {w.zoneBasis}. 공고문의 규제지역 표시도 함께 확인하세요.</li>
+      </ul>
+      <SourceStamp source={w.source} sourceHref={w.sourceUrl} date={fmtDateDot(w.checkedAt)} dateLabel="확인일" />
+    </section>
+
+    <section class="cta" aria-labelledby="ap-cta">
+      <img src={url('images/icons/guide.png')} alt="" width="64" height="64" decoding="async" />
+      <div>
+        <h2 id="ap-cta">당첨됐다면, 잔금 금리부터 비교해 두세요</h2>
+        <p class="muted">입주까지 남은 기간 동안 금리가 바뀝니다. 금리노트는 공시 금리 비교와 대출 꿀팁을 알려 드리며, 내 조건의 금리가 궁금하면 금리 상담을 신청해 주세요.</p>
+        <div class="ctas">
+          <Button href={url('rates/')} variant="pri">주담대 금리 비교</Button>
+          <Button href={url('loans/balance/')} variant="line">잔금대출 준비 안내</Button>
+          <Button href={url('consult/')} variant="line">금리 상담 신청</Button>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.ap');
+  if (root) {
+    const hold = () => root.querySelector<HTMLInputElement>('[data-ap-hold] input:checked')?.value ?? 'none';
+    const area = () => root.querySelector<HTMLInputElement>('[data-ap-area] input:checked')?.value ?? 'all';
+    const apply = () => {
+      const h = hold(), a = area();
+      root.querySelectorAll<HTMLElement>('[data-h]').forEach((el) => { el.hidden = el.dataset.h !== h; });
+      root.querySelectorAll<HTMLElement>('.cx').forEach((el) => { el.hidden = a !== 'all' && el.dataset.area !== a; });
+    };
+    root.addEventListener('change', apply);
+    apply();
+  }
+</script>
+
+<style>
+  .hero { background: linear-gradient(180deg, var(--priSoft) 0%, var(--bg) 100%); padding-block: clamp(28px, 5vw, 56px) 8px; }
+  .pill { display: inline-block; padding: 5px 12px; border-radius: var(--radius-pill); background: var(--card); color: var(--pri); font-size: .8125rem; font-weight: 700; box-shadow: var(--shadow); }
+  .head { display: flex; gap: 16px; align-items: flex-start; margin-top: 16px; }
+  .head .icon { flex: none; width: clamp(56px, 8vw, 72px); height: auto; }
+  .head h1 { margin: 0; }
+  .lead { color: var(--sub); font-size: 1.0625rem; max-width: 40em; margin: 10px 0 0; }
+  .sum { list-style: none; padding: 0; margin: 20px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .sum li { background: var(--card); border-radius: var(--radius-pill); padding: 8px 16px; font-size: .875rem; box-shadow: var(--shadow); }
+  .sum b { color: var(--pri); font-size: 1rem; }
+
+  .ap { padding-top: 24px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; position: sticky; top: var(--header-h); z-index: 5; background: var(--bg); padding-block: 10px; }
+  @media (max-width: 640px) { .bar { position: static; } }
+  .seg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border: 0; padding: 0; margin: 0; }
+  .seg legend { float: left; font-size: .8125rem; font-weight: 700; color: var(--sub); margin-right: 4px; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; }
+  .seg span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--card); font-size: .875rem; font-weight: 700; cursor: pointer; }
+  .seg input:checked + span { background: var(--pri); border-color: var(--pri); color: var(--priInk); }
+  .seg input:focus-visible + span { outline: 3px solid var(--accStrong); outline-offset: 2px; }
+
+  .list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 18px; }
+  .cx { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: clamp(16px, 2.6vw, 24px); box-shadow: var(--shadow); }
+  .cx[hidden] { display: none; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cx h2 { font-size: clamp(1.125rem, 2.4vw, 1.3125rem); margin: 10px 0 4px; line-height: 1.4; }
+  .addr { margin: 0; }
+  .sched { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; }
+  .sched div { background: var(--muted); border-radius: 12px; padding: 8px 12px; }
+  .sched dt { font-size: .75rem; color: var(--sub); font-weight: 700; }
+  .sched dd { margin: 2px 0 0; font-size: .875rem; font-weight: 700; }
+  @media (max-width: 640px) { .sched { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .tbl { margin-top: 14px; border-top: 1px solid var(--line); }
+  .tr { display: grid; grid-template-columns: 1.3fr 1fr 1.5fr 1fr auto; gap: 8px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+  .th { font-size: .75rem; font-weight: 700; color: var(--sub); padding-block: 8px; }
+  .ty b { font-size: 1rem; }
+  .ty small { display: block; font-size: .75rem; }
+  .pr { font-weight: 700; }
+  .lim { color: var(--pri); font-weight: 800; }
+  .lim small { font-weight: 500; font-size: .75rem; }
+  .self { color: var(--accStrong); font-weight: 700; }
+  [data-h][hidden] { display: none !important; }
+  .mini { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px 0 6px; border-radius: var(--radius-pill); background: var(--priSoft); color: var(--pri); font-size: .8125rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .mini:hover { background: var(--pri); color: var(--priInk); }
+  .go { text-align: right; }
+  @media (max-width: 640px) {
+    .th { display: none; }
+    .tr { grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+    .ty { grid-column: 1; }
+    .go { grid-column: 2; grid-row: 1; }
+    .pr, .lim, .self { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
+    .pr::before, .lim::before, .self::before { content: attr(data-l); color: var(--sub); font-size: .8125rem; font-weight: 500; }
+    .lim > span, .self > span { text-align: right; }
+  }
+
+  .cx-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin-top: 12px; }
+  .doc { display: inline-flex; align-items: center; min-height: 40px; font-weight: 700; font-size: .875rem; }
+  .cx-foot .muted { margin-left: auto; }
+
+  .note { margin-top: 32px; background: var(--muted); border-radius: var(--radius-lg); padding: clamp(18px, 3vw, 28px); }
+  .note h2 { font-size: 1.125rem; margin: 0 0 8px; }
+  .note ul { margin: 0 0 12px; padding-left: 1.1em; display: grid; gap: 6px; font-size: .9375rem; }
+  .cta { margin-top: 20px; display: flex; gap: 18px; align-items: flex-start; background: var(--accSoft); border-radius: var(--radius-lg); padding: clamp(18px, 3vw, 28px); }
+  .cta img { flex: none; }
+  .cta h2 { font-size: 1.125rem; margin: 0 0 6px; }
+  .cta p { margin: 0; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  @media (max-width: 640px) { .cta { flex-direction: column; } .cta img { width: 48px; height: 48px; } }
+</style>
