@@ -134,11 +134,11 @@ const groups = [...complexes.reduce((m, c) => m.set(c.region ?? '', [...(m.get(c
         if (last === cxn.value.trim()) return;
         last = cxn.value.trim();
         if (c.hh) hh.value = String(c.hh);
-        // 1회차 실행 예정월은 공고문 중도금 일정을 정리한 단지만 있다. 없으면 앞서 채운 값을 지우고 이유를 알린다.
+        // 1회차 실행 예정월은 공고문 납부표에서 일정을 찾은 단지만 있다. 없으면 앞서 채운 값을 지우고 이유를 알린다.
         m1.value = c.m1 ?? '';
         auto.textContent = c.m1
           ? '세대수·1회차 실행 예정을 청약홈·입주자모집공고문 기준으로 채웠어요. 다르면 고쳐 주세요.'
-          : '세대수는 청약홈 기준으로 채웠어요. 1회차 실행 예정은 이 단지 공고문의 중도금 일정을 아직 정리하지 않아 비워 뒀어요. 아시면 넣어 주세요.';
+          : '세대수는 청약홈 기준으로 채웠어요. 1회차 실행 예정은 이 단지 공고문에서 중도금 납부일을 확인하지 못해 비워 뒀어요. 아시면 넣어 주세요.';
         auto.hidden = false;
         const [, mm, dd] = (c.first ?? '').split('-');
         const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);

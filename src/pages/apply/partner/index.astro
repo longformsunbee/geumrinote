@@ -5,11 +5,12 @@ import LeadForm from '../../../components/apply/LeadForm.astro';
 import { applyWeek } from '../../../lib/apply';
 import { archive } from '../../../lib/apply-archive';
 import { url } from '../../../lib/nav';
-/* 최근 12개월 청약 단지 전체: 세대수는 청약홈, 1회차 실행 예정은 이번 주 상세 단지(공고문)만 */
+import { interimFirst } from '../../../lib/apply-interim';
+/* 최근 12개월 청약 단지 전체: 세대수는 청약홈, 1회차 실행 예정은 입주자모집공고문 납부표(이번 주 상세 → 공고문 정리본 순) */
 const week = new Map(applyWeek.complexes.map((c) => [c.id, c]));
 const cxs = archive.complexes.map((c) => {
   const wk = week.get(c.id);
-  return { id: c.id, name: c.name, types: [], hh: c.households, m1: wk?.interim.dates[0]?.slice(0, 7) ?? '', first: c.receiptFrom ?? '', comp: wk?.competition ?? null };
+  return { id: c.id, name: c.name, types: [], hh: c.households, m1: (wk?.interim.dates[0] ?? interimFirst(c.id))?.slice(0, 7) ?? '', first: c.receiptFrom ?? '', comp: wk?.competition ?? null };
 });
 ---
 <BaseLayout title="분양 단지 중도금대출 금리 비교 자료 요청 | 시행사·분양 담당자" description="중도금 집단대출 금융사를 정하기 전, 여러 금융사의 중도금 금리 비교 자료를 받아 보세요. 시행사·시공사·분양대행 담당자용 요청 창구입니다.">

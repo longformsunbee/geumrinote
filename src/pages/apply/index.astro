@@ -13,6 +13,7 @@ import { fmtDateKo, fmtDateDot } from '../../lib/data';
 import { url } from '../../lib/nav';
 import ratesJson from '../../data/interim-rates.json';
 import { archive, weekIds, stageOf, STAGE_LABEL, norm } from '../../lib/apply-archive';
+import { interimFirst } from '../../lib/apply-interim';
 
 /* 중도금 금리 1~3위: 구글 시트 '사이트표시(자동)' 값을 옮긴 것. enabled 전에는 개발 화면에서만 시안으로 보인다. */
 interface RateItem { name: string; sector: string; base: string; rate: number; type: string; guarantor: string; region: string; checkedAt: string }
@@ -125,12 +126,14 @@ const consultHref = (c: Complex) =>
       <ul class="ar-list" data-find-list>
         {archive.complexes.map((c, k) => {
           const st = stageOf(c, today);
+          const i1 = interimFirst(c.id);
           return (
             <li class="ar" data-q={norm([c.name, c.region, c.address, c.builder ?? ''].join(' '))} data-reg={c.region} hidden={k >= SHOW}>
               <div class="ar-main">
                 <p class="ar-badges"><Badge tone={c.kind === 'public' ? 'info' : 'neutral'}>{c.kind === 'public' ? '공공' : '민영'}</Badge> <Badge tone={st === 'interim' ? 'warn' : 'info'}>{STAGE_LABEL[st]}</Badge></p>
                 <b class="ar-name">{c.name}</b>
                 <p class="small muted">{c.region} · <span class="num">{c.households?.toLocaleString('ko-KR') ?? '-'}</span>세대 · 공고 <span class="num">{fmtDateDot(c.noticeDate)}</span>{c.moveIn && <> · 입주 {ymLabel(c.moveIn)}</>}</p>
+                {i1 && <p class="small ar-i1">중도금 1회차 <span class="num">{fmtDateDot(i1)}</span>{i1 < today && <span class="muted"> (지남)</span>}</p>}
                 {c.builder && <p class="small muted ar-b">시공 {c.builder}</p>}
               </div>
               <div class="ar-act">
