@@ -32,6 +32,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   import { PURPOSE_PRODUCT } from '../../../lib/consult';
   import { head as tlHead, stageList, stagesFor, downloadIcs, icsDoneText, NOTE } from '../../../scripts/timeline-view';
   import { url } from '../../../lib/nav';
+  import { pzRegion, partnerLimits, interestOnly, PRIORITY, PRIORITY_BASIS, BIZ_RATE, BIZ_YEARS, type BizType } from '../../../lib/bizloan';
   import regJson from '../../../data/regulation.json';
   let tlStages: DatedStage[] = [];
 
@@ -55,8 +56,9 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   function render() {
     const product = bankRates.products.find((p) => p.key === P!.product)!;
     const stats = avgStats(product);
-    const method: Method = a.p === 'jeonse' ? 'bl' : a.p === 'buy' ? (a.m as Method) : a.p === 'refi' ? (a.rm as Method) : 'eq';
-    const years = a.p === 'buy' ? Number(a.yrs) : a.p === 'refi' ? Number(a.rem) : a.p === 'jeonse' ? 2 : 30;
+    // 사업자 대출은 대부분 3~5년 만기일시상환(이자만 납부)이라 공시 금리표도 같은 방식으로 계산한다
+    const method: Method = a.p === 'jeonse' || a.p === 'biz' ? 'bl' : a.p === 'buy' ? (a.m as Method) : a.p === 'refi' ? (a.rm as Method) : 'eq';
+    const years = a.p === 'buy' ? Number(a.yrs) : a.p === 'refi' ? Number(a.rem) : a.p === 'jeonse' ? 2 : a.p === 'biz' ? 5 : 30;
     const html: string[] = [];
 
     /* ---- 요약 바 ---- */
@@ -84,20 +86,20 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     else { amount = Number(a.amt); amountNote = '필요한 대출금 기준'; }
 
     if (limitHtml) html.push(limitHtml);
+    if (a.p === 'biz') html.push(bizBlock());
 
     /* ---- 갈아타기 요약 ---- */
     if (a.p === 'refi' && stats) html.push(refiBlock(stats.mean, stats.low));
 
     /* ---- 월 상환액 (공시 평균금리 3가지) ---- */
-    if (a.p !== 'refi' && stats && amount && amount > 0) {
+    if (a.p !== 'refi' && a.p !== 'biz' && stats && amount && amount > 0) {
       const row = (label: string, r: number) => `<tr><td>${label}</td><td>${pct(r)}</td><td><b>${won(monthly(amount!, r, years, method))}</b></td></tr>`;
       html.push(`<h2>월 상환액</h2>
         <div class="card"><p style="margin-top:0">${manwon(amount)} · ${years}년 · ${METHOD_LABEL[method]}${a.p === 'jeonse' ? '(전세는 보통 이자만 내다 만기에 원금 상환)' : ''} · ${amountNote}</p>
         <table class="pay"><thead><tr><th scope="col">은행 평균금리</th><th scope="col">금리</th><th scope="col">${method === 'bl' ? '매달 이자' : '첫 달 상환액'}</th></tr></thead><tbody>
         ${row('가장 낮은 은행', stats.low)}${row(`${stats.n}개 은행 평균`, stats.mean)}${row('가장 높은 은행', stats.high)}
         </tbody></table>
-        ${a.p === 'biz' ? '<div class="why warn">가계 주택담보대출 공시 금리로 계산한 참고값입니다. 사업자 대출은 금리·한도·상환 조건이 다르고, 매출·부채·자금 용도까지 함께 심사합니다.</div>' : ''}
-        ${a.p === 'living' || a.p === 'biz' || a.p === 'jeonse' ? `<div class="why">한도는 담보·소득·기존 대출과 상품 규정에 따라 금융회사 심사에서 정해집니다. 이 화면은 한도를 계산하지 않습니다.</div>` : ''}
+        ${a.p === 'living' || a.p === 'jeonse' ? `<div class="why">한도는 담보·소득·기존 대출과 상품 규정에 따라 금융회사 심사에서 정해집니다. 이 화면은 한도를 계산하지 않습니다.</div>` : ''}
         </div>`);
     } else if (a.p === 'buy' && amount === null) {
       html.push(`<h2>월 상환액</h2><p class="empty">예상 한도를 계산할 수 없어 월 상환액도 보여 드리지 못했어요. 필요한 대출금을 직접 넣으면 계산할 수 있어요.</p>`);
@@ -160,6 +162,48 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     return `<h2>예상 한도</h2><div class="cards">${cases.map(one).join('')}</div>${kbNote}${houseNote}
       <p class="note">${rate !== null ? `은행 평균금리 평균 ${pct(rate)}` : '금리 확인 중'} · 은행(1금융) 기준 · 연소득 ${manwon(Number(a.inc))}, 기존 대출 연 원리금 ${manwon(Number(a.debt))}.
       ${a.zone === 'unk' ? (same ? '이 조건에서는 규제지역 여부와 관계없이 결과가 같습니다.' : '규제지역 여부를 몰라 두 경우를 함께 보여 드립니다.') : ''} <a href="${url('tools/limit/')}">한도 계산기에서 자세히</a></p>`;
+  }
+
+  /** 사업자금: 협력 금융사 기준 예상 한도 + 만기일시상환 이자 + 금리 상담 안내 */
+  function bizBlock(): string {
+    const price = Number(a.price), existing = Number(a.mbal), need = Number(a.amt);
+    const { region, assumed } = pzRegion(a.sido, a.pzg ?? a.pzi);
+    const room = PRIORITY[region];
+    const rows = partnerLimits({ price, existing, biz: a.biz as BizType, region });
+    const card = (r: (typeof rows)[number]) => {
+      const fit = r.available >= need;
+      return `<div class="card"><h3>${esc(r.partner.name)}</h3>
+        <p class="big amt ${r.available > 0 ? 'good' : 'bad'}">${r.available > 0 ? `약 ${manwon(r.available)}` : '추가 한도 없음'}</p>
+        <p>${esc(r.partner.formula)}</p>
+        <dl><div><dt>시세 × ${r.partner.ratio}%</dt><dd>${manwon(r.gross)}</dd></div>
+        <div><dt>방 1개 공제</dt><dd>${r.deduct ? `−${manwon(r.deduct)}` : '없음'}</dd></div>
+        ${r.existing ? `<div><dt>기존 담보대출</dt><dd>−${manwon(r.existing)}</dd></div>` : ''}
+        <div><dt>필요한 대출금 ${manwon(need)}</dt><dd class="${fit ? 'good' : 'bad'}">${fit ? '예상 한도 안' : `${manwon(need - r.available)} 부족`}</dd></div></dl>
+        <p>금리: ${esc(r.partner.rateNote)}</p></div>`;
+    };
+    const warns: string[] = [];
+    if (assumed) warns.push(`세부 지역을 몰라 방 1개 공제액을 ${manwon(room.amount)}(과밀억제권역 기준)으로 계산했어요. 지역에 따라 공제액이 더 작을 수 있습니다.`);
+    if (a.zone !== 'non') warns.push('규제지역 주택을 담보로 하면 별도 한도 규제가 적용돼 실제 한도가 더 낮을 수 있습니다.');
+    if (a.age === 'lt1') warns.push('업력 1년 미만은 금융사마다 취급 기준이 달라 심사에서 확인이 필요합니다.');
+    const best = Math.max(...rows.map((r) => r.available));
+    const base = need > 0 ? need : best;
+    const io = (r: number) => interestOnly(base, r, 1).monthly;
+    const yrs = BIZ_YEARS.map((y) => `<th scope="col" class="hide-s">${y}년 이자 합계</th>`).join('');
+    const tr = (r: number) => `<tr><td>연 ${r.toFixed(1)}%</td><td><b>${won(io(r))}</b></td>${BIZ_YEARS.map((y) => `<td class="hide-s">${manwon(interestOnly(base, r, y).total)}</td>`).join('')}</tr>`;
+    return `<h2>협력 금융사 기준 예상 한도</h2>
+      <p class="note" style="margin-top:0">시세 ${manwon(price)} · ${a.biz === 'corp' ? '법인' : '개인사업자'} · 방 1개 공제 ${manwon(room.amount)} (${esc(room.label)}, ${PRIORITY_BASIS} 소액임차인 최우선변제금)</p>
+      <div class="cards">${rows.map(card).join('')}</div>
+      ${warns.map((w) => `<div class="why warn">${esc(w)}</div>`).join('')}
+      <p class="note">뱅크아파트와 협력하는 금융사의 안내 기준으로 계산한 참고값입니다. 실제 한도는 감정가, 신용, 상환능력, 자금 용도 심사로 정해집니다.</p>
+      <h2>매달 내는 이자 (만기일시상환)</h2>
+      <div class="card"><p style="margin-top:0">${manwon(base)} · 이자만 매달 내고 원금은 만기(보통 3~5년)에 한 번에 갚는 방식 · ${need > 0 ? '필요한 대출금' : '예상 한도'} 기준</p>
+        <table class="pay"><thead><tr><th scope="col">안내 금리</th><th scope="col">매달 이자</th>${yrs}</tr></thead><tbody>
+        ${tr(BIZ_RATE.low)}${tr(BIZ_RATE.high)}</tbody></table>
+        <div class="why"><p>사업자 담보대출은 대부분 3~5년 만기일시상환입니다. 매달 원금은 줄지 않고, 만기에 원금 ${manwon(base)}을 갚거나 연장 심사를 받습니다.</p></div>
+        <ul class="note"><li>이자를 갚을 능력(매출·현금흐름)을 함께 봅니다.</li><li>사업자금 용도 증빙이 필요합니다.</li><li>기존 대출이 있어도 신청할 수 있지만, 한도에서 빠지고 심사에 반영됩니다.</li></ul></div>
+      <div class="card" style="margin-top:12px"><h3>내 금리는 얼마일까요?</h3>
+        <p>금리는 신용점수, 상환능력, 현금흐름 등을 보고 금융사가 정해서 위 범위와 다를 수 있어요. 내 조건에서 금리가 어떻게 달라지는지 궁금하면 금리 상담을 신청해 자세히 들어 보세요. 직접적인 대출 상담은 하지 않고, 금리 비교로 알게 된 대출 꿀팁을 전해 드립니다.</p>
+        <p><a class="pri" style="display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--pri);color:var(--priInk);font-weight:700;text-decoration:none" href="${consultHref()}">금리 상담 신청하기</a></p></div>`;
   }
 
   function refiBlock(mean: number, low: number): string {
@@ -268,6 +312,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     if (a.p === 'refi') parts.push(`잔액 ${manwon(Number(a.bal))}`, `${a.rate}%`);
     else if (a.p === 'jeonse') parts.push(`보증금 ${manwon(Number(a.dep))}`);
     else if (a.price) parts.push(`${a.p === 'buy' ? '' : '시세 '}${manwon(Number(a.price))}`);
+    if (a.p === 'biz') parts.push(a.biz === 'corp' ? '법인' : '개인사업자');
     const d = dday(a, today);
     if (d !== null) parts.push(dLabel(d));
     if (a.amt) parts.push(`필요 ${manwon(Number(a.amt))}`);

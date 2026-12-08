@@ -166,3 +166,9 @@
   .ckr [role="tabpanel"][hidden] { display: block !important; }
   .ckr .card { box-shadow: none; }
 }
+
+/* 사업자금 결과: 필요 금액 대비 표시 · 좁은 화면에서 기간별 이자 합계 숨김 */
+.ckr .card dd.good { color: var(--pri); }
+.ckr .card dd.bad { color: var(--up); }
+@media (max-width: 480px) { .ckr .pay .hide-s { display: none; } }
+.ckr .card .big.amt { font-size: clamp(1.4rem, 3.6vw, 1.75rem); }

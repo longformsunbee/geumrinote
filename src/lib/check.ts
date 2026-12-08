@@ -106,6 +106,15 @@ const Q: Record<string, Question> = {
   biz: { id: 'biz', title: '사업자 유형은 무엇인가요?', label: '사업자 유형', kind: 'choice', options: [{ v: 'ind', label: '개인사업자' }, { v: 'corp', label: '법인' }] },
   age: { id: 'age', title: '사업한 지 얼마나 됐나요?', label: '업력', kind: 'choice', options: [
     { v: 'lt1', label: '1년 미만' }, { v: '1to3', label: '1~3년' }, { v: 'gt3', label: '3년 이상' }] },
+  // 사업자금: 방 1개 최우선변제금 지역 구분 (경기·인천만 시도로 정해지지 않아 따로 묻는다)
+  pzg: { id: 'pzg', title: '경기도 어느 지역인가요?', label: '세부 지역', kind: 'choice', when: (a) => a.sido === 'gyeonggi',
+    help: '한도에서 빼는 소액임차보증금(최우선변제금)이 지역마다 달라요.',
+    options: [{ v: 'dense', label: '수원·성남·고양·부천·안양·의정부 등 과밀억제권역, 용인·화성·김포' },
+      { v: 'metro', label: '안산·광주·파주·이천·평택' }, { v: 'other', label: '그 밖의 경기 지역' }, { v: 'unk', label: '잘 모르겠어요', desc: '공제액이 큰 쪽으로 계산해요' }] },
+  pzi: { id: 'pzi', title: '인천 어느 지역인가요?', label: '세부 지역', kind: 'choice', when: (a) => a.sido === 'incheon',
+    help: '한도에서 빼는 소액임차보증금(최우선변제금)이 지역마다 달라요.',
+    options: [{ v: 'dense', label: '인천 대부분 (과밀억제권역)' },
+      { v: 'metro', label: '인천경제자유구역 등 과밀억제권역이 아닌 곳' }, { v: 'other', label: '강화군·옹진군' }, { v: 'unk', label: '잘 모르겠어요', desc: '공제액이 큰 쪽으로 계산해요' }] },
   use: { id: 'use', title: '자금은 어디에 쓰실 건가요?', label: '자금 용도', kind: 'choice', options: [
     { v: 'op', label: '운전자금', desc: '인건비·재료비 등 운영비' }, { v: 'fac', label: '시설자금', desc: '설비·인테리어 등' }] },
   // 전세
@@ -120,7 +129,7 @@ const FLOW: Record<Purpose, (string | [string, (a: Answers) => boolean])[]> = {
     ['mar', isPolicyOn], ['birth', isPolicyOn], ['kids', isPolicyOn]],
   refi: ['bal', 'rate', 'rem', 'rm', 'ld', 'fee', 'ex', 'price', 'inc'],
   living: ['ht', 'sido', 'zone', 'price', 'mbal', 'inc', 'debt', 'amt'],
-  biz: ['biz', 'age', 'sido', 'zone', 'price', 'mbal', 'amt', 'use'],
+  biz: ['biz', 'age', 'sido', 'pzg', 'pzi', 'zone', 'price', 'mbal', 'amt', 'use'],
   jeonse: ['dep', 'sido', 'nh', 'inc', 'joint', 'amt', 'mar', 'birth', 'kids'],
 };
 
