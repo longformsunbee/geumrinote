@@ -1,6 +1,8 @@
 # 매일 아침 자료 자동 갱신 → 문제없으면 자동 배포 (2026-12-09 운영자 결정)
 # - 청약: 청약홈 분양정보 API(최근 12개월 단지) + 새 단지 모집공고문의 중도금 납부일
 # - 재건축·재개발: 서울 정비몽땅 목록(매일), 국토교통부 전국 도시정비사업 통합 데이터(수도권 밖)
+# - 규제 감시: 국토교통부·금융위원회 보도자료에 규제지역 지정·해제나 대출 규제 발표가 새로 올라오면 이슈로 알림
+#   (지역 목록·규제 수치는 원문 확인 뒤 사람이 고친다. 잘못 읽으면 틀린 한도를 보여 주게 되므로 자동으로 바꾸지 않는다)
 # 한 자료라도 받지 못하거나 수치가 급감하면 그 자료는 반영하지 않고 GitHub 이슈로 알린다(이슈가 생기면 저장소 주인에게 메일이 간다).
 # 청약홈 API 인증키는 저장소 Settings → Secrets and variables → Actions 의 ONBID_KEY 에 넣는다.
 name: Daily data update
@@ -61,6 +63,10 @@ jobs:
         id: national
         continue-on-error: true
         run: python scripts/fetch-redev-national.py
+      - name: 규제지역·대출 규제 발표 감시 (국토교통부·금융위원회)
+        id: regwatch
+        continue-on-error: true
+        run: python scripts/watch-regulation.py "$RUNNER_TEMP/reg-alerts.md"
       - name: 수치 급감 점검
         id: sanity
         continue-on-error: true
@@ -72,6 +78,7 @@ jobs:
           [ "${{ steps.interim.outcome }}" = success ] || git checkout -- src/data/apply-interim.json
           [ "${{ steps.seoul.outcome }}" = success ] || git checkout -- src/data/redevelopment.json
           [ "${{ steps.national.outcome }}" = success ] || git checkout -- src/data/redevelopment-national.json
+          [ "${{ steps.regwatch.outcome }}" = success ] || git checkout -- src/data/regulation-watch.json
           if [ "${{ steps.sanity.outcome }}" != success ]; then git checkout -- src/data/; fi
       - name: 테스트·빌드
         run: npm run build
@@ -79,6 +86,8 @@ jobs:
         id: commit
         run: |
           if git diff --quiet -- src/data; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # 감시 기록만 바뀐 날은 커밋만 하고 사이트는 다시 올리지 않는다
+          if git diff --quiet -- src/data ':!src/data/regulation-watch.json'; then deploy=false; else deploy=true; fi
           git config user.name "geumrinote-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/data
@@ -86,9 +95,25 @@ jobs:
           git push origin HEAD:main
           # 작업 브랜치(v2)가 뒤처져 있기만 하면 같이 올려 둔다(앞선 작업이 있으면 건드리지 않음)
           git fetch -q origin v2 && git merge-base --is-ancestor origin/v2 HEAD && git push origin HEAD:v2 || echo "v2는 따로 합쳐야 합니다"
-          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "changed=$deploy" >> "$GITHUB_OUTPUT"
+      - name: 규제 발표 알림 (이슈)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f="$RUNNER_TEMP/reg-alerts.md"
+          [ -s "$f" ] || exit 0
+          {
+            echo "국토교통부·금융위원회 보도자료에 규제지역이나 대출 규제와 관련된 새 발표가 올라왔습니다."
+            echo
+            cat "$f"
+            echo
+            echo "사이트의 규제지역 목록(대출 찾기 자동 판정)과 LTV·DSR 수치는 아직 그대로입니다."
+            echo "원문을 확인해 바뀐 내용이 있으면 Claude에게 「규제 발표 반영해줘」라고 말해 주세요."
+          } > "$RUNNER_TEMP/reg-body.md"
+          gh issue create --title "규제·대출 정책 발표 감지 $(TZ=Asia/Seoul date +%F) — 확인 필요" --body-file "$RUNNER_TEMP/reg-body.md"
       - name: 문제 알림 (이슈)
-        if: always() && (steps.apply.outcome == 'failure' || steps.interim.outcome == 'failure' || steps.seoul.outcome == 'failure' || steps.national.outcome == 'failure' || steps.sanity.outcome == 'failure' || failure())
+        if: always() && (steps.apply.outcome == 'failure' || steps.interim.outcome == 'failure' || steps.seoul.outcome == 'failure' || steps.national.outcome == 'failure' || steps.regwatch.outcome == 'failure' || steps.sanity.outcome == 'failure' || failure())
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
