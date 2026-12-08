@@ -1,11 +1,23 @@
 ---
 /* 홈 (GUIDE 9-1). Phase 2: 히어로 + "오늘의 기준 지표" 카드만. 나머지 블록은 이후 Phase에서. */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Button from '../components/Button.astro';
 import IndicatorBoard from '../components/IndicatorBoard.astro';
 import BalanceWidget from '../components/loans/BalanceWidget.astro';
 import { meta, fmtDateKo } from '../lib/data';
 import { url } from '../lib/nav';
+import { CATEGORIES, type CategoryId } from '../lib/categories';
+import { keyNumber } from '../lib/key-numbers';
+import ratesJson from '../data/interim-rates.json';
+/* 상황 카드에 붙일 숫자: 공시 데이터·중도금 입력표에서만 가져온다. 없으면 숫자 없이 둔다. */
+const lowOf = (id: 'mortgage' | 'jeonse') => keyNumber(id)?.value.split(' ~ ')[0] ?? null;
+const interim = ratesJson as { enabled: boolean; items: { rate: number }[] };
+const cofix = keyNumber('cofix');
+const HINT: Record<CategoryId, string | null> = {
+  apt: lowOf('mortgage') && `주담대 은행 평균 연 ${lowOf('mortgage')}부터`,
+  apply: interim.enabled && interim.items[0] ? `중도금 연 ${interim.items[0].rate.toFixed(2)}%부터` : null,
+  jeonse: lowOf('jeonse') && `전세대출 은행 평균 연 ${lowOf('jeonse')}부터`,
+  refi: cofix && `코픽스(신규) ${cofix.value} 기준으로 비교`,
+};
 const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: '금리노트', url: new URL(url(''), Astro.site).href, inLanguage: 'ko-KR' };
 ---
 <BaseLayout title="금리노트 | 은행별 대출금리 비교·월 상환액·한도·잔금 일정 계산" jsonLd={[siteLd]}>
@@ -13,19 +25,23 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: '�
     <div class="wrap grid">
       <div class="copy">
         <span class="pill">공시 금리 기준 · {fmtDateKo(meta.checkedAt)} 확인</span>
-        <h1>오늘 공시된 대출금리,<br />한 화면에서 비교하세요</h1>
+        <h1>내 상황에 맞는 대출금리,<br />한 화면에서 비교하세요</h1>
         <p class="lead">은행연합회·한국은행·한국주택금융공사가 공시한 금리를 모아 은행별로 비교하고, 내 조건에 맞는 월 상환액과 한도까지 계산해 보세요.</p>
-        <div class="ctas">
-          <Button href={url('rates/')} variant="pri" size="lg">주택담보대출 금리 보기</Button>
-          <Button href={url('rates/?p=jeonse')} variant="line" size="lg">전세대출</Button>
-          <Button href={url('rates/?p=credit')} variant="line" size="lg">신용대출</Button>
-        </div>
+        <h2 class="ask">어떤 상황이세요?</h2>
+        <ul class="sit" aria-label="상황별 메뉴">
+          {CATEGORIES.map((c) => (
+            <li><a href={url(c.href)}>
+              <img src={url(`images/icons/${c.icon}`)} alt="" width="48" height="48" decoding="async" />
+              <span><b>{c.situation}</b>{HINT[c.id] && <small class="num">{HINT[c.id]}</small>}</span>
+              <span class="arr" aria-hidden="true">→</span>
+            </a></li>
+          ))}
+        </ul>
         <ul class="chips" aria-label="자주 찾는 메뉴">
-          <li><a href={url('rates/')}><img src={url('images/icons/mortgage.png')} alt="" width="40" height="40" decoding="async" />주담대 금리</a></li>
-          <li><a href={url('rates/?p=jeonse')}><img src={url('images/icons/jeonse.png')} alt="" width="40" height="40" decoding="async" />전세대출 금리</a></li>
-          <li><a href={url('rates/?p=credit')}><img src={url('images/icons/credit.png')} alt="" width="40" height="40" decoding="async" />신용대출 금리</a></li>
-          <li><a href={url('rates/indicators/')}><img src={url('images/icons/refinance.png')} alt="" width="40" height="40" decoding="async" />코픽스 추이</a></li>
-          <li><a href={url('apply/')}><img src={url('images/icons/calculator.png')} alt="" width="40" height="40" decoding="async" />이번 주 청약 중도금</a></li>
+          <li><a href={url('rates/')}>은행별 금리 비교</a></li>
+          <li><a href={url('rates/indicators/')}>코픽스 추이</a></li>
+          <li><a href={url('rates/weekly/')}>주간 금리 브리핑</a></li>
+          <li><a href={url('tools/')}>대출 계산기</a></li>
         </ul>
       </div>
       <IndicatorBoard moreLink />
@@ -58,10 +74,18 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: '�
   }
   h1 { margin-top: 16px; }
   .lead { color: var(--sub); font-size: 1.0625rem; max-width: 34em; }
-  .ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-  .chips { list-style: none; padding: 0; margin: 26px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .ask { font-size: 1.125rem; margin: 24px 0 10px; }
+  .sit { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 420px) { .sit { grid-template-columns: minmax(0, 1fr); } }
+  .sit a { position: relative; display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 12px 34px 12px 12px; border-radius: var(--radius); background: var(--card); color: var(--ink); text-decoration: none; box-shadow: var(--shadow); border: 2px solid transparent; }
+  .sit a:hover { border-color: var(--pri); }
+  .sit img { flex: none; }
+  .sit b { display: block; font-size: 1.0625rem; }
+  .sit small { display: block; color: var(--pri); font-weight: 700; font-size: .8125rem; margin-top: 2px; }
+  .sit .arr { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--pri); font-weight: 700; }
+  .chips { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .chips a {
-    display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 16px 6px 8px; border-radius: var(--radius-pill);
+    display: flex; align-items: center; min-height: 44px; padding: 6px 16px; border-radius: var(--radius-pill);
     background: var(--card); color: var(--ink); text-decoration: none; font-size: .875rem; font-weight: 700; box-shadow: var(--shadow);
   }
   .chips a:hover { color: var(--pri); }

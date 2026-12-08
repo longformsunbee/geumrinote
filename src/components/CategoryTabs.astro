@@ -1,0 +1,22 @@
+---
+/* 상황별 카테고리 바로가기 줄: 아파트 · 청약 · 전세 · 갈아타기. 카테고리 첫 페이지 맨 위에 둔다. */
+import { CATEGORIES, type CategoryId } from '../lib/categories';
+import { url } from '../lib/nav';
+interface Props { current: CategoryId }
+const { current } = Astro.props;
+---
+<nav class="ct" aria-label="상황별 메뉴">
+  <ul>
+    {CATEGORIES.map((c) => (
+      <li><a href={url(c.href)} aria-current={c.id === current ? 'page' : undefined}><img src={url(`images/icons/${c.icon}`)} alt="" width="28" height="28" decoding="async" />{c.label}</a></li>
+    ))}
+  </ul>
+</nav>
+
+<style>
+  .ct ul { list-style: none; padding: 0; margin: 12px 0 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .ct ul::-webkit-scrollbar { display: none; }
+  .ct a { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 14px 4px 6px; border-radius: var(--radius-pill); background: var(--card); color: var(--ink); text-decoration: none; font-size: .9375rem; font-weight: 700; box-shadow: var(--shadow); white-space: nowrap; border: 2px solid transparent; }
+  .ct a:hover { color: var(--pri); }
+  .ct a[aria-current="page"] { border-color: var(--pri); color: var(--pri); }
+</style>

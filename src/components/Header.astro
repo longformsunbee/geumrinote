@@ -4,13 +4,14 @@
    누르면 헤더 아래로 전체 메뉴(주 메뉴·대출별 금리비교·상담신청·도움말)가 펼쳐진다. */
 import { getCollection } from 'astro:content';
 import Button from './Button.astro';
-import { url, isCurrent, MAIN_NAV } from '../lib/nav';
+import { url, isCurrent, MAIN_NAV, CAT_NAV_COUNT } from '../lib/nav';
 interface Props { preview?: boolean }
 const { preview = false } = Astro.props;
 const path = Astro.url.pathname;
 const loans = (await getCollection('loans')).sort((a, b) => a.data.order - b.data.order);
 const cur = (href: string) => (!preview && isCurrent(path, href) ? 'page' : undefined);
 const HELP = [
+  { href: 'find/', label: '대출 찾기' },
   { href: 'qna/', label: 'Q&A' },
   { href: 'faq/', label: '자주 묻는 질문' },
   { href: 'about/', label: '운영 정보' },
@@ -21,8 +22,8 @@ const HELP = [
     <a class="logo" href={url('')}><span class="mark" aria-hidden="true">%</span>금리노트</a>
     <nav class="main" aria-label={preview ? '주 메뉴 (미리보기)' : '주 메뉴'}>
       <ul>
-        {MAIN_NAV.map((i) => (
-          <li><a href={url(i.href)} aria-current={cur(i.href)}>{i.label}</a></li>
+        {MAIN_NAV.map((i, k) => (
+          <li class:list={{ sep: k === CAT_NAV_COUNT }}><a href={url(i.href)} aria-current={cur(i.href)}>{i.label}</a></li>
         ))}
       </ul>
     </nav>
@@ -38,10 +39,16 @@ const HELP = [
   {!preview && (
     <div class="panel" id="site-menu" hidden data-menu>
       <nav class="wrap" aria-label="전체 메뉴">
+        <p class="grp">상황별</p>
+        <ul class="list two">
+          {MAIN_NAV.slice(0, CAT_NAV_COUNT).map((i) => (
+            <li><a href={url(i.href)} aria-current={cur(i.href)}>{i.label}</a></li>
+          ))}
+        </ul>
         <p class="grp">메뉴</p>
         <ul class="list">
           <li><a href={url('')} aria-current={!preview && path.replace(/\/?$/, '/') === url('') ? 'page' : undefined}>홈</a></li>
-          {MAIN_NAV.map((i) => (
+          {MAIN_NAV.slice(CAT_NAV_COUNT).map((i) => (
             <li><a href={url(i.href)} aria-current={cur(i.href)}>{i.label}</a></li>
           ))}
         </ul>
@@ -112,7 +119,8 @@ const HELP = [
     width: 1.875rem; height: 1.875rem; border-radius: 9px; flex-shrink: 0;
     background: var(--brand); color: var(--priInk); display: grid; place-items: center; font-size: 1rem;
   }
-  .main ul { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; }
+  .main ul { display: flex; gap: 20px; list-style: none; margin: 0; padding: 0; }
+  .main li.sep { border-left: 1px solid var(--line); padding-left: 20px; }
   .main a {
     display: inline-flex; align-items: center; min-height: 44px;
     color: var(--ink); text-decoration: none; font-weight: 500; white-space: nowrap;

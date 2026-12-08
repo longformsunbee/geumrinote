@@ -2,6 +2,7 @@
 /* /apply/ 이번 주 청약 단지 중도금대출 안내. 데이터: src/data/apply-week.json (청약홈 공고 + 각 단지 입주자모집공고문, 주 1회 갱신).
    중도금 대출 은행·금리는 계약 뒤 정해진다. 확정 전에는 "확정 전"으로 두고, 확인되면 데이터(interim.lender·rate)에 넣어 바로 반영한다.
    잔금대출은 계산하지 않고 "입주지정 첫날 2개월 전부터 지정은행과 협의" 안내로 마무리한다(운영자 요청 2026-12-08). */
+import CategoryTabs from '../../components/CategoryTabs.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Badge from '../../components/Badge.astro';
 import Button from '../../components/Button.astro';
@@ -37,10 +38,12 @@ const consultHref = (c: Complex) =>
   description="이번 주 청약 접수 아파트의 중도금대출 범위, 이자후불제·무이자 조건, 회차별 납부 일정과 주택형별 계약금·중도금·잔금을 한 번에 확인하세요.">
   <section class="hero">
     <div class="wrap">
-      <span class="pill">입주자모집공고문 기준 · {fmtDateKo(w.checkedAt)} 확인</span>
+      <nav aria-label="이동 경로" class="crumb"><a href={url('')}>홈</a><span aria-hidden="true"> › </span><span aria-current="page">청약</span></nav>
+      <CategoryTabs current="apply" />
       <div class="head">
-        <img class="icon" src={url('images/icons/mortgage.png')} alt="" width="72" height="72" decoding="async" />
+        <img class="icon" src={url('images/icons/calculator.png')} alt="" width="72" height="72" decoding="async" />
         <div>
+          <span class="tag">청약 · 금리노트</span> <span class="pill">입주자모집공고문 기준 · {fmtDateKo(w.checkedAt)} 확인</span>
           <h1>이번 주 청약 단지,<br />중도금대출은 어떻게 되나요?</h1>
           <p class="lead">{dayLabel(w.weekFrom)} ~ {dayLabel(w.weekTo)} 청약 접수 단지의 중도금 대출 범위와 이자 조건, 회차별 납부 일정을 공고문에서 정리했습니다. 중도금 대출 은행·금리가 정해지면 이 페이지에 바로 반영합니다.</p>
         </div>
@@ -244,6 +247,7 @@ const consultHref = (c: Complex) =>
 
 <style>
   .hero { background: linear-gradient(180deg, var(--priSoft) 0%, var(--bg) 100%); padding-block: clamp(28px, 5vw, 56px) 8px; }
+  .tag { display: inline-block; padding: 4px 12px; border-radius: var(--radius-pill); background: var(--pri); color: var(--priInk); font-size: .8125rem; font-weight: 700; margin: 0 4px 4px 0; }
   .pill { display: inline-block; padding: 5px 12px; border-radius: var(--radius-pill); background: var(--card); color: var(--pri); font-size: .8125rem; font-weight: 700; box-shadow: var(--shadow); }
   .head { display: flex; gap: 16px; align-items: flex-start; margin-top: 16px; }
   .head .icon { flex: none; width: clamp(56px, 8vw, 72px); height: auto; }
