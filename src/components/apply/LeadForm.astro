@@ -71,6 +71,12 @@ const groups = [...complexes.reduce((m, c) => m.set(c.region ?? '', [...(m.get(c
     </div>
   </div>
   <div class="f">
+    <label for="lf-email">{isW ? '안내 받을 이메일' : '자료 받을 이메일'} <span class="muted">(선택)</span></label>
+    <input id="lf-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="60" placeholder={isW ? '예: name@naver.com' : '예: name@company.co.kr'} />
+    <p class="hint">{isW ? '적어 주시면 우리 단지 중도금 금리 비교 소식을 이메일로도 보내 드려요.' : '적어 주시면 중도금 금리 비교 자료를 이메일로 보내 드려요. 비우면 전화로 안내해 드립니다.'}</p>
+    <p class="err" data-err-email></p>
+  </div>
+  <div class="f">
     <label for="lf-time">연락 가능 시간</label>
     <select id="lf-time" name="time">{TIMES.map((t) => <option value={t}>{t}</option>)}</select>
   </div>
@@ -80,8 +86,8 @@ const groups = [...complexes.reduce((m, c) => m.set(c.region ?? '', [...(m.get(c
     <details class="pv">
       <summary>내용 보기</summary>
       <dl>
-        <div><dt>수집 항목</dt><dd>이름, 휴대폰 번호, 연락 가능 시간, {isW ? '단지명·주택형' : '회사명·단지명·세대수·분양률·실행 예정월·요청 내용'}</dd></div>
-        <div><dt>이용 목적</dt><dd>중도금 금리 비교 정보 안내를 위한 연락</dd></div>
+        <div><dt>수집 항목</dt><dd>이름, 휴대폰 번호, 연락 가능 시간, {isW ? '단지명·주택형' : '회사명·단지명·세대수·분양률·실행 예정월·요청 내용'}, 이메일(적은 경우)</dd></div>
+        <div><dt>이용 목적</dt><dd>중도금 금리 비교 정보 안내를 위한 연락{isW ? '' : '·자료 발송'}, 이메일을 적은 경우 이메일 안내</dd></div>
         <div><dt>보유 기간</dt><dd>안내 종료 후 6개월 이내 파기 (관련 법령에 따라 보관이 필요한 경우 그 기간까지)</dd></div>
         <div><dt>거부할 권리</dt><dd>동의를 거부할 수 있으며, 거부하면 신청할 수 없습니다.</dd></div>
         <div><dt>보관 위치</dt><dd>Google 설문지·스프레드시트 (Google LLC, 해외 서버에 보관될 수 있음)</dd></div>
@@ -96,7 +102,7 @@ const groups = [...complexes.reduce((m, c) => m.set(c.region ?? '', [...(m.get(c
 </form>
 
 <script>
-  import { submitConsult, cleanSummary, CONTACT_PHONE, type ConsultInput, type Field } from '../../lib/consult';
+  import { submitConsult, cleanSummary, isEmail, LEAD_SUMMARY_MAX, CONTACT_PHONE, type ConsultInput, type Field } from '../../lib/consult';
   const form = document.getElementById('lead-form') as HTMLFormElement | null;
   if (form) {
     const isW = form.dataset.mode === 'winner';
@@ -150,16 +156,21 @@ const groups = [...complexes.reduce((m, c) => m.set(c.region ?? '', [...(m.get(c
 
     const v = (n: string) => (f(n)?.value ?? '').trim();
     const summary = (): { text: string; missing: string | null } => {
+      const email = v('email');
+      const emErr = form.querySelector<HTMLElement>('[data-err-email]');
+      if (email && !isEmail(email)) { if (emErr) emErr.textContent = '이메일 주소를 다시 확인해 주세요. (예: name@naver.com)'; return { text: '', missing: '이메일 주소를 확인해 주세요.' }; }
+      if (emErr) emErr.textContent = '';
       if (isW) {
         const cx = f('cx') as HTMLSelectElement;
         const name = cx.value === 'etc' ? v('etc') : cx.value ? cx.selectedOptions[0]?.text ?? '' : '';
         if (!name) return { text: '', missing: cx.value === 'etc' ? '단지명을 입력해 주세요.' : '단지를 골라 주세요.' };
-        return { text: [name, v('ty') && `주택형 ${v('ty')}`].filter(Boolean).join(' | '), missing: null };
+        return { text: cleanSummary([name, email && `이메일 ${email}`, v('ty') && `주택형 ${v('ty')}`].filter(Boolean).join(' | '), LEAD_SUMMARY_MAX), missing: null };
       }
       if (!v('co')) return { text: '', missing: '회사명을 입력해 주세요.' };
       if (!v('cxn')) return { text: '', missing: '단지명을 입력해 주세요.' };
-      const parts = [`${v('role')} ${v('co')}`, v('cxn'), v('hh') && `${v('hh').replace(/\D/g, '')}세대`, v('rt') && `분양률 ${v('rt').replace(/\D/g, '')}%`, v('m1') && `1회차 ${v('m1')}`, v('memo')];
-      return { text: cleanSummary(parts.filter(Boolean).join(' | '), 200), missing: null };
+      // 이메일은 잘리지 않게 앞쪽에 둔다
+      const parts = [`${v('role')} ${v('co')}`, email && `이메일 ${email}`, v('cxn'), v('hh') && `${v('hh').replace(/\D/g, '')}세대`, v('rt') && `분양률 ${v('rt').replace(/\D/g, '')}%`, v('m1') && `1회차 ${v('m1')}`, v('memo')];
+      return { text: cleanSummary(parts.filter(Boolean).join(' | '), LEAD_SUMMARY_MAX), missing: null };
     };
     const say = (t: string, ok = false) => { msg.textContent = t; msg.classList.toggle('ok', ok); };
     const showErrors = (errs: Partial<Record<Field, string>>) => {
@@ -192,7 +203,7 @@ const groups = [...complexes.reduce((m, c) => m.set(c.region ?? '', [...(m.get(c
       go.disabled = false;
       if (r.ok) {
         showErrors({});
-        say(isW ? `${input.name}님, 신청이 접수되었습니다. 중도금 금리 비교 소식이 확인되면 연락드리겠습니다.` : `${input.name}님, 요청이 접수되었습니다. 담당 직원이 연락드려 중도금 금리 비교 자료를 안내해 드리겠습니다.`, true);
+        say(isW ? `${input.name}님, 신청이 접수되었습니다. 중도금 금리 비교 소식이 확인되면 ${v('email') ? '이메일과 전화로' : ''} 연락드리겠습니다.`.replace('  ', ' ') : (v('email') ? `${input.name}님, 요청이 접수되었습니다. 중도금 금리 비교 자료를 적어 주신 이메일로 보내 드리겠습니다.` : `${input.name}님, 요청이 접수되었습니다. 담당 직원이 연락드려 중도금 금리 비교 자료를 안내해 드리겠습니다.`), true);
         form.reset();
         return;
       }

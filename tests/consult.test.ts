@@ -90,3 +90,14 @@ describe('전송', () => {
   it('동의 값 형식', () => expect(consentValue(new Date(2027, 0, 5, 9, 3))).toBe('동의함 (2027-01-05 09:03)'));
   it('validate 정상 값은 오류 없음', () => expect(validate(OK)).toEqual({}));
 });
+
+import { isEmail, LEAD_SUMMARY_MAX } from '../src/lib/consult';
+describe('중도금 신청서 이메일', () => {
+  it('이메일 형식 검사', () => {
+    expect(isEmail('name@company.co.kr')).toBe(true);
+    expect(isEmail(' a.b@naver.com ')).toBe(true);
+    expect(isEmail('name@company')).toBe(false);
+    expect(isEmail('name company@x.com')).toBe(false);
+  });
+  it('신청서 요약은 300자까지 보낸다', () => { expect(LEAD_SUMMARY_MAX).toBe(300); });
+});

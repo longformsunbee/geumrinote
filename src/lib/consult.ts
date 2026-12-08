@@ -32,6 +32,10 @@ export const LEAD_PRODUCTS = [
   { v: 'interimPartner', label: '중도금 금리 비교 자료 요청(시행사·분양)' },
   { v: 'interimWinner', label: '중도금 금리 비교 신청(당첨자)' },
 ] as const;
+/** 중도금 신청서 요약 글자 수 한도(회사·단지·이메일·요청 내용이 들어간다) */
+export const LEAD_SUMMARY_MAX = 300;
+/** 이메일 형식 검사(선택 항목이라 빈 값은 통과) */
+export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.trim());
 export const isLead = (v: string) => LEAD_PRODUCTS.some((p) => p.v === v);
 export const productLabel = (v: string) => [...PRODUCTS, ...LEAD_PRODUCTS].find((p) => p.v === v)?.label ?? null;
 
@@ -83,7 +87,7 @@ export function validate(i: ConsultInput): Errors {
 /** 보낼 값 5개 */
 export function buildValues(i: ConsultInput, now: Date): Record<Field, string> {
   const label = productLabel(i.product) ?? '';
-  const sum = i.attachSummary ? cleanSummary(i.summary, isLead(i.product) ? 200 : 80) : '';
+  const sum = i.attachSummary ? cleanSummary(i.summary, isLead(i.product) ? LEAD_SUMMARY_MAX : 80) : '';
   return {
     name: i.name.trim().slice(0, 40),
     phone: formatPhone(i.phone) ?? '',
