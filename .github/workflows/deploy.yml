@@ -7,6 +7,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # 매일 자료 자동 갱신(data-update.yml)이 커밋한 뒤 불러 쓴다(GITHUB_TOKEN 푸시는 push 트리거를 깨우지 않으므로)
+  workflow_call:
 
 permissions:
   contents: read
@@ -23,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - uses: actions/setup-node@v5
         with:
           node-version: 24

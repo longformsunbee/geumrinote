@@ -92,6 +92,10 @@ def main():
     items = out['items']
     if '--redo' in sys.argv:
         items.clear()  # PDF는 캐시에서 다시 읽는다
+    # 목록에서 빠진 단지(입주가 지난 단지 등)는 정리본에서도 뺀다
+    live = {c['id'] for c in arch['complexes']}
+    for k in [k for k in items if k not in live]:
+        del items[k]
     todo = [c for c in arch['complexes'] if c['id'] not in items]
     todo.sort(key=lambda c: (0 if c['region'].startswith(CAP) else 1, -(c['households'] or 0)))
     done = ok = 0

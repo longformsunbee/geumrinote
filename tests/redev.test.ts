@@ -8,7 +8,7 @@ describe('재건축·재개발 구역 목록', () => {
     expect(redev.projects.length).toBeGreaterThan(0);
     const ids = new Set<string>();
     for (const p of redev.projects) {
-      expect(p.id).toMatch(/^[가-힣]+-n?\d+$/);
+      expect(p.id).toMatch(/^[가-힣]+-[A-Za-z0-9_-]+$/);
       expect(SIDO_ORDER).toContain(p.sido);
       expect(p.name.length).toBeGreaterThan(0);
       expect(ids.has(p.id)).toBe(false); ids.add(p.id);

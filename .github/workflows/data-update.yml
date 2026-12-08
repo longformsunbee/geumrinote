@@ -1,0 +1,100 @@
+# 매일 아침 자료 자동 갱신 → 문제없으면 자동 배포 (2026-12-09 운영자 결정)
+# - 청약: 청약홈 분양정보 API(최근 12개월 단지) + 새 단지 모집공고문의 중도금 납부일
+# - 재건축·재개발: 서울 정비몽땅 목록(매일), 국토교통부 전국 도시정비사업 통합 데이터(수도권 밖)
+# 한 자료라도 받지 못하거나 수치가 급감하면 그 자료는 반영하지 않고 GitHub 이슈로 알린다(이슈가 생기면 저장소 주인에게 메일이 간다).
+# 청약홈 API 인증키는 저장소 Settings → Secrets and variables → Actions 의 ONBID_KEY 에 넣는다.
+name: Daily data update
+
+on:
+  schedule:
+    - cron: '0 21 * * *'   # 매일 06:00 (한국 시간)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install pypdf==6.*
+
+      - name: 청약 단지 목록 (청약홈 API)
+        id: apply
+        continue-on-error: true
+        env:
+          ONBID_KEY: ${{ secrets.ONBID_KEY }}
+        run: |
+          if [ -z "$ONBID_KEY" ]; then echo "ONBID_KEY 비밀값이 없습니다"; exit 1; fi
+          node scripts/fetch-apply-archive.mjs
+      - name: 새 단지 중도금 납부일 (모집공고문)
+        id: interim
+        if: steps.apply.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/fetch-interim-schedule.py 80
+      - name: 서울 정비사업 (정비몽땅)
+        id: seoul
+        continue-on-error: true
+        run: python scripts/update-redev-seoul.py
+      - name: 수도권 밖 정비사업 (국토교통부)
+        id: national
+        continue-on-error: true
+        run: python scripts/fetch-redev-national.py
+      - name: 수치 급감 점검
+        id: sanity
+        continue-on-error: true
+        run: node scripts/check-data-drop.mjs
+
+      - name: 문제 있는 자료는 되돌림
+        run: |
+          [ "${{ steps.apply.outcome }}" = success ] || git checkout -- src/data/apply-archive.json
+          [ "${{ steps.interim.outcome }}" = success ] || git checkout -- src/data/apply-interim.json
+          [ "${{ steps.seoul.outcome }}" = success ] || git checkout -- src/data/redevelopment.json
+          [ "${{ steps.national.outcome }}" = success ] || git checkout -- src/data/redevelopment-national.json
+          if [ "${{ steps.sanity.outcome }}" != success ]; then git checkout -- src/data/; fi
+      - name: 테스트·빌드
+        run: npm run build
+      - name: 커밋
+        id: commit
+        run: |
+          if git diff --quiet -- src/data; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git config user.name "geumrinote-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data
+          git commit -m "자료 자동 갱신 $(TZ=Asia/Seoul date +%F)"
+          git push origin HEAD:main
+          # 작업 브랜치(v2)가 뒤처져 있기만 하면 같이 올려 둔다(앞선 작업이 있으면 건드리지 않음)
+          git fetch -q origin v2 && git merge-base --is-ancestor origin/v2 HEAD && git push origin HEAD:v2 || echo "v2는 따로 합쳐야 합니다"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: 문제 알림 (이슈)
+        if: always() && (steps.apply.outcome == 'failure' || steps.interim.outcome == 'failure' || steps.seoul.outcome == 'failure' || steps.national.outcome == 'failure' || steps.sanity.outcome == 'failure' || failure())
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --title "자료 자동 갱신 문제 $(TZ=Asia/Seoul date +%F)" --body "$(printf '청약 목록: %s\n중도금 납부일: %s\n서울 정비사업: %s\n전국 정비사업: %s\n급감 점검: %s\n\n실패한 자료는 반영하지 않았습니다. 기록: %s/%s/actions/runs/%s' '${{ steps.apply.outcome }}' '${{ steps.interim.outcome }}' '${{ steps.seoul.outcome }}' '${{ steps.national.outcome }}' '${{ steps.sanity.outcome }}' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
+
+  deploy:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    uses: ./.github/workflows/deploy.yml

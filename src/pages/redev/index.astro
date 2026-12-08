@@ -37,7 +37,7 @@ const WHO = [
       <div class="head">
         <img class="icon" src={url('images/icons/guide.png')} alt="" width="72" height="72" decoding="async" />
         <div>
-          <span class="tag">재건축·재개발 · 금리노트</span> <span class="pill">정비사업 공개 자료 기준 · 수도권 {fmtDateKo(redev.capital.checkedAt)} 확인</span>
+          <span class="tag">재건축·재개발 · 금리노트</span> <span class="pill">정비사업 공개 자료 기준 · 서울 {fmtDateKo(redev.capital.checkedAt)} 확인</span>
           <h1>우리 구역 이주비·사업비·중도금,<br />금리 비교 자료를 받아 보세요</h1>
           <p class="lead">조합원은 이주비·사업비대출, 일반분양자는 중도금대출 금리가 궁금합니다. 구역을 찾아 신청하면 여러 금융사의 금리 비교 자료를 이메일이나 전화로 안내해 드립니다.</p>
         </div>
@@ -76,7 +76,7 @@ const WHO = [
 
     <section class="find" aria-labelledby="find-title">
       <h2 id="find-title">우리 구역 찾기</h2>
-      <p class="small muted">전국 정비사업 구역 <b class="num">{list.length}</b>곳이에요. 서울·경기·인천 {nCap}곳은 조합 설립 이후 구역을 단계 일자·시공사까지, 그 밖의 지역 {nEtc}곳은 정비구역 지정 단계부터 모았어요. 구역명·시군구·동 이름이나 시공사로 찾아 보세요.</p>
+      <p class="small muted">전국 정비사업 구역 <b class="num">{list.length}</b>곳이에요. 서울은 정비몽땅에서 매일 새로 읽고, 경기·인천은 조합 설립 이후 구역을, 그 밖의 지역 {nEtc}곳은 국토교통부 자료로 모았어요. 구역명·시군구·동 이름이나 시공사로 찾아 보세요.</p>
       <div class="find-bar">
         <label class="sr" for="find-q">구역 검색</label>
         <input id="find-q" type="search" placeholder="예: 개포, 노량진, 성수, 래미안" autocomplete="off" data-find-q />
