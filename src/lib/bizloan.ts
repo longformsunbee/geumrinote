@@ -61,26 +61,57 @@ export const BIZ_YEARS = [3, 5] as const;
 
 export interface PartnerLimit {
   partner: Partner;
-  /** 시세 × 비율 */
+  /** 시세 × 비율 (선순위 한도) */
   gross: number;
-  /** 방 1개 공제액 (공제하지 않으면 0) */
+  /** 방 1개 공제 또는 세입자 보증금 */
   deduct: number;
-  /** 기존 담보대출 */
+  deductLabel: string;
+  /** 선순위(대환): 기존 담보대출 잔액 · 후순위: 기존 대출 채권최고액 합계 */
   existing: number;
+  existingLabel: string;
   /** 새로 받을 수 있는 예상 금액 (0 미만이면 0) */
   available: number;
 }
 
 const floorMan = (v: number) => Math.floor(v / 10_000) * 10_000;
 
-export function partnerLimits(o: { price: number; existing: number; biz: BizType; region: PzRegion }): PartnerLimit[] {
+/** 채권최고액을 모를 때 쓰는 비율 (대출 잔액의 120%) */
+export const CLAIM_RATIO = 1.2;
+
+/**
+ * 선순위(기존 대출 대환): 시세×비율 − 방 1개 − 기존 대출 잔액
+ * 후순위(기존 대출 유지): 시세×비율 − 기존 대출 채권최고액 − max(세입자 보증금, 방 1개 최우선변제금)
+ */
+export function partnerLimits(o: { price: number; existing: number; biz: BizType; region: PzRegion; sub?: { claims: number; deposit: number } }): PartnerLimit[] {
   const room = PRIORITY[o.region].amount;
   return partners(o.biz).map((p) => {
     const gross = floorMan((o.price * p.ratio) / 100);
+    if (o.sub) {
+      const byDeposit = o.sub.deposit > room;
+      const deduct = byDeposit ? o.sub.deposit : room;
+      return { partner: p, gross, deduct, deductLabel: byDeposit ? '세입자 보증금' : '방 1개 공제', existing: o.sub.claims, existingLabel: '기존 대출 채권최고액',
+        available: Math.max(0, gross - o.sub.claims - deduct) };
+    }
     const deduct = p.roomDeduct ? room : 0;
-    const available = Math.max(0, gross - deduct - o.existing);
-    return { partner: p, gross, deduct, existing: o.existing, available };
+    return { partner: p, gross, deduct, deductLabel: '방 1개 공제', existing: o.existing, existingLabel: '기존 담보대출 (대환)',
+      available: Math.max(0, gross - deduct - o.existing) };
   });
+}
+
+/** 후순위 계산용: 위저드 답 → 채권최고액 합계(모르면 잔액×120%)와 세입자 보증금 */
+export function subInput(a: Record<string, string>): { claims: number; estimated: boolean; deposit: number } {
+  const n = Number(a.ln) || 1;
+  let claims = 0, estimated = false;
+  for (let i = 1; i <= n; i++) {
+    const cm = a[`cm${i}`];
+    if (cm && cm !== 'unk') claims += Number(cm);
+    else {
+      estimated = true;
+      const bal = n === 1 ? Number(a.mbal) : Number(a[`lb${i}`]) || 0;
+      claims += Math.round(bal * CLAIM_RATIO);
+    }
+  }
+  return { claims, estimated, deposit: a.ten === 'y' ? Number(a.tdep) || 0 : 0 };
 }
 
 /** 만기일시상환: 매달 이자만 내고 원금은 만기에 한 번에 갚는다 */

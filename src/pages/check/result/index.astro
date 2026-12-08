@@ -32,7 +32,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   import { PURPOSE_PRODUCT } from '../../../lib/consult';
   import { head as tlHead, stageList, stagesFor, downloadIcs, icsDoneText, NOTE } from '../../../scripts/timeline-view';
   import { url } from '../../../lib/nav';
-  import { pzRegion, partnerLimits, interestOnly, PRIORITY, PRIORITY_BASIS, BIZ_RATES, BIZ_YEARS, type BizType } from '../../../lib/bizloan';
+  import { pzRegion, partnerLimits, interestOnly, PRIORITY, PRIORITY_BASIS, BIZ_RATES, BIZ_YEARS, subInput, type BizType } from '../../../lib/bizloan';
   import regJson from '../../../data/regulation.json';
   let tlStages: DatedStage[] = [];
 
@@ -169,19 +169,23 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     const price = Number(a.price), existing = Number(a.mbal), need = Number(a.amt);
     const { region, assumed } = pzRegion(a.sido, a.pzg ?? a.pzi);
     const room = PRIORITY[region];
-    const rows = partnerLimits({ price, existing, biz: a.biz as BizType, region });
+    const isSub = a.rank === 'sub';
+    const sub = isSub ? subInput(a) : null;
+    const rows = partnerLimits({ price, existing, biz: a.biz as BizType, region, sub: sub ? { claims: sub.claims, deposit: sub.deposit } : undefined });
     const card = (r: (typeof rows)[number]) => {
       const fit = r.available >= need;
       return `<div class="card"><h3>${esc(r.partner.name)}</h3>
         <p class="big amt ${r.available > 0 ? 'good' : 'bad'}">${r.available > 0 ? `약 ${manwon(r.available)}` : '추가 한도 없음'}</p>
-        <p>${esc(r.partner.formula)}</p>
+        <p>${isSub ? `후순위: 시세의 ${r.partner.ratio}% − 기존 채권최고액 − 보증금·최우선변제금 중 큰 값` : esc(r.partner.formula)}</p>
         <dl><div><dt>시세 × ${r.partner.ratio}%</dt><dd>${manwon(r.gross)}</dd></div>
-        <div><dt>방 1개 공제</dt><dd>${r.deduct ? `−${manwon(r.deduct)}` : '없음'}</dd></div>
-        ${r.existing ? `<div><dt>기존 담보대출</dt><dd>−${manwon(r.existing)}</dd></div>` : ''}
+        ${r.existing ? `<div><dt>${r.existingLabel}${isSub && sub!.estimated ? ' (추정 포함)' : ''}</dt><dd>−${manwon(r.existing)}</dd></div>` : ''}
+        <div><dt>${r.deductLabel}</dt><dd>${r.deduct ? `−${manwon(r.deduct)}` : '없음'}</dd></div>
         <div><dt>필요한 대출금 ${manwon(need)}</dt><dd class="${fit ? 'good' : 'bad'}">${fit ? '예상 한도 안' : `${manwon(need - r.available)} 부족`}</dd></div></dl>
         <p>금리: ${esc(r.partner.rateNote)}</p></div>`;
     };
     const warns: string[] = [];
+    if (isSub && sub!.estimated) warns.push(`채권최고액을 모르는 대출은 잔액의 120%로 계산했어요. 등기부등본의 채권최고액을 넣으면 더 정확합니다.`);
+    if (isSub) warns.push(sub!.deposit > room.amount ? `세입자 보증금 ${manwon(sub!.deposit)}이 최우선변제금 ${manwon(room.amount)}보다 커서 보증금을 뺐어요.` : `${sub!.deposit ? `세입자 보증금 ${manwon(sub!.deposit)}이 최우선변제금보다 작아` : '세입자가 없어'} 방 1개 최우선변제금 ${manwon(room.amount)}을 뺐어요.`);
     if (assumed) warns.push(`세부 지역을 몰라 방 1개 공제액을 ${manwon(room.amount)}(과밀억제권역 기준)으로 계산했어요. 지역에 따라 공제액이 더 작을 수 있습니다.`);
     if (a.zone !== 'non') warns.push('규제지역 주택을 담보로 하면 별도 한도 규제가 적용돼 실제 한도가 더 낮을 수 있습니다.');
     if (a.age === 'lt1') warns.push('업력 1년 미만은 금융사마다 취급 기준이 달라 심사에서 확인이 필요합니다.');
@@ -190,8 +194,8 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     const io = (r: number) => interestOnly(base, r, 1).monthly;
     const yrs = BIZ_YEARS.map((y) => `<th scope="col" class="hide-s">${y}년 이자 합계</th>`).join('');
     const tr = (r: number) => `<tr><td>연 ${r.toFixed(1)}%</td><td><b>${won(io(r))}</b></td>${BIZ_YEARS.map((y) => `<td class="hide-s">${manwon(interestOnly(base, r, y).total)}</td>`).join('')}</tr>`;
-    return `<h2>협력 금융사 기준 예상 한도</h2>
-      <p class="note" style="margin-top:0">시세 ${manwon(price)} · ${a.biz === 'corp' ? '법인' : '개인사업자'} · 방 1개 공제 ${manwon(room.amount)} (${esc(room.label)}, ${PRIORITY_BASIS} 소액임차인 최우선변제금)</p>
+    return `<h2>협력 금융사 기준 예상 ${isSub ? '후순위 ' : ''}한도</h2>
+      <p class="note" style="margin-top:0">시세 ${manwon(price)} · ${a.biz === 'corp' ? '법인' : '개인사업자'} · ${isSub ? '기존 대출 유지(후순위)' : existing ? '기존 대출 대환(선순위)' : '선순위'} · 최우선변제금 ${manwon(room.amount)} (${esc(room.label)}, ${PRIORITY_BASIS} 소액임차인 최우선변제금)</p>
       <div class="cards">${rows.map(card).join('')}</div>
       ${warns.map((w) => `<div class="why warn">${esc(w)}</div>`).join('')}
       <p class="note">뱅크아파트와 협력하는 금융사의 안내 기준으로 계산한 참고값입니다. 실제 한도는 감정가, 신용, 상환능력, 자금 용도 심사로 정해집니다.</p>
@@ -313,6 +317,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     else if (a.p === 'jeonse') parts.push(`보증금 ${manwon(Number(a.dep))}`);
     else if (a.price) parts.push(`${a.p === 'buy' ? '' : '시세 '}${manwon(Number(a.price))}`);
     if (a.p === 'biz') parts.push(a.biz === 'corp' ? '법인' : '개인사업자');
+    if (a.p === 'biz' && a.rank) parts.push(a.rank === 'sub' ? '후순위' : '대환 선순위');
     const d = dday(a, today);
     if (d !== null) parts.push(dLabel(d));
     if (a.amt) parts.push(`필요 ${manwon(Number(a.amt))}`);

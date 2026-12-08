@@ -15,7 +15,7 @@ describe('질문 흐름', () => {
       buy: BUY,
       refi: { p: 'refi', bal: '250000000', rate: '5.6', rem: '25', rm: 'eq', ld: '2025-10-01', fee: '1.2', ex: 'none', price: '600000000', inc: '70000000' },
       living: { p: 'living', ht: 'apt', sido: 'busan', zone: 'non', price: '500000000', mbal: '0', inc: '60000000', debt: '0', amt: '50000000' },
-      biz: { p: 'biz', biz: 'ind', age: 'gt3', sido: 'incheon', pzi: 'dense', zone: 'unk', price: '700000000', mbal: '100000000', amt: '100000000', use: 'op' },
+      biz: { p: 'biz', biz: 'ind', age: 'gt3', sido: 'incheon', pzi: 'dense', zone: 'unk', price: '700000000', mbal: '100000000', rank: 'senior', amt: '100000000', use: 'op' },
       jeonse: { p: 'jeonse', dep: '250000000', sido: 'daejeon', nh: 'y', inc: '45000000', joint: 'y', amt: '150000000', mar: 'n', birth: 'n', kids: '0' },
     };
     for (const a of Object.values(full)) {

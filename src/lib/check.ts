@@ -102,7 +102,7 @@ const Q: Record<string, Question> = {
   ex: { id: 'ex', title: '중도상환수수료 면제 조건이 있나요?', label: '수수료 면제', kind: 'choice', options: [
     { v: 'none', label: '없음' }, { v: 'annual10', label: '매년 원금 10%까지 면제' }, { v: 'half', label: '수수료 50% 감면' }, { v: 'unk', label: '잘 모르겠어요' }] },
   // 생활자금 · 사업자금
-  mbal: { id: 'mbal', title: '이 집에 있는 기존 담보대출 잔액은 얼마인가요?', label: '기존 담보대출', kind: 'money', unit: '원', max: MONEY_MAX, def: 0, alt: { v: '0', label: '없음' } },
+  mbal: { id: 'mbal', title: '이 집에 있는 기존 담보대출 잔액(합계)은 얼마인가요?', label: '기존 담보대출', kind: 'money', unit: '원', max: MONEY_MAX, def: 0, alt: { v: '0', label: '없음' } },
   biz: { id: 'biz', title: '사업자 유형은 무엇인가요?', label: '사업자 유형', kind: 'choice', options: [{ v: 'ind', label: '개인사업자' }, { v: 'corp', label: '법인' }] },
   age: { id: 'age', title: '사업한 지 얼마나 됐나요?', label: '업력', kind: 'choice', options: [
     { v: 'lt1', label: '1년 미만' }, { v: '1to3', label: '1~3년' }, { v: 'gt3', label: '3년 이상' }] },
@@ -115,6 +115,23 @@ const Q: Record<string, Question> = {
     help: '한도에서 빼는 소액임차보증금(최우선변제금)이 지역마다 달라요.',
     options: [{ v: 'dense', label: '인천 대부분 (과밀억제권역)' },
       { v: 'metro', label: '인천경제자유구역 등 과밀억제권역이 아닌 곳' }, { v: 'other', label: '강화군·옹진군' }, { v: 'unk', label: '잘 모르겠어요', desc: '공제액이 큰 쪽으로 계산해요' }] },
+  // 사업자금: 기존 대출이 있으면 대환(선순위)인지 유지(후순위)인지 묻는다
+  rank: { id: 'rank', title: '기존 담보대출은 어떻게 하실 건가요?', label: '기존 대출 처리', kind: 'choice', when: (a) => Number(a.mbal) > 0,
+    options: [{ v: 'senior', label: '기존 대출을 갚고(대환) 선순위로 받을래요', desc: '새 대출로 기존 대출을 정리' },
+      { v: 'sub', label: '기존 대출은 그대로 두고 후순위로 받을래요', desc: '기존 대출 뒤에 추가로 받기' }] },
+  ln: { id: 'ln', title: '기존 담보대출은 몇 건인가요?', label: '기존 대출 건수', kind: 'choice', when: (a) => a.rank === 'sub',
+    options: [{ v: '1', label: '1건' }, { v: '2', label: '2건' }, { v: '3', label: '3건' }] },
+  ...Object.fromEntries([1, 2, 3].flatMap((i) => {
+    const nth = i === 1 ? '첫 번째' : i === 2 ? '두 번째' : '세 번째';
+    const cm: Question = { id: `cm${i}`, title: `${nth} 대출의 채권최고액은 얼마인가요?`, label: `대출 ${i} 채권최고액`, kind: 'money', unit: '원', max: MONEY_MAX,
+      help: '등기부등본 을구의 "채권최고액"입니다. 모르면 아래 버튼을 누르세요. 대출 잔액의 120%로 자동 계산해요.',
+      alt: { v: 'unk', label: '잘 모르겠어요 (잔액의 120%로 계산)' }, when: (a) => a.rank === 'sub' && Number(a.ln) >= i };
+    const lb: Question = { id: `lb${i}`, title: `${nth} 대출의 남은 잔액은 얼마인가요?`, label: `대출 ${i} 잔액`, kind: 'money', unit: '원', max: MONEY_MAX,
+      help: '이 금액의 120%를 채권최고액으로 보고 계산해요.', when: (a) => a.rank === 'sub' && Number(a.ln) >= i && Number(a.ln) > 1 && a[`cm${i}`] === 'unk' };
+    return [[`cm${i}`, cm], [`lb${i}`, lb]];
+  })),
+  ten: { id: 'ten', title: '이 집에 세입자가 있나요?', label: '세입자', kind: 'choice', when: (a) => a.rank === 'sub', options: YN },
+  tdep: { id: 'tdep', title: '세입자 보증금은 얼마인가요?', label: '세입자 보증금', kind: 'money', unit: '원', max: MONEY_MAX, when: (a) => a.rank === 'sub' && a.ten === 'y' },
   use: { id: 'use', title: '자금은 어디에 쓰실 건가요?', label: '자금 용도', kind: 'choice', options: [
     { v: 'op', label: '운전자금', desc: '인건비·재료비 등 운영비' }, { v: 'fac', label: '시설자금', desc: '설비·인테리어 등' }] },
   // 전세
@@ -129,7 +146,7 @@ const FLOW: Record<Purpose, (string | [string, (a: Answers) => boolean])[]> = {
     ['mar', isPolicyOn], ['birth', isPolicyOn], ['kids', isPolicyOn]],
   refi: ['bal', 'rate', 'rem', 'rm', 'ld', 'fee', 'ex', 'price', 'inc'],
   living: ['ht', 'sido', 'zone', 'price', 'mbal', 'inc', 'debt', 'amt'],
-  biz: ['biz', 'age', 'sido', 'pzg', 'pzi', 'zone', 'price', 'mbal', 'amt', 'use'],
+  biz: ['biz', 'age', 'sido', 'pzg', 'pzi', 'zone', 'price', 'mbal', 'rank', 'ln', 'cm1', 'lb1', 'cm2', 'lb2', 'cm3', 'lb3', 'ten', 'tdep', 'amt', 'use'],
   jeonse: ['dep', 'sido', 'nh', 'inc', 'joint', 'amt', 'mar', 'birth', 'kids'],
 };
 
