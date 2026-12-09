@@ -172,7 +172,9 @@ const consultHref = (c: Complex) =>
         const [lo, hi] = priceRange(c);
         const area = areaOf(c);
         const it = c.interim;
-        const ik = INTEREST[it.interest ?? 'none'];
+        // 준공 후 분양처럼 중도금이 없는 단지(interim 0, count 0)
+        const noMid = it.count === 0;
+        const ik = noMid ? { tone: 'neutral' as const, label: '중도금 없음', text: '준공 후 분양이라 중도금이 없어요. 계약금을 낸 뒤 잔금을 한 번에 내요.' } : INTEREST[it.interest ?? 'none'];
         const balPct = 100 - it.deposit - it.interim;
         return (
           <li class="cx" data-area={area} id={`c${c.id}`}>
@@ -187,7 +189,7 @@ const consultHref = (c: Complex) =>
             </div>
 
             <dl class="sched">
-              <div><dt>특별공급</dt><dd class="num">{dayLabel(c.specialDate)}</dd></div>
+              <div><dt>특별공급</dt><dd class="num">{c.specialDate ? dayLabel(c.specialDate) : <span class="muted">없음</span>}</dd></div>
               <div><dt>1순위</dt><dd class="num">{dayLabel(c.firstDate)}</dd></div>
               <div><dt>당첨 발표</dt><dd class="num">{dayLabel(c.winnerDate)}</dd></div>
               <div><dt>입주 예정</dt><dd class="num">{ymLabel(c.moveIn)}</dd></div>
@@ -196,10 +198,10 @@ const consultHref = (c: Complex) =>
             <section class="mid" aria-label={`${c.name} 중도금대출`}>
               <h3><img src={url('images/icons/calculator.png')} alt="" width="28" height="28" decoding="async" />중도금대출</h3>
               <dl class="facts">
-                <div><dt>대출 범위</dt><dd>{it.loanRatio ? <>분양가의 <b class="num">{it.loanRatio}%</b> 이내</> : <span class="muted">공고문에 없음</span>}</dd></div>
+                <div><dt>대출 범위</dt><dd>{noMid ? <span class="muted">중도금 없음</span> : it.loanRatio ? <>분양가의 <b class="num">{it.loanRatio}%</b> 이내</> : <span class="muted">공고문에 없음</span>}</dd></div>
                 <div><dt>이자 조건</dt><dd><Badge tone={ik.tone}>{ik.label}</Badge></dd></div>
-                <div><dt>대출 은행</dt><dd>{it.lender ?? <span class="tbd">확정 전</span>}</dd></div>
-                <div><dt>금리</dt><dd>{it.rate ? <b class="num">{it.rate}</b> : <span class="tbd">확정 전</span>}{it.rateUpdatedAt && <small class="muted num"> ({fmtDateDot(it.rateUpdatedAt)} 확인)</small>}</dd></div>
+                <div><dt>대출 은행</dt><dd>{noMid ? <span class="muted">해당 없음</span> : it.lender ?? <span class="tbd">확정 전</span>}</dd></div>
+                <div><dt>금리</dt><dd>{noMid ? <span class="muted">해당 없음</span> : it.rate ? <b class="num">{it.rate}</b> : <span class="tbd">확정 전</span>}{it.rateUpdatedAt && <small class="muted num"> ({fmtDateDot(it.rateUpdatedAt)} 확인)</small>}</dd></div>
               </dl>
               <ol class="rounds" aria-label="중도금 회차별 납부 예정">
                 <li class="dep"><span>계약금</span><b class="num">{it.deposit}%</b></li>
@@ -219,7 +221,7 @@ const consultHref = (c: Complex) =>
                 <span role="columnheader">주택형</span>
                 <span role="columnheader">분양가</span>
                 <span role="columnheader">계약금 {it.deposit}%</span>
-                <span role="columnheader">중도금 {it.interim}%{it.loanRatio ? ' (대출)' : ''}</span>
+                <span role="columnheader">{noMid ? '중도금' : `중도금 ${it.interim}%${it.loanRatio ? ' (대출)' : ''}`}</span>
                 <span role="columnheader">잔금 {balPct}%</span>
                 <span role="columnheader">{it.interest === 'after' ? '후불 이자(예상)' : '중도금 이자'}</span>
               </div>
@@ -230,12 +232,12 @@ const consultHref = (c: Complex) =>
                     <span role="cell" class="ty"><b>{t.type}</b><small class="muted num">전용 {t.area}㎡ · {pyeong(t.area)}평</small></span>
                     <span role="cell" class="num pr" data-l="분양가">{short(t.price)}</span>
                     <span role="cell" class="num dp" data-l={`계약금 ${it.deposit}%`}>{short(p.deposit)}</span>
-                    <span role="cell" class="num im" data-l={`중도금 ${it.interim}%`}><span>{short(p.interim)}<small class="muted"> 회당 {short(p.perRound)}</small></span></span>
+                    <span role="cell" class="num im" data-l={`중도금 ${it.interim}%`}>{noMid ? <span class="muted">없음</span> : <span>{short(p.interim)}<small class="muted"> 회당 {short(p.perRound)}</small></span>}</span>
                     <span role="cell" class="num bl" data-l={`잔금 ${balPct}%`}>{short(p.balance)}</span>
                     <span role="cell" class="num ai" data-l={it.interest === 'after' ? '후불 이자(예상)' : '중도금 이자'}>
                       {it.interest === 'after'
                         ? AFTER_RATES.map((r) => <span data-r={String(r)} hidden={r !== DEF_RATE}>약 {short(afterInterest(t.price, it, c.moveIn, r))}</span>)
-                        : <span class="muted">{it.interest === 'free' ? '무이자' : '안내 전'}</span>}
+                        : <span class="muted">{noMid ? '해당 없음' : it.interest === 'free' ? '무이자' : '안내 전'}</span>}
                     </span>
                   </div>
                 );

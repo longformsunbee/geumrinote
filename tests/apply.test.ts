@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { applyWeek, payPlan, afterInterest, areaOf, dayLabel, pyeong, ymShort } from '../src/lib/apply';
+import { applyWeek, allWeeks, pickWeek, payPlan, afterInterest, areaOf, dayLabel, pyeong, ymShort } from '../src/lib/apply';
 
 describe('이번 주 청약 단지 중도금', () => {
   it('단지마다 분양가·중도금 회차·납부일이 있다', () => {
     expect(applyWeek.complexes.length).toBeGreaterThan(0);
-    for (const c of applyWeek.complexes) {
+    for (const c of allWeeks.flatMap((w) => w.complexes)) {
       expect(c.types.length).toBeGreaterThan(0);
       for (const t of c.types) expect(t.price).toBeGreaterThan(100_000_000);
       expect(c.interim.dates.length).toBe(c.interim.count);
       expect(c.interim.deposit + c.interim.interim).toBeLessThan(100);
       expect([...c.interim.dates].sort()).toEqual(c.interim.dates);
-      expect(c.interim.dates.at(-1)! < `${c.moveIn}-32`).toBe(true);
+      if (c.interim.count) expect(c.interim.dates.at(-1)! < `${c.moveIn}-32`).toBe(true);
       expect(c.noticeUrl).toMatch(/^https:\/\//);
     }
   });
@@ -33,5 +33,17 @@ describe('이번 주 청약 단지 중도금', () => {
     expect(dayLabel('2026-12-07~2026-12-08')).toBe('12.07(월) ~ 12.08(화)');
     expect(pyeong(84.89)).toBe(25.7);
     expect(ymShort('2027-05-19')).toBe('27.05');
+  });
+});
+
+describe('pickWeek', () => {
+  const w = (weekFrom: string, n = 1) => ({ weekFrom, weekTo: '', checkedAt: '', source: '', sourceUrl: '', zoneBasis: '', complexes: Array(n).fill({}) }) as any;
+  it('다음 주 시작일 전에는 이번 주, 시작일부터는 다음 주', () => {
+    const ws = [w('2026-12-07'), w('2026-12-14')];
+    expect(pickWeek(ws, '2026-12-13').weekFrom).toBe('2026-12-07');
+    expect(pickWeek(ws, '2026-12-14').weekFrom).toBe('2026-12-14');
+  });
+  it('다음 주 파일이 비어 있으면 이번 주를 그대로 쓴다', () => {
+    expect(pickWeek([w('2026-12-07'), w('2026-12-14', 0)], '2026-12-15').weekFrom).toBe('2026-12-07');
   });
 });

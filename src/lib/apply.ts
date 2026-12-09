@@ -3,6 +3,9 @@
 // 중도금 대출 은행·금리는 계약 뒤 정해지므로 확정 전에는 null 로 두고, 확인되면 데이터에 넣어 바로 반영한다.
 import { isCapital } from './check';
 import applyJson from '../data/apply-week.json';
+// 다음 주 단지를 미리 넣어 두는 파일. 빌드하는 날(한국 시간)이 weekFrom 이상이면 이 파일이 '이번 주'가 된다
+// (매일 아침 자동 갱신 때 다시 빌드되므로 월요일 아침에 저절로 넘어간다). 다 넘어간 뒤 apply-week.json 으로 옮긴다.
+import nextJson from '../data/apply-week-next.json';
 
 export interface ApplyType { type: string; area: number; price: number }
 export interface Interim {
@@ -28,7 +31,16 @@ export interface Complex {
 export interface ApplyWeek {
   weekFrom: string; weekTo: string; checkedAt: string; source: string; sourceUrl: string; zoneBasis: string; complexes: Complex[];
 }
-export const applyWeek = applyJson as ApplyWeek;
+/** 한국 시간 오늘 YYYY-MM-DD */
+export const todayKst = (now = new Date()) => new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
+/** weekFrom 이 오늘 이전인 주 가운데 가장 늦은 주. 하나도 없으면 첫 번째 */
+export function pickWeek(weeks: ApplyWeek[], today: string): ApplyWeek {
+  const started = weeks.filter((w) => w.complexes.length && w.weekFrom <= today).sort((a, b) => b.weekFrom.localeCompare(a.weekFrom));
+  return started[0] ?? weeks[0];
+}
+export const allWeeks = [applyJson as ApplyWeek, nextJson as ApplyWeek];
+// APPLY_TODAY=2026-12-14 처럼 주면 그 날짜로 미리 보기(빌드할 때만)
+export const applyWeek = pickWeek(allWeeks, (typeof process !== 'undefined' && process.env.APPLY_TODAY) || todayKst());
 
 export const areaOf = (c: Pick<Complex, 'sido'>): 'cap' | 'loc' => (isCapital(c.sido) ? 'cap' : 'loc');
 
@@ -41,7 +53,7 @@ const man = (v: number) => Math.round(v / 10_000) * 10_000;
 export function payPlan(price: number, i: Pick<Interim, 'deposit' | 'interim' | 'count'>) {
   const deposit = man((price * i.deposit) / 100);
   const interim = man((price * i.interim) / 100);
-  return { deposit, interim, perRound: man(interim / i.count), balance: price - deposit - interim };
+  return { deposit, interim, perRound: i.count ? man(interim / i.count) : 0, balance: price - deposit - interim };
 }
 
 const dayMs = 86_400_000;

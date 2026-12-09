@@ -1,0 +1,390 @@
+{
+ "weekFrom": "2026-12-14",
+ "weekTo": "2026-12-20",
+ "checkedAt": "2026-12-09",
+ "source": "한국부동산원 청약홈 APT 분양정보·입주자모집공고 (LH 공공분양은 LH청약플러스 공고문)",
+ "sourceUrl": "https://www.applyhome.co.kr",
+ "zoneBasis": "2026.07.01 화성 동탄구·용인 기흥구·구리시 추가 지정 이후 현황(서울 25개 구·경기 15곳) 기준",
+ "complexes": [
+  {
+   "id": "2026000547",
+   "name": "서초 롯데캐슬 아트팰리스",
+   "kind": "private",
+   "region": "서울특별시 서초구",
+   "sido": "seoul",
+   "address": "서울특별시 서초구 서초동 1448번지",
+   "households": 146,
+   "noticeDate": "2026-12-03",
+   "specialDate": "2026-12-14",
+   "firstDate": "2026-12-15",
+   "winnerDate": "2026-12-23",
+   "moveIn": "2027-02",
+   "zone": "reg",
+   "priceCap": true,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000547&pblancNo=2026000547&atchmnflSeqNo=2043083&atchmnflSn=2",
+   "types": [
+    {
+     "type": "35",
+     "area": 35.32,
+     "price": 883500000
+    },
+    {
+     "type": "37A",
+     "area": 37.92,
+     "price": 1018200000
+    },
+    {
+     "type": "37B",
+     "area": 37.83,
+     "price": 1019700000
+    },
+    {
+     "type": "37C",
+     "area": 37.66,
+     "price": 1004800000
+    },
+    {
+     "type": "39B",
+     "area": 39.96,
+     "price": 1092600000
+    },
+    {
+     "type": "46",
+     "area": 46.72,
+     "price": 1173400000
+    }
+   ],
+   "interim": {
+    "deposit": 10,
+    "interim": 0,
+    "count": 0,
+    "dates": [],
+    "interest": null,
+    "loanRatio": null,
+    "lender": null,
+    "rate": null,
+    "rateUpdatedAt": null,
+    "lenderNote": "준공 후 분양이라 중도금이 없어서 중도금 대출도 알선하지 않아요. 공고문에 잔금 대출 은행 안내는 없어요.",
+    "guarantee": null,
+    "limitNote": "계약금 10%와 잔금 90%를 직접 마련해야 해요. 투기과열지구·청약과열지역이라 주택담보대출 한도가 개인 상황에 따라 줄 수 있으니 대출 가능 여부와 자기자금을 먼저 확인하라고 안내해요.",
+    "balanceNote": "준공 후 분양이라 계약일부터 잔금 기한까지 기간이 짧아요. 잔금 90%는 열쇠 수령 전이나 입주지정기간 종료일(2027-03-28 예정) 중 먼저 오는 날까지 모두 내야 해요.",
+    "pages": "비율(계약금 10%·잔금 90%)·중도금 없음 8쪽; 규제지역·분양가상한제 1·5쪽; 입주 7·43쪽; 잔금 기한·자금조달 안내 8·43쪽(PDF 쪽 번호)."
+   }
+  },
+  {
+   "id": "2026000618",
+   "name": "의왕역 한신더휴(조합원 취소분)",
+   "kind": "private",
+   "region": "경기도 의왕시",
+   "sido": "gyeonggi",
+   "address": "경기도 의왕시 삼동 244-1번지 일원",
+   "households": 16,
+   "noticeDate": "2026-12-02",
+   "specialDate": "2026-12-14",
+   "firstDate": "2026-12-15",
+   "winnerDate": "2026-12-23",
+   "moveIn": "2029-06",
+   "zone": "reg",
+   "priceCap": false,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000618&pblancNo=2026000618&atchmnflSeqNo=2042118&atchmnflSn=5",
+   "types": [
+    {
+     "type": "49",
+     "area": 49.98,
+     "price": 557000000
+    },
+    {
+     "type": "59A",
+     "area": 59.99,
+     "price": 735000000
+    },
+    {
+     "type": "74",
+     "area": 74.99,
+     "price": 862000000
+    },
+    {
+     "type": "84A",
+     "area": 84.99,
+     "price": 962000000
+    }
+   ],
+   "interim": {
+    "deposit": 10,
+    "interim": 60,
+    "count": 6,
+    "dates": [
+     "2027-03-21",
+     "2027-06-21",
+     "2027-11-22",
+     "2028-04-21",
+     "2028-08-21",
+     "2029-01-22"
+    ],
+    "interest": "after",
+    "loanRatio": 40,
+    "lender": null,
+    "rate": null,
+    "rateUpdatedAt": null,
+    "lenderNote": "중도금 대출 기관은 아직 정해지지 않았어요. 금융기관이 확정되면 별도로 안내되고, 1금융권이 어려우면 2금융권으로 정해질 수도 있어요.",
+    "guarantee": "주택도시보증공사(HUG) 또는 한국주택금융공사(HF) 보증",
+    "limitNote": "대출 알선은 분양가의 40%까지라서 중도금 60% 중 20%는 직접 내야 해요. 계약금 10%를 다 낸 뒤에 신청할 수 있어요. 의왕시는 투기과열지구·청약과열지역이라 주택·분양권 보유, 다른 대출 여부에 따라 대출이 줄거나 안 될 수 있고, 보증은 세대당 1건으로 제한돼요. 대출이 안 되면 직접 내야 해요.",
+    "balanceNote": "입주 전에 중도금 대출을 갚거나 담보대출로 바꿔야 하고, 사업주체가 대신 낸 이자는 입주 때 한꺼번에 내야 해요. 공고문은 잔금대출 LTV·DSR 규제 강화로 한도가 줄거나 거절될 수 있다고 안내해요.",
+    "pages": "비율·회차·납부일 8~9쪽; 이자후불·알선 40%·직접납부 20% 42쪽; 금융기관 9·42~43쪽; 보증기관·한도/제한 42~43쪽; 입주 7·69쪽; 담보대출 전환·대납이자 43쪽; 잔금대출 규제 10쪽."
+   }
+  },
+  {
+   "id": "2026000619",
+   "name": "용인 양지 서희스타힐스 하이뷰(조합원 취소분 2회차)",
+   "kind": "private",
+   "region": "경기도 용인시 처인구",
+   "sido": "gyeonggi",
+   "address": "경기도 용인시 처인구 양지읍 양지리 산105-8번지 일원",
+   "households": 5,
+   "noticeDate": "2026-12-03",
+   "specialDate": "",
+   "firstDate": "2026-12-14",
+   "winnerDate": "2026-12-21",
+   "moveIn": "2030-09",
+   "zone": "non",
+   "priceCap": false,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000619&pblancNo=2026000619&atchmnflSeqNo=2037220&atchmnflSn=7",
+   "types": [
+    {
+     "type": "59A",
+     "area": 59.96,
+     "price": 431000000
+    },
+    {
+     "type": "59B",
+     "area": 59.99,
+     "price": 419000000
+    },
+    {
+     "type": "69A",
+     "area": 69.98,
+     "price": 470000000
+    },
+    {
+     "type": "84A",
+     "area": 84.99,
+     "price": 562000000
+    }
+   ],
+   "interim": {
+    "deposit": 5,
+    "interim": 60,
+    "count": 6,
+    "dates": [
+     "2027-02-15",
+     "2027-02-15",
+     "2027-05-15",
+     "2029-03-15",
+     "2029-07-15",
+     "2029-11-15"
+    ],
+    "interest": "after",
+    "loanRatio": 60,
+    "lender": null,
+    "rate": null,
+    "rateUpdatedAt": null,
+    "lenderNote": "중도금 대출 은행은 공고문에 나와 있지 않아요. 사업주체가 알선하는 은행이 정해지면 견본주택에서 따로 안내돼요.",
+    "guarantee": "주택도시보증공사(HUG) 또는 한국주택금융공사(HF) 보증",
+    "limitNote": "계약금 5%를 다 낸 뒤에 신청할 수 있어요. 신용 문제, 다른 대출, 대출 한도·건수 초과, 보증서 발급 제한이나 정부 정책에 따라 줄거나 안 될 수 있고, 그러면 직접 내야 해요. 1·2회 중도금(20%)이 계약 약 6주 뒤 같은 날 한꺼번에 잡혀 있어 대출 실행 시점을 미리 확인하세요.",
+    "balanceNote": "입주 전에 중도금 대출을 갚거나 담보대출로 바꿔야 하고, 사업주체가 대신 낸 이자는 입주 때 정해진 기일 안에 내야 해요.",
+    "pages": "비율·회차·납부일 6쪽; 이자후불·알선 범위(1~6회차 60%) 20쪽; 금융기관 7·20쪽; 보증기관·한도/제한 20~21쪽; 입주 6·34쪽; 담보대출 전환·대납이자 21쪽."
+   }
+  },
+  {
+   "id": "2026000595",
+   "name": "용인반도체클러스터 라온프라이빗 파크원",
+   "kind": "private",
+   "region": "경기도 용인시 처인구",
+   "sido": "gyeonggi",
+   "address": "경기도 용인시 처인구 원삼면 용인반도체클러스터 일반산업단지 D2BL",
+   "households": 564,
+   "noticeDate": "2026-12-04",
+   "specialDate": "2026-12-14~2026-12-15",
+   "firstDate": "2026-12-16",
+   "winnerDate": "2026-12-23",
+   "moveIn": "2029-08",
+   "zone": "non",
+   "priceCap": true,
+   "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000595&pblancNo=2026000595&atchmnflSeqNo=2044045&atchmnflSn=2",
+   "types": [
+    {
+     "type": "59A",
+     "area": 59.98,
+     "price": 439500000
+    },
+    {
+     "type": "59B",
+     "area": 59.98,
+     "price": 430000000
+    },
+    {
+     "type": "84",
+     "area": 84.98,
+     "price": 561300000
+    }
+   ],
+   "interim": {
+    "deposit": 5,
+    "interim": 60,
+    "count": 6,
+    "dates": [
+     "2027-05-21",
+     "2027-09-21",
+     "2028-01-21",
+     "2028-08-21",
+     "2028-11-20",
+     "2029-02-23"
+    ],
+    "interest": "after",
+    "loanRatio": 60,
+    "lender": null,
+    "rate": null,
+    "rateUpdatedAt": null,
+    "lenderNote": "중도금 대출 은행은 아직 정해지지 않았어요. 사업주체가 지정한 금융기관이 확정되면 별도로 공지·안내됩니다.",
+    "guarantee": "주택도시보증공사(HUG) 또는 한국주택금융공사(HF) 보증",
+    "limitNote": "계약금 5%를 모두 낸 뒤 신청할 수 있어요. 주택·분양권 보유, 다른 대출, 신용 문제, 보증서 발급 제한, 대출 한도·건수 초과에 따라 비율이 줄거나 안 될 수 있고, 그러면 중도금을 직접 내야 해요. 다주택자·법인·외국인은 미리 확인이 필요해요.",
+    "balanceNote": "입주 전까지 중도금 대출을 갚거나 담보대출로 바꿔야 해요. 잔금대출은 DSR 규제로 한도가 줄거나 거절될 수 있고, 1주택자는 기존 주택 처분 후 6개월 이내 전입해야 대출이 나와요.",
+    "pages": "비율·회차·납부일 8~9쪽; 이자 10·44쪽; 대출비율 44쪽; 금융기관 44쪽; 보증기관·한도/제한 10~11·45쪽; 입주 6·47쪽; 담보대출 전환·잔금대출 DSR 11·45쪽."
+   }
+  },
+  {
+   "id": "2026000617",
+   "name": "의정부법조타운지구 S3블록 공공분양주택",
+   "kind": "public",
+   "region": "경기도 의정부시",
+   "sido": "gyeonggi",
+   "address": "경기도 의정부시 고산동 536번지 일원 의정부법조타운 공공주택지구 S3블록",
+   "households": 544,
+   "noticeDate": "2026-12-04",
+   "specialDate": "2026-12-15~2026-12-16",
+   "firstDate": "2026-12-17~2026-12-18",
+   "winnerDate": "2027-01-05",
+   "moveIn": "2030-01",
+   "zone": "non",
+   "priceCap": true,
+   "noticeUrl": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69778277",
+   "types": [
+    {
+     "type": "59A",
+     "area": 59.97,
+     "price": 448310000
+    },
+    {
+     "type": "59B",
+     "area": 59.92,
+     "price": 447940000
+    },
+    {
+     "type": "81A",
+     "area": 81.85,
+     "price": 593520000
+    },
+    {
+     "type": "81B",
+     "area": 81.88,
+     "price": 593740000
+    }
+   ],
+   "interim": {
+    "deposit": 10,
+    "interim": 60,
+    "count": 6,
+    "dates": [
+     "2027-08-20",
+     "2028-01-14",
+     "2028-06-08",
+     "2028-11-02",
+     "2029-03-28",
+     "2029-08-21"
+    ],
+    "interest": null,
+    "loanRatio": null,
+    "lender": null,
+    "rate": null,
+    "rateUpdatedAt": null,
+    "lenderNote": "LH가 첫 중도금 납기에 맞춰 금융기관과 중도금 집단대출 협약을 추진 중이에요. 협약이 끝나면 계약자에게 안내돼요.",
+    "guarantee": null,
+    "limitNote": "공고문에 대출 한도나 비율은 적혀 있지 않아요. 정부 정책·금융시장 변화·대출기관 규제에 따라 중도금대출 알선이 제한될 수 있고, 납부일은 공정에 따라 바뀔 수 있어요.",
+    "balanceNote": "잔금에는 주택도시기금 융자금이 포함돼 있어요(59㎡ 5,500만원, 81㎡ 7,500만원). 입주 때 당초 조건 범위에서 대환할 수 있고, 나눠서 상환·대환할 수는 없어요.",
+    "pages": "비율·회차·납부일 4~5쪽; 금융기관·대출 알선 제한 1쪽; 입주 3~4·34쪽; 주택도시기금 융자·대환 4~5·11쪽; 선납할인·연체 11쪽."
+   }
+  },
+  {
+   "id": "2026000621",
+   "name": "의정부법조타운지구 S1블록 공공분양주택",
+   "kind": "public",
+   "region": "경기도 의정부시",
+   "sido": "gyeonggi",
+   "address": "경기도 의정부시 고산동 698번지 일원 의정부법조타운 공공주택지구 S1블록",
+   "households": 354,
+   "noticeDate": "2026-12-04",
+   "specialDate": "2026-12-15~2026-12-16",
+   "firstDate": "2026-12-17~2026-12-18",
+   "winnerDate": "2027-01-06",
+   "moveIn": "2030-08",
+   "zone": "non",
+   "priceCap": true,
+   "noticeUrl": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69779174",
+   "types": [
+    {
+     "type": "59A",
+     "area": 59.97,
+     "price": 448070000
+    },
+    {
+     "type": "59AL",
+     "area": 59.81,
+     "price": 446870000
+    },
+    {
+     "type": "59B",
+     "area": 59.92,
+     "price": 447700000
+    },
+    {
+     "type": "74A",
+     "area": 74.9,
+     "price": 542830000
+    },
+    {
+     "type": "74AL",
+     "area": 74.67,
+     "price": 541160000
+    },
+    {
+     "type": "84A",
+     "area": 84.97,
+     "price": 615810000
+    }
+   ],
+   "interim": {
+    "deposit": 10,
+    "interim": 60,
+    "count": 6,
+    "dates": [
+     "2027-10-19",
+     "2028-05-19",
+     "2028-12-19",
+     "2029-07-19",
+     "2029-12-19",
+     "2030-05-19"
+    ],
+    "interest": null,
+    "loanRatio": null,
+    "lender": null,
+    "rate": null,
+    "rateUpdatedAt": null,
+    "lenderNote": "LH가 첫 중도금 납기에 맞춰 금융기관과 중도금 집단대출 협약을 추진 중이에요. 협약이 끝나면 계약자에게 안내돼요.",
+    "guarantee": null,
+    "limitNote": "공고문에 대출 한도나 비율은 적혀 있지 않아요. 정부 정책·금융시장 변화·대출기관 규제에 따라 중도금대출 알선이 제한될 수 있고, 납부일은 공정에 따라 바뀔 수 있어요.",
+    "balanceNote": "잔금에는 주택도시기금 융자금이 포함돼 있어요(59㎡ 5,500만원, 74·84㎡ 7,500만원). 입주 때 당초 조건 범위에서 대환할 수 있고, 나눠서 상환·대환할 수는 없어요.",
+    "pages": "비율·회차·납부일 4~5쪽; 금융기관·대출 알선 제한 1쪽; 입주 4·34쪽; 주택도시기금 융자·대환 4~5·11쪽; 선납할인·연체 11쪽."
+   }
+  }
+ ]
+}
