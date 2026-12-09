@@ -154,7 +154,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       <div role="tabpanel" id="panel-consult" aria-labelledby="tab-consult" tabindex="0" hidden>${consultPanel()}</div>`);
 
     html.push(`<div class="acts"><button type="button" data-copy>이 결과 링크 복사</button><button type="button" data-print>인쇄 · PDF 저장</button>
-      <a class="pri" href="${consultHref()}">상담 신청</a></div><p class="status" data-status aria-live="polite"></p>`);
+      <a class="pri" href="${consultHref()}">금리비교자료 및 상담 신청하기</a></div><p class="status" data-status aria-live="polite"></p>`);
 
     root.innerHTML = html.join('');
     if (showTabs) {
@@ -189,6 +189,9 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       pol.hidden = false;
       pol.insertAdjacentHTML('beforebegin', '<h2>정책대출 해당 여부</h2>');
     }
+    document.querySelectorAll<HTMLDetailsElement>('details.notice').forEach((d) => { d.open = true; });
+    // 위아래 같은 고지가 두 번 나오지 않게 아래쪽 하나만 남긴다
+    document.querySelectorAll('.ckr > p.disc')[0]?.remove();
     document.querySelector('[data-rpt-print]')!.addEventListener('click', () => window.print());
   }
 
@@ -311,7 +314,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
         <ul class="note"><li>이자를 갚을 능력(매출·현금흐름)을 함께 봅니다.</li><li>사업자금 용도 증빙이 필요합니다.</li><li>기존 대출이 있어도 신청할 수 있지만, 한도에서 빠지고 심사에 반영됩니다.</li></ul></div>
       <div class="card" style="margin-top:12px"><h3>내 금리는 얼마일까요?</h3>
         <p>금리는 신용점수, 상환능력, 현금흐름 등을 보고 금융사가 정해서 위 범위와 다를 수 있어요. 내 조건에서 금리가 어떻게 달라지는지 궁금하면 금리 상담을 신청해 자세히 들어 보세요. 직접적인 대출 상담은 하지 않고, 금리 비교로 알게 된 대출 꿀팁을 전해 드립니다.</p>
-        <p><a class="pri" style="display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--pri);color:var(--priInk);font-weight:700;text-decoration:none" href="${consultHref()}">금리 상담 신청하기</a></p></div>`;
+        <p><a class="pri" style="display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--pri);color:var(--priInk);font-weight:700;text-decoration:none" href="${consultHref()}">금리비교자료 및 상담 신청하기</a></p></div>`;
   }
 
   function refiBlock(mean: number, low: number): string {
@@ -410,7 +413,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   function consultPanel(): string {
     return `<p style="margin-top:0">뱅크아파트공인중개사사무소 상담 직원에게 입력한 조건으로 금리 비교 안내를 요청할 수 있어요. 공시 금리 비교와 계산 결과를 설명해 드리며, 대출 상담·대출 신청 대행·금융회사 연결은 하지 않습니다.</p>
       <ul class="note"><li>상담 신청에는 이름과 연락처가 필요합니다(상담 연락에만 사용).</li><li>중개수수료를 요구하거나 받는 것은 불법입니다.</li></ul>
-      <p><a class="pri" style="display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--pri);color:var(--priInk);font-weight:700;text-decoration:none" href="${consultHref()}">${esc(P!.short)} 상담 신청하기</a></p>
+      <p><a class="pri" style="display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--pri);color:var(--priInk);font-weight:700;text-decoration:none" href="${consultHref()}">금리비교자료 및 상담 신청하기</a></p>
       <p class="note">상담 신청서에서 "계산 결과 함께 보내기"를 켜 두면 이 조건으로 금리 비교 결과자료를 만들어 이메일로 보내 드립니다. 함께 전달되는 요약: ${esc(consultSummary())}</p>`;
   }
 
