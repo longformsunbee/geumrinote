@@ -80,7 +80,8 @@ const period = `${sggData.period.from.replace('-', '.')}~${sggData.period.to.rep
   import { manwon, won } from '../../lib/calc';
   import { url } from '../../lib/nav';
 
-  const KEY = import.meta.env.PUBLIC_VWORLD_KEY as string | undefined;
+  // 저장소 비밀에 앞뒤 빈칸이 들어가도 동작하게 다듬는다
+  const KEY = ((import.meta.env.PUBLIC_VWORLD_KEY as string | undefined) ?? '').trim() || undefined;
   const root = document.querySelector<HTMLElement>('.land')!;
   const period = root.dataset.period ?? '';
   const find = root.querySelector<HTMLFormElement>('[data-find]')!;
