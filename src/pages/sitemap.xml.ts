@@ -6,7 +6,7 @@ import { url } from '../lib/nav';
 
 const STATIC = [
   '', 'rates/', 'rates/indicators/', 'apt/', 'jeonse/', 'refi/', 'rates/weekly/', 'apply/', 'apply/join/', 'apply/partner/', 'redev/', 'redev/member/', 'redev/buyer/', 'redev/union/', 'find/', 'check/', 'tools/',
-  'tools/payment/', 'tools/limit/', 'tools/refinance/', 'tools/prepayment/', 'tools/timeline/',
+  'tools/payment/', 'tools/limit/', 'tools/refinance/', 'tools/prepayment/', 'tools/timeline/', 'tools/land/',
   'guide/', 'qna/', 'faq/', 'consult/', 'about/', 'privacy/', 'terms/',
 ];
 

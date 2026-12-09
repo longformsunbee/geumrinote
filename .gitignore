@@ -14,3 +14,7 @@ dist/
 # Codex 원본 이미지(약 1MB씩)는 로컬 보관, 웹용은 public/images/icons
 design/codex-icons/*.png
 design/codex-icons/last-message.txt
+
+# 로컬 키 (커밋 금지)
+.env
+.env.*

@@ -27,6 +27,7 @@ export const PRODUCTS = [
   { v: 'refinance', label: '대환대출금리(갈아타기)' },
   { v: 'policy', label: '정책대출금리' },
   { v: 'bizapt', label: '사업자 아파트담보대출금리' },
+  { v: 'land', label: '토지담보대출금리' },
 ] as const;
 export type ProductCode = (typeof PRODUCTS)[number]['v'];
 /** 청약 단지 중도금 신청(상담 화면 버튼에는 없고 /apply/ 신청 화면에서만 쓴다). 응답 시트 '상품' 칸에 이 이름이 들어간다. */
