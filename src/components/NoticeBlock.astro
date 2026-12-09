@@ -28,6 +28,7 @@ const { open = false } = Astro.props;
   summary::before { content: "ⓘ"; color: var(--pri); }
   summary::after { content: "펼치기"; margin-left: auto; font-weight: 500; color: var(--sub); font-size: .8125rem; }
   .notice[open] > summary::after { content: "접기"; }
+  @media print { summary::after, .notice[open] > summary::after { content: none; } }
   ul { margin: 0; padding: 0 0 16px 1.1em; display: grid; gap: 6px; color: var(--sub); }
   @media print { .notice { background: none; border: 1px solid #c9cfcc; } }
 </style>

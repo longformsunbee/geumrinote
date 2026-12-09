@@ -189,6 +189,8 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       pol.hidden = false;
       pol.insertAdjacentHTML('beforebegin', '<h2>정책대출 해당 여부</h2>');
     }
+    // 결과자료에는 신청 버튼·안내 카드를 넣지 않는다
+    root.querySelectorAll('a[href*="consult/"]').forEach((l) => (l.closest('.card') ?? l.closest('p') ?? l).remove());
     document.querySelectorAll<HTMLDetailsElement>('details.notice').forEach((d) => { d.open = true; });
     // 위아래 같은 고지가 두 번 나오지 않게 아래쪽 하나만 남긴다
     document.querySelectorAll('.ckr > p.disc')[0]?.remove();
@@ -280,7 +282,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     const warns: string[] = [];
     warns.push(basis.estimated
       ? `감정가가 없어 입력한 시세 ${manwon(Number(a.mv))}의 ${Math.round(APPRAISAL_EST * 100)}%인 ${manwon(basis.value)}을 감정가로 추정해 계산했어요. 실제 감정가는 금융사 감정 결과로 정해집니다.`
-      : `입력한 감정가 ${manwon(basis.value)}를 기준으로 계산했어요. 금융기관마다 감정가가 조금씩 다르게 나올 수 있습니다.`);
+      : `입력한 감정가 ${manwon(basis.value)}을 기준으로 계산했어요. 금융기관마다 감정가가 조금씩 다르게 나올 수 있습니다.`);
     warns.push(deductOn
       ? `호실별(구분) 등기된 집합건물이라 상가 소액임차인 최우선변제금 ${manwon(room.amount)}(${room.label}, ${COMMERCIAL_BASIS}) 1개를 한도에서 뺐어요.${a.reg === 'unk' ? ' 등기 형태를 몰라 빼는 쪽으로 계산했어요.' : ''}`
       : `${a.ct === 'land' ? '토지' : '토지·건물을 따로 등기한 부동산'}은 상가 최우선변제금을 빼지 않고 계산했어요.`);
