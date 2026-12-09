@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { formatPhone, validate, buildValues, assertAllFilled, submitConsult, consentValue, cleanSummary, ENTRY, FORM_URL, RESEND_MS, type ConsultInput, type Deps } from '../src/lib/consult';
 
-const OK: ConsultInput = { name: '홍길동', phone: '01012345678', product: 'balance', time: '언제든', consent: true, website: '' };
+const OK: ConsultInput = { name: '홍길동', phone: '01012345678', product: 'balance', time: '언제든', consent: true, email: 'hong@naver.com', website: '' };
 const NOW = new Date(2026, 11, 4, 16, 30);
 
 function deps(last: number | null = null) {
@@ -30,6 +30,8 @@ describe('빈 값이면 전송하지 않는다 (13-1)', () => {
     ['없는 상품', { product: 'stock' }],
     ['연락 시간 이상', { time: '새벽' }],
     ['동의 안 함', { consent: false }],
+    ['이메일 빈 값', { email: '' }],
+    ['이메일 형식 오류', { email: 'hong@naver' }],
   ];
   for (const [label, patch] of bad) {
     it(label, async () => {
@@ -54,7 +56,7 @@ describe('전송', () => {
     expect(url).toBe(FORM_URL);
     expect(body.get(ENTRY.name)).toBe('홍길동');
     expect(body.get(ENTRY.phone)).toBe('010-1234-5678');
-    expect(body.get(ENTRY.product)).toBe('잔금대출금리');
+    expect(body.get(ENTRY.product)).toBe('잔금대출금리 | 이메일 hong@naver.com');
     expect(body.get(ENTRY.time)).toBe('언제든');
     expect(body.get(ENTRY.consent)).toBe('동의함 (2026-12-04 16:30)');
     expect([...body.keys()]).toHaveLength(5);
@@ -74,8 +76,14 @@ describe('전송', () => {
     expect((await submitConsult(OK, ok.d)).ok).toBe(true);
   });
   it('요약 함께 보내기: 켰을 때만 상품 뒤에 붙인다', () => {
-    expect(buildValues({ ...OK, summary: '잔금 | 5억원 | D-47' }, NOW).product).toBe('잔금대출금리');
-    expect(buildValues({ ...OK, summary: '잔금 | 5억원 | D-47', attachSummary: true }, NOW).product).toBe('잔금대출금리 | 잔금 | 5억원 | D-47');
+    expect(buildValues({ ...OK, summary: '잔금 | 5억원 | D-47' }, NOW).product).toBe('잔금대출금리 | 이메일 hong@naver.com');
+    expect(buildValues({ ...OK, summary: '잔금 | 5억원 | D-47', attachSummary: true }, NOW).product).toBe('잔금대출금리 | 이메일 hong@naver.com | 잔금 | 5억원 | D-47');
+  });
+  it('결과자료 링크: 우리 결과 화면 주소만, 요약 보내기를 켰을 때만 붙인다', () => {
+    const link = 'https://rate.bankapt.co.kr/check/result/?p=buy&addr=%ED%95%B4+%EC%9A%B0&view=report';
+    expect(buildValues({ ...OK, summary: '잔금', attachSummary: true, report: link }, NOW).product).toBe(`잔금대출금리 | 이메일 hong@naver.com | 잔금 | 결과자료 ${link}`);
+    expect(buildValues({ ...OK, summary: '잔금', report: link }, NOW).product).not.toContain('결과자료');
+    expect(buildValues({ ...OK, summary: '잔금', attachSummary: true, report: 'https://evil.example/check/result/?a=1' }, NOW).product).not.toContain('결과자료');
   });
   it('요약 정리: 제어문자 제거·80자 제한', () => {
     expect(cleanSummary('a\n\tb')).toBe('a b');

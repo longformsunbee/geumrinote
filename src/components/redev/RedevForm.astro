@@ -8,9 +8,9 @@ interface Pj { id: string; label: string; phase: Phase }
 interface Props { mode: RedevMode; projects: Pj[] }
 const { mode, projects } = Astro.props;
 const T = {
-  member: { h: '우리 구역 금리 비교 신청서', place: '조합원으로 있는 구역', who: '이름', btn: '금리 비교 신청', consent: '정비사업 대출 금리 비교 안내 연락', emailHint: '적어 주시면 이주비·사업비 금리 비교 자료를 이메일로 보내 드려요.' },
-  buyer: { h: '일반분양 중도금 금리 비교 신청서', place: '분양받은(관심) 구역', who: '이름', btn: '중도금 금리 비교 신청', consent: '중도금 금리 비교 안내 연락', emailHint: '적어 주시면 이 구역 중도금 금리 비교 자료를 이메일로 보내 드려요.' },
-  union: { h: '조합 금융 금리 비교 자료 요청서', place: '조합(추진위) 구역', who: '담당자 이름', btn: '비교 자료 요청하기', consent: '정비사업 금융 금리 비교 자료 안내 연락', emailHint: '적어 주시면 협력 금융사 금리 비교 자료를 이메일로 보내 드려요. 비우면 전화로 안내해 드립니다.' },
+  member: { h: '우리 구역 금리 비교 신청서', place: '조합원으로 있는 구역', who: '이름', btn: '금리 비교 신청', consent: '정비사업 대출 금리 비교 안내 연락', emailHint: '이주비·사업비 금리 비교 자료를 이 주소로 보내 드려요.' },
+  buyer: { h: '일반분양 중도금 금리 비교 신청서', place: '분양받은(관심) 구역', who: '이름', btn: '중도금 금리 비교 신청', consent: '중도금 금리 비교 안내 연락', emailHint: '이 구역 중도금 금리 비교 자료를 이 주소로 보내 드려요.' },
+  union: { h: '조합 금융 금리 비교 자료 요청서', place: '조합(추진위) 구역', who: '담당자 이름', btn: '비교 자료 요청하기', consent: '정비사업 금융 금리 비교 자료 안내 연락', emailHint: '협력 금융사 금리 비교 자료를 이 주소로 보내 드려요.' },
 }[mode];
 const LOANS: Record<RedevMode, string[]> = {
   member: ['이주비대출', '사업비대출', '분담금 중도금', '잔금대출'],
@@ -23,10 +23,9 @@ const PRE: Record<Phase, string[]> = {
 };
 const sorted = [...projects].sort((a, b) => a.label.localeCompare(b.label, 'ko'));
 const items = [
-  '이름, 휴대폰 번호, 연락 가능 시간, 구역명',
+  '이름, 휴대폰 번호, 이메일 주소, 연락 가능 시간, 구역명',
   mode === 'buyer' ? '동·주택형' : '관심 대출',
   mode === 'union' ? '직책·조합원 수·요청 내용' : null,
-  '이메일(적은 경우)',
 ].filter(Boolean).join(', ');
 ---
 <form class="lf" id="redev-form" data-mode={mode} novalidate aria-labelledby="rf-title">
@@ -73,8 +72,8 @@ const items = [
     </div>
   </div>
   <div class="f">
-    <label for="rf-email">자료 받을 이메일 <span class="muted">(선택)</span></label>
-    <input id="rf-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="60" placeholder="예: name@naver.com" />
+    <label for="rf-email">자료 받을 이메일</label>
+    <input id="rf-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="60" placeholder="예: name@naver.com" required />
     <p class="hint">{T.emailHint}</p>
     <p class="err" data-err-email></p>
   </div>
@@ -144,14 +143,14 @@ const items = [
     const summary = (): { text: string; missing: string | null } => {
       const email = v('email');
       const emErr = form.querySelector<HTMLElement>('[data-err-email]');
-      if (email && !isEmail(email)) { if (emErr) emErr.textContent = '이메일 주소를 다시 확인해 주세요. (예: name@naver.com)'; return { text: '', missing: '이메일 주소를 확인해 주세요.' }; }
+      if (!email || !isEmail(email)) { if (emErr) emErr.textContent = email ? '이메일 주소를 다시 확인해 주세요. (예: name@naver.com)' : '금리 비교 자료를 받을 이메일 주소를 입력해 주세요.'; return { text: '', missing: '이메일 주소를 확인해 주세요.' }; }
       if (emErr) emErr.textContent = '';
       const place = v('pj');
       if (!place) return { text: '', missing: '구역을 입력하거나 골라 주세요.' };
       const picked = loans().filter((x) => x.checked).map((x) => x.value);
       const parts = mode === 'union'
-        ? [v('role'), email && `이메일 ${email}`, place, v('cnt') && `조합원 ${v('cnt').replace(/\D/g, '')}명`, picked.length && `필요 ${picked.join('·')}`, v('memo')]
-        : [email && `이메일 ${email}`, place, mode === 'buyer' ? v('ty') && `주택형 ${v('ty')}` : picked.length && `관심 ${picked.join('·')}`];
+        ? [v('role'), place, v('cnt') && `조합원 ${v('cnt').replace(/\D/g, '')}명`, picked.length && `필요 ${picked.join('·')}`, v('memo')]
+        : [place, mode === 'buyer' ? v('ty') && `주택형 ${v('ty')}` : picked.length && `관심 ${picked.join('·')}`];
       return { text: cleanSummary(parts.filter(Boolean).join(' | '), LEAD_SUMMARY_MAX), missing: null };
     };
     const say = (t: string, ok = false) => { msg.textContent = t; msg.classList.toggle('ok', ok); };
@@ -173,7 +172,7 @@ const items = [
       const s = summary();
       if (s.missing) { say(s.missing); return; }
       const input: ConsultInput = {
-        name: v('name'), phone: phone.value, product: PRODUCT[mode], time: v('time'),
+        name: v('name'), phone: phone.value, email: v('email'), product: PRODUCT[mode], time: v('time'),
         consent: (f('consent') as HTMLInputElement).checked, website: v('website'), summary: s.text, attachSummary: true,
       };
       go.disabled = true;
@@ -185,9 +184,7 @@ const items = [
       go.disabled = false;
       if (r.ok) {
         showErrors({});
-        say(v('email')
-          ? `${input.name}님, 신청이 접수되었습니다. 금리 비교 자료를 적어 주신 이메일로 보내 드리겠습니다.`
-          : `${input.name}님, 신청이 접수되었습니다. 담당 직원이 연락드려 금리 비교 자료를 안내해 드리겠습니다.`, true);
+        say(`${input.name}님, 신청이 접수되었습니다. 금리 비교 자료를 적어 주신 이메일로 보내 드리고, 담당 직원이 전화로 안내해 드리겠습니다.`, true);
         form.reset(); phHint.hidden = true; last = '';
         return;
       }

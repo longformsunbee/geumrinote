@@ -10,6 +10,8 @@ export const ENTRY = {
   consent: 'entry.1588966265',
 } as const;
 export type Field = keyof typeof ENTRY;
+/** 화면에서 검사하는 칸(구글폼 항목 + 이메일). 이메일은 폼에 따로 항목이 없어 '상품' 칸에 함께 넣는다. */
+export type InputField = Field | 'email';
 
 /** 사이트에 공개하는 문의처 (2026-12-04 운영자 지정) */
 export const CONTACT_PHONE = '010-4338-1447';
@@ -38,7 +40,7 @@ export const LEAD_PRODUCTS = [
 ] as const;
 /** 중도금 신청서 요약 글자 수 한도(회사·단지·이메일·요청 내용이 들어간다) */
 export const LEAD_SUMMARY_MAX = 300;
-/** 이메일 형식 검사(선택 항목이라 빈 값은 통과) */
+/** 이메일 형식 검사 (2026-12-09부터 모든 금리 비교 신청에서 필수: 결과자료를 이메일로 보낸다) */
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.trim());
 export const isLead = (v: string) => LEAD_PRODUCTS.some((p) => p.v === v);
 export const productLabel = (v: string) => [...PRODUCTS, ...LEAD_PRODUCTS].find((p) => p.v === v)?.label ?? null;
@@ -71,17 +73,24 @@ export interface ConsultInput {
   product: string;        // ProductCode
   time: string;
   consent: boolean;
+  email: string;          // 결과자료 받을 이메일(필수)
   website: string;        // 숨김 칸(스팸 봇만 채움)
   summary?: string;       // 계산 결과 요약(함께 보내기를 켰을 때만)
   attachSummary?: boolean;
+  report?: string;        // 금리 비교 결과자료 링크(조건 입력 결과에서 왔고 요약 보내기를 켰을 때만)
 }
-export type Errors = Partial<Record<Field, string>>;
+export type Errors = Partial<Record<InputField, string>>;
+
+/** 결과자료 링크는 우리 사이트 결과 화면만 받는다 */
+export const isReportLink = (s: string) => /^https:\/\/rate\.bankapt\.co\.kr\/check\/result\/\?[\w%=&.~+-]+$/.test(s) || /^http:\/\/localhost:\d+\/check\/result\/\?[\w%=&.~+-]+$/.test(s);
 
 /** 화면 검사: 칸별 오류 문구 */
 export function validate(i: ConsultInput): Errors {
   const e: Errors = {};
   if (!i.name.trim()) e.name = '이름을 입력해 주세요.';
   if (!formatPhone(i.phone)) e.phone = '010으로 시작하는 휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)';
+  if (!i.email.trim()) e.email = '금리 비교 결과자료를 받을 이메일 주소를 입력해 주세요.';
+  else if (!isEmail(i.email) || i.email.trim().length > 60) e.email = '이메일 주소를 다시 확인해 주세요. (예: name@naver.com)';
   if (!productLabel(i.product)) e.product = '궁금한 금리 종류를 골라 주세요.';
   if (!(TIMES as readonly string[]).includes(i.time)) e.time = '연락 가능 시간을 골라 주세요.';
   if (!i.consent) e.consent = '개인정보 수집·이용에 동의해 주셔야 신청할 수 있습니다.';
@@ -95,7 +104,8 @@ export function buildValues(i: ConsultInput, now: Date): Record<Field, string> {
   return {
     name: i.name.trim().slice(0, 40),
     phone: formatPhone(i.phone) ?? '',
-    product: sum ? `${label} | ${sum}` : label,
+    product: [label, `이메일 ${i.email.trim()}`, sum, i.attachSummary && i.report && isReportLink(i.report) ? `결과자료 ${i.report}` : '']
+      .filter(Boolean).join(' | '),
     time: i.time,
     consent: i.consent ? consentValue(now) : '',
   };

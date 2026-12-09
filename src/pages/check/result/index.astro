@@ -1,18 +1,32 @@
 ---
 /* /check/result/ 결과 화면 (GUIDE 10-3). 쿼리스트링만으로 다시 그린다(새로고침·링크 공유 가능).
    탭: 공시 금리순 / 단기상환 총비용(금융사별 수수료 데이터가 없어 직접 입력 비교) / 정책대출 / 상담 신청.
-   한도는 근거 규제 데이터가 있는 잔금·구입만 계산하고, 나머지는 "금융사 심사에서 확인"으로 안내한다. */
+   한도는 근거 규제 데이터가 있는 잔금·구입만 계산하고, 나머지는 "금융사 심사에서 확인"으로 안내한다.
+   ?view=report: 고객에게 보내는 "금리 비교 결과자료" 템플릿(2026-12-09). 상담신청 응답의 결과자료 링크로 열고,
+   직원이 고객명·담당·상담 메모를 화면에서 적은 뒤 인쇄 → PDF로 저장해 이메일로 보낸다. 링크에는 조건만 있고 개인정보는 없다. */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import NoticeBlock from '../../../components/NoticeBlock.astro';
 import '../../../styles/check.css';
 import '../../../styles/timeline.css';
 import { url } from '../../../lib/nav';
 import { bankRates, fmtDateDot } from '../../../lib/data';
+import { CONTACT_PHONE } from '../../../lib/consult';
 const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 금융회사 심사 결과에 따라 달라집니다. 이 결과는 대출 승인이나 상품 추천이 아닙니다.';
 ---
 <BaseLayout title="내 조건 결과" description="입력한 조건으로 계산한 공시 금리별 월 상환액, 예상 한도, 정책대출 해당 여부입니다." noindex>
   <div class="wrap section ckr">
-    <h1>내 조건으로 본 결과</h1>
+    <section class="rpt" data-rpt hidden aria-label="금리 비교 결과자료 머리말">
+      <div class="rpt-top"><span class="rpt-org">뱅크아파트공인중개사사무소 · 금리노트</span><span>작성일 <b data-rpt-date></b></span></div>
+      <h1 class="rpt-title">금리 비교 결과자료</h1>
+      <dl class="rpt-meta">
+        <div><dt>고객명</dt><dd contenteditable="plaintext-only" data-ph="고객 이름 입력" class="rpt-in"></dd></div>
+        <div><dt>담당 직원</dt><dd contenteditable="plaintext-only" data-ph="담당 직원 이름 입력" class="rpt-in"></dd></div>
+      </dl>
+      <div class="rpt-memo"><b>상담 메모</b><div contenteditable="plaintext-only" data-ph="전화로 확인한 내용·보완 안내를 적어 주세요. 비워 두면 인쇄되지 않습니다." class="rpt-in rpt-memo-in"></div></div>
+      <p class="rpt-tools" data-print="hide"><button type="button" data-rpt-print>PDF로 저장 (인쇄)</button>
+        <span>고객명·메모를 적은 뒤 누르고, 인쇄 창에서 대상(프린터)을 <b>PDF로 저장</b>으로 고르세요.</span></p>
+    </section>
+    <h1 data-normal-h1>내 조건으로 본 결과</h1>
     <p class="disc">{DISC}</p>
     <div data-root>
       <noscript><p class="empty">결과 화면은 자바스크립트가 필요합니다. <a href={url('tools/')}>계산기</a>를 이용해 주세요.</p></noscript>
@@ -20,6 +34,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     <p class="disc">{DISC}</p>
     <p class="note">금리 출처: {bankRates.source} ({bankRates.basis}, {fmtDateDot(bankRates.disclosedAt)} 공시). 다음 공시 {fmtDateDot(bankRates.nextDisclosure)}.</p>
     <div style="margin-top:20px"><NoticeBlock /></div>
+    <p class="rpt-foot" data-rpt-foot hidden>본 자료는 공시 금리와 입력하신 조건으로 계산한 참고자료이며 대출 승인이나 상품 추천이 아닙니다. 뱅크아파트공인중개사사무소는 금리 비교 안내와 관련해 어떠한 수수료도 요구하거나 받지 않습니다. 문의: 문자 전용 {CONTACT_PHONE}</p>
   </div>
 </BaseLayout>
 
@@ -45,6 +60,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   const pct = (v: number) => `${v.toFixed(2)}%`;
 
   const a: Answers = parseAnswers(new URLSearchParams(location.search));
+  const REPORT = new URLSearchParams(location.search).get('view') === 'report';
   const P = purposeOf(a.p ?? '');
 
   if (!P || !isComplete(a)) {
@@ -147,6 +163,33 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     }
     wireTabs();
     wireActions();
+    if (REPORT) reportMode(showTabs);
+  }
+
+  /** 결과자료 템플릿: 탭 대신 공시 금리·정책대출을 펼쳐 보이고, 상담·단기상환·버튼은 뺀다 */
+  function reportMode(showTabs: boolean) {
+    document.body.classList.add('is-report');
+    document.querySelector<HTMLElement>('[data-rpt]')!.hidden = false;
+    document.querySelector<HTMLElement>('[data-rpt-foot]')!.hidden = false;
+    document.querySelector<HTMLElement>('[data-normal-h1]')!.remove();
+    const [y, m, dd] = today.split('-');
+    document.querySelector<HTMLElement>('[data-rpt-date]')!.textContent = `${y}년 ${Number(m)}월 ${Number(dd)}일`;
+    document.title = '금리 비교 결과자료 | 뱅크아파트공인중개사사무소';
+    root.querySelector('.bar a')?.remove();
+    root.querySelector('.acts')?.remove();
+    root.querySelector('[data-status]')?.remove();
+    if (showTabs) {
+      root.querySelector('.tabs')?.previousElementSibling?.remove(); // "비교해 보기" 제목
+      root.querySelector('.tabs')?.remove();
+      root.querySelector('#panel-short')?.remove();
+      root.querySelector('#panel-consult')?.remove();
+      const rates = root.querySelector<HTMLElement>('#panel-rates')!;
+      rates.insertAdjacentHTML('beforebegin', '<h2>은행별 공시 금리</h2>');
+      const pol = root.querySelector<HTMLElement>('#panel-policy')!;
+      pol.hidden = false;
+      pol.insertAdjacentHTML('beforebegin', '<h2>정책대출 해당 여부</h2>');
+    }
+    document.querySelector('[data-rpt-print]')!.addEventListener('click', () => window.print());
   }
 
   function limitBlock(all: ReturnType<typeof buyLimits>, rate: number | null): string {
@@ -368,7 +411,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     return `<p style="margin-top:0">뱅크아파트공인중개사사무소 상담 직원에게 입력한 조건으로 금리 비교 안내를 요청할 수 있어요. 공시 금리 비교와 계산 결과를 설명해 드리며, 대출 상담·대출 신청 대행·금융회사 연결은 하지 않습니다.</p>
       <ul class="note"><li>상담 신청에는 이름과 연락처가 필요합니다(상담 연락에만 사용).</li><li>중개수수료를 요구하거나 받는 것은 불법입니다.</li></ul>
       <p><a class="pri" style="display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--pri);color:var(--priInk);font-weight:700;text-decoration:none" href="${consultHref()}">${esc(P!.short)} 상담 신청하기</a></p>
-      <p class="note">상담 신청서에서 "계산 결과 요약 함께 보내기"를 켜면 다음 요약이 함께 전달됩니다: ${esc(consultSummary())}</p>`;
+      <p class="note">상담 신청서에서 "계산 결과 함께 보내기"를 켜 두면 이 조건으로 금리 비교 결과자료를 만들어 이메일로 보내 드립니다. 함께 전달되는 요약: ${esc(consultSummary())}</p>`;
   }
 
   /** 상담신청으로 넘길 요약 (이름·연락처 같은 개인 식별 정보는 넣지 않는다) */
@@ -386,7 +429,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     return parts.join(' | ');
   }
   function consultHref(): string {
-    const q = new URLSearchParams({ product: PURPOSE_PRODUCT[a.p], sum: consultSummary() });
+    const q = new URLSearchParams({ product: PURPOSE_PRODUCT[a.p], sum: consultSummary(), r: toQuery(a) });
     return url(`consult/?${q}`);
   }
 

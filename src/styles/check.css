@@ -176,3 +176,28 @@
 .ckr .card dd.bad { color: var(--up); }
 @media (max-width: 480px) { .ckr .pay .hide-s { display: none; } }
 .ckr .card .big.amt { font-size: clamp(1.4rem, 3.6vw, 1.75rem); }
+
+/* ---- 금리 비교 결과자료 템플릿 (?view=report) ---- */
+.ckr .rpt { border-bottom: 3px solid var(--pri); padding-bottom: 14px; margin-bottom: 18px; }
+.ckr .rpt-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: .875rem; color: var(--sub); }
+.ckr .rpt-org { font-weight: 700; color: var(--pri); }
+.ckr .rpt-title { margin: 6px 0 12px; }
+.ckr .rpt-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 16px; margin: 0; }
+.ckr .rpt-meta div { display: flex; gap: 10px; align-items: baseline; }
+.ckr .rpt-meta dt { font-weight: 700; flex-shrink: 0; }
+.ckr .rpt-meta dd { margin: 0; flex: 1; }
+.ckr .rpt-in { min-height: 1.6em; border-bottom: 1px dashed var(--line); padding: 2px 4px; outline: none; }
+.ckr .rpt-in:focus { border-bottom-color: var(--pri); background: var(--priSoft); }
+.ckr .rpt-in:empty::before { content: attr(data-ph); color: var(--sub); }
+.ckr .rpt-memo { margin-top: 12px; }
+.ckr .rpt-memo-in { margin-top: 4px; border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px; min-height: 3.2em; white-space: pre-wrap; }
+.ckr .rpt-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 14px 0 0; font-size: .875rem; color: var(--sub); }
+.ckr .rpt-tools button { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--pri); color: var(--priInk); font: 700 .9375rem var(--font); cursor: pointer; }
+.ckr .rpt-foot { margin-top: 16px; font-size: .8125rem; color: var(--sub); border-top: 1px solid var(--line); padding-top: 10px; }
+@media print {
+  .ckr .rpt-in { border: 0 !important; background: none !important; padding: 0; }
+  .ckr .rpt-in:empty::before { content: ''; }
+  .ckr .rpt-memo:has(.rpt-memo-in:empty) { display: none; }
+  .ckr .rpt-memo-in { border: 1px solid var(--line) !important; padding: 8px 10px; }
+  body.is-report .ckr .card, body.is-report .ckr table { break-inside: avoid; }
+}
