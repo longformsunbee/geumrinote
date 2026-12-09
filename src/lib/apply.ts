@@ -40,7 +40,7 @@ export function pickWeek(weeks: ApplyWeek[], today: string): ApplyWeek {
 }
 export const allWeeks = [applyJson as ApplyWeek, nextJson as ApplyWeek];
 // APPLY_TODAY=2026-12-14 처럼 주면 그 날짜로 미리 보기(빌드할 때만)
-export const applyWeek = pickWeek(allWeeks, (typeof process !== 'undefined' && process.env.APPLY_TODAY) || todayKst());
+export const applyWeek = pickWeek(allWeeks, ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.APPLY_TODAY) || todayKst());
 
 export const areaOf = (c: Pick<Complex, 'sido'>): 'cap' | 'loc' => (isCapital(c.sido) ? 'cap' : 'loc');
 
