@@ -80,6 +80,9 @@
 .ckr h2 { font-size: 1.25rem; margin: 32px 0 10px; }
 .ckr .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .ckr .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 18px 20px; min-width: 0; }
+.ckr .card.near { border: 2px solid var(--pri); }
+.ckr .nearTag { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--priSoft); color: var(--pri); font-size: .75rem; font-weight: 700; vertical-align: middle; }
+.ckr .card.auction { margin-bottom: 12px; background: var(--priSoft); }
 .ckr .card h3 { margin: 0; font-size: .9375rem; color: var(--sub); }
 .ckr .card .big { font-size: clamp(1.6rem, 5vw, 2.1rem); font-weight: 900; margin: 4px 0 0; letter-spacing: -.02em; line-height: 1.25; }
 .ckr .card .big.good { color: var(--pri); }

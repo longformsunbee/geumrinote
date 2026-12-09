@@ -1,0 +1,1116 @@
+{
+ "checkedAt": "2026-12-09",
+ "source": "대법원 법원경매정보 용도별 매각통계(소재지 기준)",
+ "period": {
+  "from": "2026-06",
+  "to": "2026-11"
+ },
+ "basisDate": "2026-12-01",
+ "regions": {
+  "seoul": {
+   "apt": {
+    "n": 1617,
+    "sold": 484,
+    "appraisal": 460615593160,
+    "price": 435582793755,
+    "rate": 94.6
+   },
+   "villa": {
+    "n": 11712,
+    "sold": 3025,
+    "appraisal": 957184747767,
+    "price": 723433798076,
+    "rate": 75.6
+   },
+   "lot": {
+    "n": 262,
+    "sold": 41,
+    "appraisal": 63418424550,
+    "price": 45206566602,
+    "rate": 71.3
+   },
+   "land": {
+    "n": 424,
+    "sold": 69,
+    "appraisal": 172023512715,
+    "price": 83334468067,
+    "rate": 48.4
+   },
+   "store": {
+    "n": 226,
+    "sold": 55,
+    "appraisal": 17337000000,
+    "price": 8632169350,
+    "rate": 49.8
+   },
+   "officetel": {
+    "n": 3981,
+    "sold": 1014,
+    "appraisal": 274907629600,
+    "price": 189894809419,
+    "rate": 69.1
+   },
+   "neighborhood": {
+    "n": 753,
+    "sold": 103,
+    "appraisal": 120241892492,
+    "price": 72307006875,
+    "rate": 60.1
+   },
+   "commercial": {
+    "n": 7764,
+    "sold": 1684,
+    "appraisal": 824210953052,
+    "price": 560220141434,
+    "rate": 68.0
+   },
+   "all": {
+    "n": 22290,
+    "sold": 5411,
+    "appraisal": 2698964810294,
+    "price": 1994946769715,
+    "rate": 73.9
+   }
+  },
+  "busan": {
+   "apt": {
+    "n": 2257,
+    "sold": 759,
+    "appraisal": 279977690100,
+    "price": 221964774073,
+    "rate": 79.3
+   },
+   "villa": {
+    "n": 2551,
+    "sold": 615,
+    "appraisal": 104479972660,
+    "price": 55935885193,
+    "rate": 53.5
+   },
+   "lot": {
+    "n": 392,
+    "sold": 54,
+    "appraisal": 31676259030,
+    "price": 13197295970,
+    "rate": 41.7
+   },
+   "land": {
+    "n": 997,
+    "sold": 127,
+    "appraisal": 72839480033,
+    "price": 27496715656,
+    "rate": 37.7
+   },
+   "store": {
+    "n": 125,
+    "sold": 6,
+    "appraisal": 1819200000,
+    "price": 849184399,
+    "rate": 46.7
+   },
+   "officetel": {
+    "n": 3653,
+    "sold": 848,
+    "appraisal": 145547800000,
+    "price": 85384187513,
+    "rate": 58.7
+   },
+   "neighborhood": {
+    "n": 544,
+    "sold": 95,
+    "appraisal": 99676492320,
+    "price": 44747383766,
+    "rate": 44.9
+   },
+   "commercial": {
+    "n": 6854,
+    "sold": 1465,
+    "appraisal": 395672375820,
+    "price": 209449988658,
+    "rate": 52.9
+   },
+   "all": {
+    "n": 13159,
+    "sold": 3048,
+    "appraisal": 893772646713,
+    "price": 534131835816,
+    "rate": 59.8
+   }
+  },
+  "daegu": {
+   "apt": {
+    "n": 1810,
+    "sold": 562,
+    "appraisal": 170984162000,
+    "price": 135645625593,
+    "rate": 79.3
+   },
+   "villa": {
+    "n": 269,
+    "sold": 62,
+    "appraisal": 12338282250,
+    "price": 7054606349,
+    "rate": 57.2
+   },
+   "lot": {
+    "n": 189,
+    "sold": 27,
+    "appraisal": 11374215840,
+    "price": 4287226889,
+    "rate": 37.7
+   },
+   "land": {
+    "n": 814,
+    "sold": 113,
+    "appraisal": 63604758640,
+    "price": 22887169422,
+    "rate": 36.0
+   },
+   "store": {
+    "n": 20,
+    "sold": 2,
+    "appraisal": 297000000,
+    "price": 73390000,
+    "rate": 24.7
+   },
+   "officetel": {
+    "n": 157,
+    "sold": 21,
+    "appraisal": 3651700000,
+    "price": 2114913901,
+    "rate": 57.9
+   },
+   "neighborhood": {
+    "n": 279,
+    "sold": 42,
+    "appraisal": 30430404860,
+    "price": 12803507977,
+    "rate": 42.1
+   },
+   "commercial": {
+    "n": 1277,
+    "sold": 202,
+    "appraisal": 112478079530,
+    "price": 50314414702,
+    "rate": 44.7
+   },
+   "all": {
+    "n": 4878,
+    "sold": 1069,
+    "appraisal": 456343576174,
+    "price": 261014685297,
+    "rate": 57.2
+   }
+  },
+  "incheon": {
+   "apt": {
+    "n": 2058,
+    "sold": 689,
+    "appraisal": 248344100000,
+    "price": 194923676756,
+    "rate": 78.5
+   },
+   "villa": {
+    "n": 5899,
+    "sold": 1324,
+    "appraisal": 194452646480,
+    "price": 115092199085,
+    "rate": 59.2
+   },
+   "lot": {
+    "n": 195,
+    "sold": 29,
+    "appraisal": 14268524900,
+    "price": 7099911800,
+    "rate": 49.8
+   },
+   "land": {
+    "n": 806,
+    "sold": 126,
+    "appraisal": 56661814320,
+    "price": 22935662209,
+    "rate": 40.5
+   },
+   "store": {
+    "n": 88,
+    "sold": 12,
+    "appraisal": 6807000000,
+    "price": 942721088,
+    "rate": 13.8
+   },
+   "officetel": {
+    "n": 3352,
+    "sold": 1070,
+    "appraisal": 210496900000,
+    "price": 131009300576,
+    "rate": 62.2
+   },
+   "neighborhood": {
+    "n": 966,
+    "sold": 125,
+    "appraisal": 77407495380,
+    "price": 30369328265,
+    "rate": 39.2
+   },
+   "commercial": {
+    "n": 5321,
+    "sold": 1358,
+    "appraisal": 353252521800,
+    "price": 192541292704,
+    "rate": 54.5
+   },
+   "all": {
+    "n": 14342,
+    "sold": 3550,
+    "appraisal": 895716022149,
+    "price": 546249224448,
+    "rate": 61.0
+   }
+  },
+  "gwangju": {
+   "apt": {
+    "n": 1031,
+    "sold": 297,
+    "appraisal": 82313500000,
+    "price": 63336094962,
+    "rate": 76.9
+   },
+   "villa": {
+    "n": 101,
+    "sold": 8,
+    "appraisal": 4485188720,
+    "price": 2355335580,
+    "rate": 52.5
+   },
+   "lot": {
+    "n": 108,
+    "sold": 13,
+    "appraisal": 43738070600,
+    "price": 24536747840,
+    "rate": 56.1
+   },
+   "land": {
+    "n": 384,
+    "sold": 54,
+    "appraisal": 78631726440,
+    "price": 44447450040,
+    "rate": 56.5
+   },
+   "store": {
+    "n": 55,
+    "sold": 9,
+    "appraisal": 4183000000,
+    "price": 1428761000,
+    "rate": 34.2
+   },
+   "officetel": {
+    "n": 385,
+    "sold": 33,
+    "appraisal": 6609000000,
+    "price": 3088288900,
+    "rate": 46.7
+   },
+   "neighborhood": {
+    "n": 137,
+    "sold": 11,
+    "appraisal": 22843311150,
+    "price": 12551798979,
+    "rate": 54.9
+   },
+   "commercial": {
+    "n": 1104,
+    "sold": 117,
+    "appraisal": 55853413950,
+    "price": 28303248958,
+    "rate": 50.7
+   },
+   "all": {
+    "n": 2837,
+    "sold": 506,
+    "appraisal": 232823064404,
+    "price": 144695143747,
+    "rate": 62.1
+   }
+  },
+  "daejeon": {
+   "apt": {
+    "n": 585,
+    "sold": 197,
+    "appraisal": 64815439400,
+    "price": 52534321100,
+    "rate": 81.1
+   },
+   "villa": {
+    "n": 334,
+    "sold": 70,
+    "appraisal": 10167383120,
+    "price": 5938053371,
+    "rate": 58.4
+   },
+   "lot": {
+    "n": 47,
+    "sold": 7,
+    "appraisal": 8063950600,
+    "price": 3971165000,
+    "rate": 49.2
+   },
+   "land": {
+    "n": 179,
+    "sold": 31,
+    "appraisal": 24754254330,
+    "price": 11998960899,
+    "rate": 48.5
+   },
+   "store": {
+    "n": 15,
+    "sold": 3,
+    "appraisal": 1797000000,
+    "price": 908000100,
+    "rate": 50.5
+   },
+   "officetel": {
+    "n": 88,
+    "sold": 24,
+    "appraisal": 6004000000,
+    "price": 3088102999,
+    "rate": 51.4
+   },
+   "neighborhood": {
+    "n": 181,
+    "sold": 41,
+    "appraisal": 34375136230,
+    "price": 16332772338,
+    "rate": 47.5
+   },
+   "commercial": {
+    "n": 685,
+    "sold": 173,
+    "appraisal": 87507500830,
+    "price": 41566149686,
+    "rate": 47.5
+   },
+   "all": {
+    "n": 2189,
+    "sold": 586,
+    "appraisal": 341048373720,
+    "price": 214657167508,
+    "rate": 62.9
+   }
+  },
+  "ulsan": {
+   "apt": {
+    "n": 555,
+    "sold": 195,
+    "appraisal": 39308900000,
+    "price": 32723598750,
+    "rate": 83.2
+   },
+   "villa": {
+    "n": 128,
+    "sold": 35,
+    "appraisal": 5104318320,
+    "price": 2755592443,
+    "rate": 54.0
+   },
+   "lot": {
+    "n": 113,
+    "sold": 12,
+    "appraisal": 4868469800,
+    "price": 2118919999,
+    "rate": 43.5
+   },
+   "land": {
+    "n": 1033,
+    "sold": 115,
+    "appraisal": 32778656180,
+    "price": 10706514650,
+    "rate": 32.7
+   },
+   "store": {
+    "n": 10,
+    "sold": 3,
+    "appraisal": 713000000,
+    "price": 451113000,
+    "rate": 63.3
+   },
+   "officetel": {
+    "n": 91,
+    "sold": 33,
+    "appraisal": 3740000000,
+    "price": 2336270756,
+    "rate": 62.5
+   },
+   "neighborhood": {
+    "n": 222,
+    "sold": 34,
+    "appraisal": 31931887894,
+    "price": 12765658999,
+    "rate": 40.0
+   },
+   "commercial": {
+    "n": 834,
+    "sold": 165,
+    "appraisal": 95400040409,
+    "price": 40600620314,
+    "rate": 42.6
+   },
+   "all": {
+    "n": 2772,
+    "sold": 553,
+    "appraisal": 196057232956,
+    "price": 98673245664,
+    "rate": 50.3
+   }
+  },
+  "sejong": {
+   "apt": {
+    "n": 241,
+    "sold": 84,
+    "appraisal": 29784000000,
+    "price": 25109775227,
+    "rate": 84.3
+   },
+   "villa": {
+    "n": 27,
+    "sold": 7,
+    "appraisal": 6226815100,
+    "price": 2918945000,
+    "rate": 46.9
+   },
+   "lot": {
+    "n": 59,
+    "sold": 12,
+    "appraisal": 6850117010,
+    "price": 2783430000,
+    "rate": 40.6
+   },
+   "land": {
+    "n": 568,
+    "sold": 70,
+    "appraisal": 46668829680,
+    "price": 18589447517,
+    "rate": 39.8
+   },
+   "store": {
+    "n": 14,
+    "sold": 1,
+    "appraisal": 434000000,
+    "price": 73800000,
+    "rate": 17.0
+   },
+   "officetel": {
+    "n": 48,
+    "sold": 9,
+    "appraisal": 900000000,
+    "price": 838900000,
+    "rate": 93.2
+   },
+   "neighborhood": {
+    "n": 313,
+    "sold": 41,
+    "appraisal": 31770532150,
+    "price": 10417986340,
+    "rate": 32.8
+   },
+   "commercial": {
+    "n": 771,
+    "sold": 130,
+    "appraisal": 57474603000,
+    "price": 18987764752,
+    "rate": 33.0
+   },
+   "all": {
+    "n": 1681,
+    "sold": 301,
+    "appraisal": 152356984520,
+    "price": 71286715796,
+    "rate": 46.8
+   }
+  },
+  "gyeonggi": {
+   "apt": {
+    "n": 5368,
+    "sold": 2124,
+    "appraisal": 934055000000,
+    "price": 806048697165,
+    "rate": 86.3
+   },
+   "villa": {
+    "n": 14771,
+    "sold": 3695,
+    "appraisal": 764982786960,
+    "price": 440732800987,
+    "rate": 57.6
+   },
+   "lot": {
+    "n": 761,
+    "sold": 131,
+    "appraisal": 81829343210,
+    "price": 38091105767,
+    "rate": 46.5
+   },
+   "land": {
+    "n": 6301,
+    "sold": 930,
+    "appraisal": 561674711146,
+    "price": 249077146722,
+    "rate": 44.3
+   },
+   "store": {
+    "n": 189,
+    "sold": 28,
+    "appraisal": 15079195000,
+    "price": 3575537152,
+    "rate": 23.7
+   },
+   "officetel": {
+    "n": 2295,
+    "sold": 582,
+    "appraisal": 119281582740,
+    "price": 73893641453,
+    "rate": 61.9
+   },
+   "neighborhood": {
+    "n": 2961,
+    "sold": 400,
+    "appraisal": 384763280732,
+    "price": 143549506506,
+    "rate": 37.3
+   },
+   "commercial": {
+    "n": 12844,
+    "sold": 2319,
+    "appraisal": 1098143799492,
+    "price": 484378668243,
+    "rate": 44.1
+   },
+   "all": {
+    "n": 40918,
+    "sold": 9375,
+    "appraisal": 3673189351396,
+    "price": 2146205453928,
+    "rate": 58.4
+   }
+  },
+  "gangwon": {
+   "apt": {
+    "n": 542,
+    "sold": 170,
+    "appraisal": 37736900000,
+    "price": 30007856716,
+    "rate": 79.5
+   },
+   "villa": {
+    "n": 233,
+    "sold": 46,
+    "appraisal": 8917068960,
+    "price": 4548144799,
+    "rate": 51.0
+   },
+   "lot": {
+    "n": 201,
+    "sold": 43,
+    "appraisal": 12348351240,
+    "price": 5680320590,
+    "rate": 46.0
+   },
+   "land": {
+    "n": 3415,
+    "sold": 555,
+    "appraisal": 202362670158,
+    "price": 76455322721,
+    "rate": 37.8
+   },
+   "neighborhood": {
+    "n": 392,
+    "sold": 49,
+    "appraisal": 35152473192,
+    "price": 13746773799,
+    "rate": 39.1
+   },
+   "commercial": {
+    "n": 817,
+    "sold": 113,
+    "appraisal": 63088622822,
+    "price": 27185054198,
+    "rate": 43.1
+   },
+   "all": {
+    "n": 5511,
+    "sold": 991,
+    "appraisal": 364796429728,
+    "price": 160678919171,
+    "rate": 44.0
+   },
+   "store": {
+    "n": 21,
+    "sold": 3,
+    "appraisal": 830000000,
+    "price": 288000000,
+    "rate": 34.7
+   },
+   "officetel": {
+    "n": 54,
+    "sold": 12,
+    "appraisal": 1365000000,
+    "price": 768877400,
+    "rate": 56.3
+   }
+  },
+  "chungbuk": {
+   "apt": {
+    "n": 872,
+    "sold": 283,
+    "appraisal": 51681300000,
+    "price": 39456256278,
+    "rate": 76.3
+   },
+   "villa": {
+    "n": 259,
+    "sold": 51,
+    "appraisal": 8140672380,
+    "price": 3950485262,
+    "rate": 48.5
+   },
+   "lot": {
+    "n": 183,
+    "sold": 33,
+    "appraisal": 12450947815,
+    "price": 5736868948,
+    "rate": 46.1
+   },
+   "land": {
+    "n": 2980,
+    "sold": 373,
+    "appraisal": 91505526151,
+    "price": 42362933145,
+    "rate": 46.3
+   },
+   "store": {
+    "n": 17,
+    "sold": 2,
+    "appraisal": 4808133420,
+    "price": 631019000,
+    "rate": 13.1
+   },
+   "officetel": {
+    "n": 42,
+    "sold": 9,
+    "appraisal": 908000000,
+    "price": 415390000,
+    "rate": 45.7
+   },
+   "neighborhood": {
+    "n": 192,
+    "sold": 36,
+    "appraisal": 38698099660,
+    "price": 17057368909,
+    "rate": 44.1
+   },
+   "commercial": {
+    "n": 890,
+    "sold": 130,
+    "appraisal": 97354386730,
+    "price": 40646374153,
+    "rate": 41.8
+   },
+   "all": {
+    "n": 5405,
+    "sold": 916,
+    "appraisal": 278510489191,
+    "price": 143351729375,
+    "rate": 51.5
+   }
+  },
+  "chungnam": {
+   "apt": {
+    "n": 1392,
+    "sold": 408,
+    "appraisal": 86218635000,
+    "price": 65177955765,
+    "rate": 75.6
+   },
+   "villa": {
+    "n": 473,
+    "sold": 110,
+    "appraisal": 14064032000,
+    "price": 7220426370,
+    "rate": 51.3
+   },
+   "lot": {
+    "n": 400,
+    "sold": 70,
+    "appraisal": 26568731910,
+    "price": 10283631040,
+    "rate": 38.7
+   },
+   "land": {
+    "n": 4431,
+    "sold": 650,
+    "appraisal": 244804028823,
+    "price": 95735838019,
+    "rate": 39.1
+   },
+   "store": {
+    "n": 38,
+    "sold": 5,
+    "appraisal": 1682354960,
+    "price": 666678000,
+    "rate": 39.6
+   },
+   "officetel": {
+    "n": 189,
+    "sold": 19,
+    "appraisal": 3562000000,
+    "price": 1730606665,
+    "rate": 48.6
+   },
+   "neighborhood": {
+    "n": 260,
+    "sold": 43,
+    "appraisal": 36232829500,
+    "price": 11635121054,
+    "rate": 32.1
+   },
+   "commercial": {
+    "n": 1362,
+    "sold": 227,
+    "appraisal": 105321231280,
+    "price": 42632780444,
+    "rate": 40.5
+   },
+   "all": {
+    "n": 8064,
+    "sold": 1483,
+    "appraisal": 489411345771,
+    "price": 231912455757,
+    "rate": 47.4
+   }
+  },
+  "jeonbuk": {
+   "apt": {
+    "n": 1052,
+    "sold": 333,
+    "appraisal": 71021000000,
+    "price": 54047907344,
+    "rate": 76.1
+   },
+   "villa": {
+    "n": 316,
+    "sold": 42,
+    "appraisal": 6044386240,
+    "price": 3836135939,
+    "rate": 63.5
+   },
+   "lot": {
+    "n": 241,
+    "sold": 52,
+    "appraisal": 26787178660,
+    "price": 14469275867,
+    "rate": 54.0
+   },
+   "land": {
+    "n": 2346,
+    "sold": 398,
+    "appraisal": 76368547218,
+    "price": 39885420730,
+    "rate": 52.2
+   },
+   "neighborhood": {
+    "n": 345,
+    "sold": 55,
+    "appraisal": 51534561550,
+    "price": 21901157774,
+    "rate": 42.5
+   },
+   "commercial": {
+    "n": 921,
+    "sold": 140,
+    "appraisal": 93663993750,
+    "price": 37935380619,
+    "rate": 40.5
+   },
+   "all": {
+    "n": 4996,
+    "sold": 985,
+    "appraisal": 269787241308,
+    "price": 149997412169,
+    "rate": 55.6
+   },
+   "store": {
+    "n": 69,
+    "sold": 8,
+    "appraisal": 4946059300,
+    "price": 1856178500,
+    "rate": 37.5
+   },
+   "officetel": {
+    "n": 18,
+    "sold": 5,
+    "appraisal": 670000000,
+    "price": 467420501,
+    "rate": 69.8
+   }
+  },
+  "jeonnam": {
+   "apt": {
+    "n": 1610,
+    "sold": 386,
+    "appraisal": 59732300000,
+    "price": 42825049843,
+    "rate": 71.7
+   },
+   "villa": {
+    "n": 287,
+    "sold": 51,
+    "appraisal": 11060380820,
+    "price": 6194821427,
+    "rate": 56.0
+   },
+   "lot": {
+    "n": 575,
+    "sold": 99,
+    "appraisal": 21440060530,
+    "price": 8556858775,
+    "rate": 39.9
+   },
+   "land": {
+    "n": 5537,
+    "sold": 847,
+    "appraisal": 150477363192,
+    "price": 77930231605,
+    "rate": 51.8
+   },
+   "store": {
+    "n": 56,
+    "sold": 9,
+    "appraisal": 5615871430,
+    "price": 1964899999,
+    "rate": 35.0
+   },
+   "officetel": {
+    "n": 173,
+    "sold": 18,
+    "appraisal": 2038400000,
+    "price": 1159106777,
+    "rate": 56.9
+   },
+   "neighborhood": {
+    "n": 324,
+    "sold": 28,
+    "appraisal": 13995027070,
+    "price": 4908700400,
+    "rate": 35.1
+   },
+   "commercial": {
+    "n": 1502,
+    "sold": 178,
+    "appraisal": 70117978635,
+    "price": 29658225553,
+    "rate": 42.3
+   },
+   "all": {
+    "n": 9568,
+    "sold": 1562,
+    "appraisal": 309497122000,
+    "price": 166210202008,
+    "rate": 53.7
+   }
+  },
+  "gyeongbuk": {
+   "apt": {
+    "n": 1485,
+    "sold": 415,
+    "appraisal": 66430115000,
+    "price": 49957961154,
+    "rate": 75.2
+   },
+   "villa": {
+    "n": 426,
+    "sold": 107,
+    "appraisal": 15439029780,
+    "price": 8373847664,
+    "rate": 54.2
+   },
+   "lot": {
+    "n": 486,
+    "sold": 94,
+    "appraisal": 36014809668,
+    "price": 13486438339,
+    "rate": 37.4
+   },
+   "land": {
+    "n": 5951,
+    "sold": 938,
+    "appraisal": 246105978209,
+    "price": 90174103954,
+    "rate": 36.6
+   },
+   "store": {
+    "n": 19,
+    "sold": 2,
+    "appraisal": 604322440,
+    "price": 90675000,
+    "rate": 15.0
+   },
+   "officetel": {
+    "n": 160,
+    "sold": 31,
+    "appraisal": 2830084000,
+    "price": 1486963000,
+    "rate": 52.5
+   },
+   "neighborhood": {
+    "n": 286,
+    "sold": 48,
+    "appraisal": 38493202510,
+    "price": 18081600661,
+    "rate": 47.0
+   },
+   "commercial": {
+    "n": 1002,
+    "sold": 142,
+    "appraisal": 79174818525,
+    "price": 35206004786,
+    "rate": 44.5
+   },
+   "all": {
+    "n": 9787,
+    "sold": 1801,
+    "appraisal": 511610721624,
+    "price": 236137767708,
+    "rate": 46.2
+   }
+  },
+  "gyeongnam": {
+   "apt": {
+    "n": 2563,
+    "sold": 770,
+    "appraisal": 129954500000,
+    "price": 97989598380,
+    "rate": 75.4
+   },
+   "villa": {
+    "n": 708,
+    "sold": 142,
+    "appraisal": 27868546900,
+    "price": 11982811739,
+    "rate": 43.0
+   },
+   "lot": {
+    "n": 674,
+    "sold": 98,
+    "appraisal": 27453475969,
+    "price": 9074524948,
+    "rate": 33.1
+   },
+   "land": {
+    "n": 8351,
+    "sold": 1080,
+    "appraisal": 233701643790,
+    "price": 72313943790,
+    "rate": 30.9
+   },
+   "store": {
+    "n": 73,
+    "sold": 12,
+    "appraisal": 12629304800,
+    "price": 2874737500,
+    "rate": 22.8
+   },
+   "officetel": {
+    "n": 182,
+    "sold": 28,
+    "appraisal": 4478509040,
+    "price": 2364511989,
+    "rate": 52.8
+   },
+   "neighborhood": {
+    "n": 836,
+    "sold": 145,
+    "appraisal": 137360265750,
+    "price": 50703713500,
+    "rate": 36.9
+   },
+   "commercial": {
+    "n": 2597,
+    "sold": 363,
+    "appraisal": 263571553540,
+    "price": 90159811370,
+    "rate": 34.2
+   },
+   "all": {
+    "n": 15553,
+    "sold": 2621,
+    "appraisal": 768892683394,
+    "price": 321535270591,
+    "rate": 41.8
+   }
+  },
+  "jeju": {
+   "apt": {
+    "n": 156,
+    "sold": 46,
+    "appraisal": 20303000000,
+    "price": 15678900676,
+    "rate": 77.2
+   },
+   "villa": {
+    "n": 435,
+    "sold": 117,
+    "appraisal": 40600482000,
+    "price": 21915884236,
+    "rate": 54.0
+   },
+   "lot": {
+    "n": 155,
+    "sold": 25,
+    "appraisal": 17170191100,
+    "price": 4993968316,
+    "rate": 29.1
+   },
+   "land": {
+    "n": 2492,
+    "sold": 363,
+    "appraisal": 258918971583,
+    "price": 93873350160,
+    "rate": 36.3
+   },
+   "store": {
+    "n": 5,
+    "sold": 0,
+    "appraisal": 0,
+    "price": 0,
+    "rate": null
+   },
+   "officetel": {
+    "n": 283,
+    "sold": 47,
+    "appraisal": 10128000000,
+    "price": 5497135876,
+    "rate": 54.3
+   },
+   "neighborhood": {
+    "n": 196,
+    "sold": 18,
+    "appraisal": 15325296920,
+    "price": 7275318999,
+    "rate": 47.5
+   },
+   "commercial": {
+    "n": 862,
+    "sold": 141,
+    "appraisal": 85309791000,
+    "price": 38665561540,
+    "rate": 45.3
+   },
+   "all": {
+    "n": 4389,
+    "sold": 783,
+    "appraisal": 493125293247,
+    "price": 210131629844,
+    "rate": 42.6
+   }
+  }
+ }
+}

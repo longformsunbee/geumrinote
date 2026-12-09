@@ -35,6 +35,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   import { pzRegion, partnerLimits, interestOnly, PRIORITY, PRIORITY_BASIS, BIZ_RATES, BIZ_YEARS, subInput, type BizType,
     otherLimits, appraisalBasis, unitDeduct, czRegion, otherTypeLabel, COMMERCIAL_PRIORITY, COMMERCIAL_BASIS, OTHER_RATES, OTHER_RATE_RANGE, APPRAISAL_EST } from '../../../lib/bizloan';
   import regJson from '../../../data/regulation.json';
+  import { auctionRateFor, nearRatio, auction } from '../../../lib/auction';
   let tlStages: DatedStage[] = [];
 
   const reg = regJson as Regulation;
@@ -218,9 +219,12 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     const sub = isSub ? subInput({ ...a, ten: 'n' }) : null;
     const existing = isSub ? sub!.claims : mbal;
     const rows = otherLimits({ basis: basis.value, existing, deduct: deductOn ? room.amount : 0 });
+    const ar = auctionRateFor(a.sido, a.ct);
+    const near = ar ? nearRatio(ar.rate) : null;
+    const sidoLabel = SIDO.find((x) => x.v === a.sido)?.label ?? '';
     const card = (r: (typeof rows)[number]) => {
       const fit = r.available >= need;
-      return `<div class="card"><h3>감정가의 ${r.ratio}%이면</h3>
+      return `<div class="card${r.ratio === near ? ' near' : ''}"><h3>감정가의 ${r.ratio}%이면${r.ratio === near ? ' <span class="nearTag">경락률 기준 가까운 구간</span>' : ''}</h3>
         <p class="big amt ${r.available > 0 ? 'good' : 'bad'}">${r.available > 0 ? `약 ${manwon(r.available)}` : '추가 한도 없음'}</p>
         <dl><div><dt>감정가 × ${r.ratio}%</dt><dd>${manwon(r.gross)}</dd></div>
         ${r.existing ? `<div><dt>${isSub ? `기존 대출 채권최고액${sub!.estimated ? ' (추정 포함)' : ''}` : '기존 담보대출 (대환)'}</dt><dd>−${manwon(r.existing)}</dd></div>` : ''}
@@ -242,6 +246,8 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     return `<h2>협력 금융사 기준 예상 ${isSub ? '후순위 ' : ''}한도</h2>
       <p class="note" style="margin-top:0">${esc(type)} · ${esc(a.addr ?? '')} · 감정가 ${manwon(basis.value)}${basis.estimated ? ' (시세로 추정)' : ''} · ${a.biz === 'corp' ? '법인' : '개인사업자'}${existing ? ` · ${isSub ? '기존 대출 유지(후순위)' : '기존 대출 대환(선순위)'}` : ''}</p>
       <div class="card"><p style="margin:0">아파트·주택이 아닌 부동산은 금융사가 <b>감정가</b>를 기준으로, 해당 부동산 지역의 최근 6개월 평균 경락률을 근거로 감정가의 <b>60~80%</b> 안에서 한도를 정합니다. 금융사마다 적용 비율이 달라 세 경우를 함께 보여 드려요.</p></div>
+      ${ar ? `<div class="card auction"><p style="margin:0"><b>${esc(sidoLabel)} ${esc(ar.label)} 최근 6개월(${ar.period}) 경락률 ${ar.rate.toFixed(1)}%</b> · 매각 ${ar.sold.toLocaleString('ko-KR')}건</p>
+        <p class="note" style="margin:6px 0 0">경락률은 감정가 대비 실제 낙찰가 비율입니다. 경락률이 낮은 지역·부동산일수록 금융사가 낮은 비율을 적용하는 편이라, 이 지역은 <b>감정가의 ${near}% 구간</b>이 가까울 수 있어요(대략적인 참고).${ar.fallback ? ` ${esc(otherTypeLabel(a.ct, a.cte))} 매각 건수가 적어 상위 분류 숫자를 보여 드려요.` : ''}${['factory', 'lodging', 'kic', 'etc'].includes(a.ct) ? ' 법원 통계에 이 종류가 따로 없어 상가·오피스텔·근린시설 숫자를 보여 드려요.' : ''} 출처: ${esc(auction.source)}, ${esc(auction.basisDate)} 기준.</p></div>` : ''}
       <div class="cards">${rows.map(card).join('')}</div>
       ${warns.map((w) => `<div class="why warn">${esc(w)}</div>`).join('')}
       <div class="why"><p>금리는 부동산 종류와 신용등급, 사업자 등급에 따라 현재 ${OTHER_RATE_RANGE} 안에서 적용되고 있습니다.</p></div>
