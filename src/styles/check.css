@@ -85,6 +85,8 @@
 .ckr .card.auction { margin-bottom: 12px; background: var(--priSoft); }
 .ckr h3.sub { font-size: 1.0625rem; margin: 18px 0 10px; }
 .ckr .card.lender h3 { color: var(--ink); font-size: 1rem; }
+.ckr .card.lender .warnline { background: var(--accSoft); border-radius: 8px; padding: 8px 10px; }
+.ckr .card.lender .warnline strong { color: var(--accStrong); }
 .ckr .card h3 { margin: 0; font-size: .9375rem; color: var(--sub); }
 .ckr .card .big { font-size: clamp(1.6rem, 5vw, 2.1rem); font-weight: 900; margin: 4px 0 0; letter-spacing: -.02em; line-height: 1.25; }
 .ckr .card .big.good { color: var(--pri); }

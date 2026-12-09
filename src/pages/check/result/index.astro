@@ -277,7 +277,11 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     const ap = auctionPick(a.sido, a.sgg, item, sidoLabel);
     const near = ap ? ap.ratio : ar ? nearRatio(ar.rate) : null;
     const deductAmt = deductOn ? room.amount : 0;
-    const lenderCard = (name: string, how: string, l: { gross: number; available: number } | null, missingText: string) => {
+    // 경락률이 적용 비율(60%)보다 낮으면, 실제 담보가액이 더 작게 잡힐 수 있다고 이유와 함께 알림
+    const lowNote = ap && ap.rate < ap.ratio
+      ? `<p class="note warnline" style="margin:6px 0 0"><strong>실제 담보가액은 이보다 작을 수 있어요.</strong> 이 품목의 경락률이 ${ap.rate.toFixed(1)}%라서, 경매로 넘어가면 감정가의 ${ap.rate.toFixed(1)}% 정도만 회수된다는 뜻이에요. 그래서 실제 심사에서는 감정가의 ${ap.ratio}%보다 낮은 비율이 적용될 수 있어요.</p>`
+      : '';
+    const lenderCard = (name: string, how: string, l: { gross: number; available: number } | null, missingText: string, extra = '') => {
       if (!l) return `<div class="card lender"><h3>${name}</h3><p class="big amt">상담 때 확인</p><p class="note" style="margin:6px 0 0">${missingText}</p></div>`;
       const fit = l.available >= need;
       return `<div class="card lender"><h3>${name}</h3>
@@ -286,7 +290,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
         ${existing ? `<div><dt>${isSub ? `기존 대출 채권최고액${sub!.estimated ? ' (추정 포함)' : ''}` : '기존 담보대출 (대환)'}</dt><dd>−${manwon(existing)}</dd></div>` : ''}
         <div><dt>최우선변제금 1개</dt><dd>${deductAmt ? `−${manwon(deductAmt)}` : '빼지 않음'}</dd></div>
         <div><dt>필요한 대출금 ${manwon(need)}</dt><dd class="${fit ? 'good' : 'bad'}">${fit ? '예상 한도 안' : `${manwon(need - l.available)} 부족`}</dd></div></dl>
-        <p class="note" style="margin:6px 0 0">${how}</p></div>`;
+        <p class="note" style="margin:6px 0 0">${how}</p>${extra}</div>`;
     };
     const nhL = tr ? limitAt({ basis: basis.value, ratio: tr.ratio, existing, deduct: deductAmt }) : null;
     const coopL = ap ? limitAt({ basis: basis.value, ratio: ap.ratio, existing, deduct: deductAmt }) : null;
@@ -294,7 +298,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       ${lenderCard('농협', `${esc(type)}·${esc(a.sgg && a.sgg !== SGG_UNK ? a.sgg : sidoLabel)}에 맞는 농협 담보인정비율을 감정가에 적용했어요.${tr?.assumed ? ' 시·군·구를 몰라 이 시·도에서 낮은 쪽 비율로 계산했어요.' : ''}`, nhL,
         a.ct === 'etc' ? '직접 적어 주신 부동산은 품목 확인 후 안내해 드려요.' : '이 지역은 아직 기준을 넣지 못해 상담 때 확인해 드려요.')}
       ${lenderCard('신협·새마을금고', ap ? `${esc(ap.area)} ${esc(ap.label)} 최근 6개월(${sggData.period.from.replace('-', '.')}~${sggData.period.to.replace('-', '.')}) 경락률 ${ap.rate.toFixed(1)}%(매각 ${ap.sold.toLocaleString('ko-KR')}건)를 근거로 감정가의 ${ap.ratio}%를 적용했어요.${ap.level === 'sido' && a.sgg && a.sgg !== SGG_UNK ? ' 시·군·구 매각 건수가 적어 시·도 숫자를 썼어요.' : ''}` : '', coopL,
-        '경락률 자료가 부족해 상담 때 확인해 드려요.')}
+        '경락률 자료가 부족해 상담 때 확인해 드려요.', lowNote)}
     </div>`;
     const card = (r: (typeof rows)[number]) => {
       const fit = r.available >= need;
