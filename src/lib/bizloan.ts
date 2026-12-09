@@ -73,7 +73,7 @@ export interface PartnerLimit {
   available: number;
 }
 
-const floorMan = (v: number) => Math.floor(v / 10_000) * 10_000;
+export const floorMan = (v: number) => Math.floor(v / 10_000) * 10_000;
 
 /** 채권최고액을 모를 때 쓰는 비율 (대출 잔액의 120%) */
 export const CLAIM_RATIO = 1.2;
@@ -128,17 +128,38 @@ export function interestOnly(amount: number, ratePct: number, years: number) {
    - 금리: 부동산 종류·신용등급·사업자 등급에 따라 현재 연 5.5~6.5% 안에서 적용(운영자 안내).
    - 상가 최우선변제금: 상가건물 임대차보호법 시행령 제7조(2014-01-01 시행 금액, 2026-12-09 확인). */
 export const OTHER_TYPES: { v: string; label: string; desc?: string }[] = [
-  { v: 'officetel', label: '오피스텔' },
-  { v: 'store', label: '상가' },
-  { v: 'land', label: '토지' },
-  { v: 'factory', label: '공장', desc: '아파트형공장 포함' },
+  { v: 'officetel', label: '오피스텔', desc: '상업용·주거용' },
+  { v: 'store', label: '상가', desc: '아파트단지·주상복합·그 밖의 상가' },
+  { v: 'land', label: '토지', desc: '나대지·잡종지·농지·목장용지·임야 등' },
+  { v: 'factory', label: '공장·창고', desc: '아파트형공장·공장용지·창고용지 포함' },
   { v: 'lodging', label: '숙박시설', desc: '생활형숙박시설 포함' },
   { v: 'kic', label: '지식산업센터' },
+  { v: 'facility', label: '업무·의료·그 밖의 시설', desc: '업무시설·의료시설·종교시설·농업용시설·주유소·사우나 등' },
   { v: 'etc', label: '기타 부동산', desc: '다음 화면에 직접 적어요' },
 ];
+
+/* 세부 품목 (2026-12-09 운영자 요청): 금융사(농협) 비주거용 부동산 담보 품목 분류를 따른다.
+   품목별 담보인정비율은 기관 내부 기준이라 사이트에 싣지 않는다 — 상담 때 기관 기준으로 안내한다. */
+export const OTHER_DETAILS: Record<string, { v: string; label: string; desc?: string }[]> = {
+  officetel: [{ v: 'ot-biz', label: '상업용 오피스텔', desc: '사무실·업무용으로 쓰는 오피스텔' }, { v: 'ot-home', label: '주거용 오피스텔', desc: '주거용으로 쓰는 오피스텔' }],
+  store: [{ v: 'st-apt', label: '아파트단지 상가' }, { v: 'st-mix', label: '주상복합 상가' }, { v: 'st-etc', label: '그 밖의 상가', desc: '근린생활시설·집합상가·통상가 등' }],
+  land: [{ v: 'ld-bare', label: '나대지', desc: '건물이 없는 대지' }, { v: 'ld-misc', label: '잡종지' }, { v: 'ld-farm', label: '농지·과수원', desc: '전·답·과수원' },
+    { v: 'ld-ranch', label: '목장용지' }, { v: 'ld-forest', label: '임야' }, { v: 'ld-etc', label: '그 밖의 토지' }],
+  factory: [{ v: 'fc-factory', label: '공장 (공장용지)', desc: '아파트형공장 포함' }, { v: 'fc-store', label: '창고 (창고용지)' }],
+  facility: [{ v: 'fa-office', label: '업무시설', desc: '사무용 건물' }, { v: 'fa-medical', label: '의료시설', desc: '병원·의원 건물' },
+    { v: 'fa-relig', label: '종교시설 (종교용지)' }, { v: 'fa-agri', label: '농업용시설', desc: '축사·버섯재배사·온실 등' },
+    { v: 'fa-gas', label: '주유소 (주유소용지)' }, { v: 'fa-sauna', label: '사우나' }, { v: 'fa-special', label: '특수부동산', desc: '골프연습장·주차빌딩 등 특수 용도' }],
+};
+export const ALL_DETAILS = Object.values(OTHER_DETAILS).flat();
+/** 그 종류에 고를 세부 품목이 있는지 */
+export const hasDetail = (ct: string) => (OTHER_DETAILS[ct]?.length ?? 0) > 1;
+/** 세부 품목이 그 종류에 속할 때만 그 이름 */
+export const detailLabel = (ct: string, cd?: string) => OTHER_DETAILS[ct]?.find((d) => d.v === cd)?.label ?? '';
+
 /** 등기 형태(호실별/통건물)를 물어야 하는 종류 */
-export const REG_ASK = ['store', 'factory', 'lodging', 'etc'];
-export const otherTypeLabel = (ct: string, cte?: string) => (ct === 'etc' && cte ? cte : OTHER_TYPES.find((t) => t.v === ct)?.label ?? '');
+export const REG_ASK = ['store', 'factory', 'lodging', 'facility', 'etc'];
+export const otherTypeLabel = (ct: string, cte?: string, cd?: string) =>
+  ct === 'etc' && cte ? cte : detailLabel(ct, cd) || (OTHER_TYPES.find((t) => t.v === ct)?.label ?? '');
 
 /** 최우선변제금 1개를 빼는지: 오피스텔·지식산업센터는 집합건물, 토지는 빼지 않음, 나머지는 등기 형태(모르면 뺌) */
 export function unitDeduct(ct: string, reg?: string): boolean {

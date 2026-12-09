@@ -4,7 +4,8 @@ import policyJson from '../data/policy-loans.json';
 import { schedule, limitRule, calcLimit, refinance, collateral, KB_LAND_URL, type Collateral, type Method, type Holding, type Zone, type Area, type Exemption, type Regulation, type LimitResult, type Rule } from './calc';
 import { TIER_IDS, type TierId, type Product } from './data';
 import { isDateStr, diffDays } from './timeline';
-import { OTHER_TYPES, REG_ASK } from './bizloan';
+import { OTHER_TYPES, OTHER_DETAILS, ALL_DETAILS, hasDetail, REG_ASK } from './bizloan';
+import { sggOptions, allSggOptions, SGG_UNK } from './sgg';
 
 export type Purpose = 'buy' | 'refi' | 'living' | 'biz' | 'jeonse';
 export type Answers = Record<string, string>;
@@ -68,6 +69,8 @@ export interface Question {
   help?: string;
   kind: Kind;
   options?: Option[];
+  /** 앞의 답에 따라 보여 줄 보기만 고를 때 (검증은 options 전체로) */
+  optionsBy?: (a: Answers) => Option[];
   /** 숫자 질문의 "모르면" 버튼: 누르면 이 값으로 저장 */
   alt?: { v: string; label: string };
   unit?: string;
@@ -172,10 +175,13 @@ const Q: Record<string, Question> = {
   // 사업자금: 담보 부동산 (2026-12-09 운영자 요청) — 아파트·주택은 기존 흐름, 그 밖의 부동산은 감정가 기준 흐름
   col: { id: 'col', title: '어떤 부동산을 담보로 하실 건가요?', label: '담보 부동산', kind: 'choice', options: [
     { v: 'house', label: '아파트·주택', desc: '아파트·빌라·단독주택' },
-    { v: 'other', label: '그 밖의 부동산', desc: '오피스텔·상가·토지·공장·숙박시설·지식산업센터 등' }] },
+    { v: 'other', label: '그 밖의 부동산', desc: '오피스텔·상가·토지·공장·창고·숙박시설·지식산업센터 등' }] },
   ct: { id: 'ct', title: '어떤 부동산인가요?', label: '부동산 종류', kind: 'choice', options: OTHER_TYPES.map((t) => ({ v: t.v, label: t.label, desc: t.desc })) },
+  cd: { id: 'cd', title: '조금 더 자세히 골라 주세요', label: '세부 품목', kind: 'choice', when: (a) => hasDetail(a.ct),
+    help: '같은 종류라도 세부 품목과 지역에 따라 금융사가 적용하는 담보인정비율이 달라요.',
+    options: ALL_DETAILS, optionsBy: (a) => OTHER_DETAILS[a.ct] ?? [] },
   cte: { id: 'cte', title: '어떤 부동산인지 적어 주세요', label: '기타 부동산', kind: 'text', max: 40, when: (a) => a.ct === 'etc',
-    help: '예: 오피스, 창고, 근린생활시설, 주유소' },
+    help: '예: 펜션, 캠핑장, 체육시설' },
   reg: { id: 'reg', title: '등기가 어떻게 되어 있나요?', label: '등기 형태', kind: 'choice', when: (a) => REG_ASK.includes(a.ct),
     help: '호실별로 등기된 집합건물은 한도에서 상가 소액임차인 최우선변제금 1개를 빼고 계산해요.',
     options: [{ v: 'unit', label: '호실별(구분) 등기', desc: '집합상가·아파트형공장·생활형숙박시설·오피스 등' },
@@ -186,8 +192,12 @@ const Q: Record<string, Question> = {
     options: [{ v: 'dense', label: '수원·성남·고양·부천·안양·의정부·구리·하남·광명·과천·의왕·군포·시흥 등 과밀억제권역' },
       { v: 'metro', label: '안산·용인·김포·광주' }, { v: 'other', label: '그 밖의 경기 지역', desc: '화성·평택·파주·이천 등' },
       { v: 'unk', label: '잘 모르겠어요', desc: '공제액이 큰 쪽으로 계산해요' }] },
+  sgg: { id: 'sgg', title: '어느 시·군·구인가요?', label: '시·군·구', kind: 'choice', when: (a) => !!a.sido,
+    help: '금융사는 같은 부동산이라도 시·군·구마다 담보비율을 다르게 정해요.',
+    options: [...allSggOptions(), { v: SGG_UNK, label: '목록에 없거나 잘 모르겠어요', desc: '낮은 쪽 기준으로 계산해요' }],
+    optionsBy: (a) => [...sggOptions(a.sido), { v: SGG_UNK, label: '목록에 없거나 잘 모르겠어요', desc: '낮은 쪽 기준으로 계산해요' }] },
   addr: { id: 'addr', title: '부동산 소재지는 어디인가요?', label: '소재지', kind: 'text', max: 60,
-    help: '시·군·구와 동(읍·면)까지만 적어 주세요. 예: 수원시 영통구 매탄동. 번지·호수는 적지 않아도 돼요.' },
+    help: '동(읍·면)까지만 적어 주세요. 예: 수원시 영통구 매탄동. 번지·호수는 적지 않아도 돼요.' },
   mv: { id: 'mv', title: '대략적인 현재 시세는 얼마인가요?', label: '현재 시세', kind: 'money', unit: '원', max: MONEY_MAX, def: 500_000_000,
     help: '주변 매물·실거래가 기준으로 대략적인 금액이면 돼요.' },
   ap: { id: 'ap', title: '최근 3개월 안에 받은 감정가가 있나요?', label: '감정가 (3개월 이내)', kind: 'money', unit: '원', max: MONEY_MAX,
@@ -208,7 +218,7 @@ const FLOW: Record<Purpose, (string | [string, (a: Answers) => boolean])[]> = {
   refi: ['bal', 'rate', 'rem', 'rm', 'ld', 'fee', 'ex', 'price', 'inc'],
   living: ['ht', 'sido', 'gg', 'price', 'mbal', 'inc', 'debt', 'amt'],
   // 담보가 아파트·주택이면 기존 흐름, 그 밖의 부동산이면 종류·등기·소재지·시세·감정가를 묻는다
-  biz: ['biz', 'age', 'col', ['ct', isOther], ['cte', isOther], ['reg', isOther], 'sido', ['gg', isHouse], ['pzg', isHouse], ['czg', isOther], 'pzi',
+  biz: ['biz', 'age', 'col', ['ct', isOther], ['cd', isOther], ['cte', isOther], ['reg', isOther], 'sido', ['sgg', isOther], ['gg', isHouse], ['pzg', isHouse], ['czg', isOther], 'pzi',
     ['addr', isOther], ['price', isHouse], ['mv', isOther], ['ap', isOther], 'mbal', 'rank', 'ln', 'cm1', 'lb1', 'cm2', 'lb2', 'cm3', 'lb3',
     ['ten', isHouse], ['tdep', isHouse], 'amt', 'use'],
   jeonse: ['dep', 'sido', 'nh', 'inc', 'joint', 'amt', 'mar', 'birth', 'kids'],
@@ -221,6 +231,9 @@ export function flow(a: Answers): Question[] {
   const list = FLOW[p.id].filter((x) => (Array.isArray(x) ? x[1](a) : true)).map((x) => Q[Array.isArray(x) ? x[0] : x]);
   return [Q.p, ...list.filter((q) => !q.when || q.when(a))];
 }
+
+/** 앞의 답에 따라 보기가 좁혀지는 질문이면 그 보기 안의 값인지 (예: 종류를 바꾼 뒤 남은 세부 품목) */
+const fitsAnswers = (q: Question, a: Answers, v: string) => !q.optionsBy || q.optionsBy(a).some((o) => o.v === v);
 
 /** 값 하나가 질문 형식에 맞는지 */
 export function validValue(q: Question, v: string | undefined | null): boolean {
@@ -257,7 +270,7 @@ export function parseAnswers(src: URLSearchParams | Answers): Answers {
     for (const q of qs) {
       if (q.id in out) continue;
       const v = get(q.id);
-      if (validValue(q, v)) { out[q.id] = v!; added = true; }
+      if (validValue(q, v) && fitsAnswers(q, out, v!)) { out[q.id] = v!; added = true; }
     }
     if (!added) break;
   }
@@ -270,7 +283,7 @@ export function parseAnswers(src: URLSearchParams | Answers): Answers {
   return out;
 }
 
-export const missing = (a: Answers) => flow(a).filter((q) => !validValue(q, a[q.id]));
+export const missing = (a: Answers) => flow(a).filter((q) => !validValue(q, a[q.id]) || !fitsAnswers(q, a, a[q.id]));
 export const isComplete = (a: Answers) => !!purposeOf(a.p ?? '') && missing(a).length === 0;
 
 export function toQuery(a: Answers): string {

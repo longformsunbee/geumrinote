@@ -147,8 +147,9 @@ import { url } from '../../lib/nav';
     const cur = answers[q.id];
 
     if (q.kind === 'choice') {
-      const opts = el('div', { class: `ck-opts${(q.options?.length ?? 0) > 6 ? ' grid' : ''}`, role: 'group', 'aria-labelledby': 'ck-title' });
-      q.options!.forEach((o) => {
+      const list = q.optionsBy ? q.optionsBy(answers) : q.options!;
+      const opts = el('div', { class: `ck-opts${list.length > 6 ? ' grid' : ''}`, role: 'group', 'aria-labelledby': 'ck-title' });
+      list.forEach((o) => {
         const b = el('button', { type: 'button', class: 'ck-opt', 'aria-pressed': String(cur === o.v) });
         b.append(el('span', {}, o.label));
         if (o.desc) b.append(el('small', {}, o.desc));

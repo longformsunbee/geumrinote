@@ -51,6 +51,8 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     otherLimits, appraisalBasis, unitDeduct, czRegion, otherTypeLabel, COMMERCIAL_PRIORITY, COMMERCIAL_BASIS, OTHER_RATES, OTHER_RATE_RANGE, APPRAISAL_EST } from '../../../lib/bizloan';
   import regJson from '../../../data/regulation.json';
   import { auctionRateFor, nearRatio, auction } from '../../../lib/auction';
+  import { tableRatio, auctionPick, itemOf, limitAt } from '../../../lib/coop-ltv';
+  import { sgg as sggData, SGG_UNK } from '../../../lib/sgg';
   let tlStages: DatedStage[] = [];
 
   const reg = regJson as Regulation;
@@ -82,8 +84,8 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     /* ---- 요약 바 ---- */
     const bits: string[] = [`<b>${P!.short}</b>`];
     const sido = SIDO.find((s) => s.v === a.sido)?.label;
-    if (sido) bits.push(esc(sido));
-    if (a.p === 'biz' && a.col === 'other') bits.push(esc(otherTypeLabel(a.ct, a.cte)));
+    if (sido) bits.push(esc(a.sgg && a.sgg !== SGG_UNK ? `${sido} ${a.sgg}` : sido));
+    if (a.p === 'biz' && a.col === 'other') bits.push(esc(otherTypeLabel(a.ct, a.cte, a.cd)));
     if (a.price) bits.push(`${a.p === 'buy' ? '주택 가격' : '시세'} ${manwon(Number(a.price))}`);
     if (a.mv) bits.push(a.ap && a.ap !== 'none' ? `감정가 ${manwon(Number(a.ap))}` : `시세 ${manwon(Number(a.mv))}`);
     if (a.dep) bits.push(`보증금 ${manwon(Number(a.dep))}`);
@@ -259,7 +261,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   function otherBlock(): string {
     const need = Number(a.amt), mbal = Number(a.mbal);
     const basis = appraisalBasis(Number(a.mv), a.ap);
-    const type = otherTypeLabel(a.ct, a.cte);
+    const type = otherTypeLabel(a.ct, a.cte, a.cd);
     const deductOn = unitDeduct(a.ct, a.reg);
     const { region, assumed } = czRegion(a.sido, a.czg ?? a.pzi);
     const room = COMMERCIAL_PRIORITY[region];
@@ -268,11 +270,35 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     const existing = isSub ? sub!.claims : mbal;
     const rows = otherLimits({ basis: basis.value, existing, deduct: deductOn ? room.amount : 0 });
     const ar = auctionRateFor(a.sido, a.ct);
-    const near = ar ? nearRatio(ar.rate) : null;
     const sidoLabel = SIDO.find((x) => x.v === a.sido)?.label ?? '';
+    // 기관별: 농협은 기준표 비율(숫자는 보이지 않음), 신협·새마을금고는 세부 품목·시·군·구 경락률로 정한 비율
+    const item = itemOf(a.ct, a.cd);
+    const tr = tableRatio(a.sido, a.sgg, item);
+    const ap = auctionPick(a.sido, a.sgg, item, sidoLabel);
+    const near = ap ? ap.ratio : ar ? nearRatio(ar.rate) : null;
+    const deductAmt = deductOn ? room.amount : 0;
+    const lenderCard = (name: string, how: string, l: { gross: number; available: number } | null, missingText: string) => {
+      if (!l) return `<div class="card lender"><h3>${name}</h3><p class="big amt">상담 때 확인</p><p class="note" style="margin:6px 0 0">${missingText}</p></div>`;
+      const fit = l.available >= need;
+      return `<div class="card lender"><h3>${name}</h3>
+        <p class="big amt ${l.available > 0 ? 'good' : 'bad'}">${l.available > 0 ? `약 ${manwon(l.available)}` : '추가 한도 없음'}</p>
+        <dl><div><dt>담보로 인정되는 금액</dt><dd>${manwon(l.gross)}</dd></div>
+        ${existing ? `<div><dt>${isSub ? `기존 대출 채권최고액${sub!.estimated ? ' (추정 포함)' : ''}` : '기존 담보대출 (대환)'}</dt><dd>−${manwon(existing)}</dd></div>` : ''}
+        <div><dt>최우선변제금 1개</dt><dd>${deductAmt ? `−${manwon(deductAmt)}` : '빼지 않음'}</dd></div>
+        <div><dt>필요한 대출금 ${manwon(need)}</dt><dd class="${fit ? 'good' : 'bad'}">${fit ? '예상 한도 안' : `${manwon(need - l.available)} 부족`}</dd></div></dl>
+        <p class="note" style="margin:6px 0 0">${how}</p></div>`;
+    };
+    const nhL = tr ? limitAt({ basis: basis.value, ratio: tr.ratio, existing, deduct: deductAmt }) : null;
+    const coopL = ap ? limitAt({ basis: basis.value, ratio: ap.ratio, existing, deduct: deductAmt }) : null;
+    const lenders = `<h3 class="sub">금융기관별 예상 한도</h3><div class="cards">
+      ${lenderCard('농협', `${esc(type)}·${esc(a.sgg && a.sgg !== SGG_UNK ? a.sgg : sidoLabel)}에 맞는 농협 담보인정비율을 감정가에 적용했어요.${tr?.assumed ? ' 시·군·구를 몰라 이 시·도에서 낮은 쪽 비율로 계산했어요.' : ''}`, nhL,
+        a.ct === 'etc' ? '직접 적어 주신 부동산은 품목 확인 후 안내해 드려요.' : '이 지역은 아직 기준을 넣지 못해 상담 때 확인해 드려요.')}
+      ${lenderCard('신협·새마을금고', ap ? `${esc(ap.area)} ${esc(ap.label)} 최근 6개월(${sggData.period.from.replace('-', '.')}~${sggData.period.to.replace('-', '.')}) 경락률 ${ap.rate.toFixed(1)}%(매각 ${ap.sold.toLocaleString('ko-KR')}건)를 근거로 감정가의 ${ap.ratio}%를 적용했어요.${ap.level === 'sido' && a.sgg && a.sgg !== SGG_UNK ? ' 시·군·구 매각 건수가 적어 시·도 숫자를 썼어요.' : ''}` : '', coopL,
+        '경락률 자료가 부족해 상담 때 확인해 드려요.')}
+    </div>`;
     const card = (r: (typeof rows)[number]) => {
       const fit = r.available >= need;
-      return `<div class="card${r.ratio === near ? ' near' : ''}"><h3>감정가의 ${r.ratio}%이면${r.ratio === near ? ' <span class="nearTag">경락률 기준 가까운 구간</span>' : ''}</h3>
+      return `<div class="card${r.ratio === near ? ' near' : ''}"><h3>감정가의 ${r.ratio}%이면${r.ratio === near ? ' <span class="nearTag">신협·새마을금고 적용 구간</span>' : ''}</h3>
         <p class="big amt ${r.available > 0 ? 'good' : 'bad'}">${r.available > 0 ? `약 ${manwon(r.available)}` : '추가 한도 없음'}</p>
         <dl><div><dt>감정가 × ${r.ratio}%</dt><dd>${manwon(r.gross)}</dd></div>
         ${r.existing ? `<div><dt>${isSub ? `기존 대출 채권최고액${sub!.estimated ? ' (추정 포함)' : ''}` : '기존 담보대출 (대환)'}</dt><dd>−${manwon(r.existing)}</dd></div>` : ''}
@@ -286,6 +312,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     warns.push(deductOn
       ? `호실별(구분) 등기된 집합건물이라 상가 소액임차인 최우선변제금 ${manwon(room.amount)}(${room.label}, ${COMMERCIAL_BASIS}) 1개를 한도에서 뺐어요.${a.reg === 'unk' ? ' 등기 형태를 몰라 빼는 쪽으로 계산했어요.' : ''}`
       : `${a.ct === 'land' ? '토지' : '토지·건물을 따로 등기한 부동산'}은 상가 최우선변제금을 빼지 않고 계산했어요.`);
+    warns.push('금융기관별 한도는 세부 품목과 시·군·구 기준으로 계산한 예상치예요. 실제 한도는 감정 결과와 심사로 정해집니다.');
     if (deductOn && assumed) warns.push(`세부 지역을 몰라 최우선변제금을 ${manwon(room.amount)}(과밀억제권역 기준)으로 계산했어요.`);
     if (deductOn && region === 'metro' && !['gyeonggi', 'incheon'].includes(a.sido)) warns.push('광역시의 군 지역(부산 기장군, 대구 달성군·군위군, 울산 울주군)은 최우선변제금이 1,000만원이라 한도가 조금 더 나올 수 있어요.');
     if (isSub && sub!.estimated) warns.push('채권최고액을 모르는 대출은 잔액의 120%로 계산했어요. 등기부등본의 채권최고액을 넣으면 더 정확합니다.');
@@ -294,8 +321,10 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     return `<h2>협력 금융사 기준 예상 ${isSub ? '후순위 ' : ''}한도</h2>
       <p class="note" style="margin-top:0">${esc(type)} · ${esc(a.addr ?? '')} · 감정가 ${manwon(basis.value)}${basis.estimated ? ' (시세로 추정)' : ''} · ${a.biz === 'corp' ? '법인' : '개인사업자'}${existing ? ` · ${isSub ? '기존 대출 유지(후순위)' : '기존 대출 대환(선순위)'}` : ''}</p>
       <div class="card"><p style="margin:0">아파트·주택이 아닌 부동산은 금융사가 <b>감정가</b>를 기준으로, 해당 부동산 지역의 최근 6개월 평균 경락률을 근거로 감정가의 <b>60~80%</b> 안에서 한도를 정합니다. 금융사마다 적용 비율이 달라 세 경우를 함께 보여 드려요.</p></div>
-      ${ar ? `<div class="card auction"><p style="margin:0"><b>${esc(sidoLabel)} ${esc(ar.label)} 최근 6개월(${ar.period}) 경락률 ${ar.rate.toFixed(1)}%</b> · 매각 ${ar.sold.toLocaleString('ko-KR')}건</p>
-        <p class="note" style="margin:6px 0 0">경락률은 감정가 대비 실제 낙찰가 비율입니다. 경락률이 낮은 지역·부동산일수록 금융사가 낮은 비율을 적용하는 편이라, 이 지역은 <b>감정가의 ${near}% 구간</b>이 가까울 수 있어요(대략적인 참고).${ar.fallback ? ` ${esc(otherTypeLabel(a.ct, a.cte))} 매각 건수가 적어 상위 분류 숫자를 보여 드려요.` : ''}${['factory', 'lodging', 'kic', 'etc'].includes(a.ct) ? ' 법원 통계에 이 종류가 따로 없어 상가·오피스텔·근린시설 숫자를 보여 드려요.' : ''} 출처: ${esc(auction.source)}, ${esc(auction.basisDate)} 기준.</p></div>` : ''}
+      ${lenders}
+      <h3 class="sub">감정가 비율별로 보면</h3>
+      ${ar && !ap ? `<div class="card auction"><p style="margin:0"><b>${esc(sidoLabel)} ${esc(ar.label)} 최근 6개월(${ar.period}) 경락률 ${ar.rate.toFixed(1)}%</b> · 매각 ${ar.sold.toLocaleString('ko-KR')}건</p>
+        <p class="note" style="margin:6px 0 0">경락률은 감정가 대비 실제 낙찰가 비율입니다. 경락률이 낮은 지역·부동산일수록 금융사가 낮은 비율을 적용하는 편이라, 이 지역은 <b>감정가의 ${near}% 구간</b>이 가까울 수 있어요(대략적인 참고).${ar.fallback ? ` ${esc(otherTypeLabel(a.ct, a.cte))} 매각 건수가 적어 상위 분류 숫자를 보여 드려요.` : ''}${['factory', 'lodging', 'kic', 'facility', 'etc'].includes(a.ct) ? ' 법원 통계에 이 종류가 따로 없어 상가·오피스텔·근린시설 숫자를 보여 드려요.' : ''} 출처: ${esc(auction.source)}, ${esc(auction.basisDate)} 기준.</p></div>` : ''}
       <div class="cards">${rows.map(card).join('')}</div>
       ${warns.map((w) => `<div class="why warn">${esc(w)}</div>`).join('')}
       <div class="why"><p>금리는 부동산 종류와 신용등급, 사업자 등급에 따라 현재 ${OTHER_RATE_RANGE} 안에서 적용되고 있습니다.</p></div>
@@ -426,7 +455,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     else if (a.p === 'jeonse') parts.push(`보증금 ${manwon(Number(a.dep))}`);
     else if (a.price) parts.push(`${a.p === 'buy' ? '' : '시세 '}${manwon(Number(a.price))}`);
     if (a.p === 'biz') parts.push(a.biz === 'corp' ? '법인' : '개인사업자');
-    if (a.p === 'biz' && a.col === 'other') parts.push(`${otherTypeLabel(a.ct, a.cte)}${a.addr ? ` ${a.addr}` : ''}`, a.ap && a.ap !== 'none' ? `감정가 ${manwon(Number(a.ap))}` : `시세 ${manwon(Number(a.mv))}`);
+    if (a.p === 'biz' && a.col === 'other') parts.push(`${otherTypeLabel(a.ct, a.cte, a.cd)}${a.addr ? ` ${a.addr}` : ''}`, a.ap && a.ap !== 'none' ? `감정가 ${manwon(Number(a.ap))}` : `시세 ${manwon(Number(a.mv))}`);
     if (a.p === 'biz' && a.rank) parts.push(a.rank === 'sub' ? '후순위' : '대환 선순위');
     const d = dday(a, today);
     if (d !== null) parts.push(dLabel(d));

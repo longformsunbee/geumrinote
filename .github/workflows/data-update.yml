@@ -76,6 +76,10 @@ jobs:
         id: auction
         continue-on-error: true
         run: python scripts/fetch-auction-rates.py
+      - name: 법원경매 경락률 시·군·구별 (기간이 바뀐 달에만 받음)
+        id: auctionsgg
+        continue-on-error: true
+        run: python scripts/fetch-auction-sgg.py
       - name: 규제지역·대출 규제 발표 감시 (국토교통부·금융위원회)
         id: regwatch
         continue-on-error: true
@@ -93,6 +97,7 @@ jobs:
           if [ "${{ steps.seoul.outcome }}" != success ] && [ "${{ steps.incheon.outcome }}" != success ] && [ "${{ steps.gyeonggi.outcome }}" != success ]; then git checkout -- src/data/redevelopment.json; fi
           [ "${{ steps.national.outcome }}" = success ] || git checkout -- src/data/redevelopment-national.json
           [ "${{ steps.auction.outcome }}" = success ] || git checkout -- src/data/auction-rates.json
+          [ "${{ steps.auctionsgg.outcome }}" = success ] || git checkout -- src/data/auction-sgg.json
           [ "${{ steps.regwatch.outcome }}" = success ] || git checkout -- src/data/regulation-watch.json
           if [ "${{ steps.sanity.outcome }}" != success ]; then git checkout -- src/data/; fi
       - name: 테스트·빌드
@@ -130,11 +135,11 @@ jobs:
           } > "$RUNNER_TEMP/reg-body.md"
           gh issue create --title "규제·대출 정책 발표 감지 $(TZ=Asia/Seoul date +%F) — 확인 필요" --body-file "$RUNNER_TEMP/reg-body.md"
       - name: 문제 알림 (이슈)
-        if: always() && (steps.apply.outcome == 'failure' || steps.interim.outcome == 'failure' || steps.seoul.outcome == 'failure' || steps.incheon.outcome == 'failure' || steps.gyeonggi.outcome == 'failure' || steps.national.outcome == 'failure' || steps.auction.outcome == 'failure' || steps.regwatch.outcome == 'failure' || steps.sanity.outcome == 'failure' || failure())
+        if: always() && (steps.apply.outcome == 'failure' || steps.interim.outcome == 'failure' || steps.seoul.outcome == 'failure' || steps.incheon.outcome == 'failure' || steps.gyeonggi.outcome == 'failure' || steps.national.outcome == 'failure' || steps.auction.outcome == 'failure' || steps.auctionsgg.outcome == 'failure' || steps.regwatch.outcome == 'failure' || steps.sanity.outcome == 'failure' || failure())
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh issue create --title "자료 자동 갱신 문제 $(TZ=Asia/Seoul date +%F)" --body "$(printf '청약 목록: %s\n중도금 납부일: %s\n서울 정비사업: %s\n인천 정비사업: %s\n경기 정비사업: %s\n전국 정비사업: %s\n법원경매 경락률: %s\n규제 발표 감시: %s\n급감 점검: %s\n\n실패한 자료는 반영하지 않았습니다. 기록: %s/%s/actions/runs/%s' '${{ steps.apply.outcome }}' '${{ steps.interim.outcome }}' '${{ steps.seoul.outcome }}' '${{ steps.incheon.outcome }}' '${{ steps.gyeonggi.outcome }}' '${{ steps.national.outcome }}' '${{ steps.auction.outcome }}' '${{ steps.regwatch.outcome }}' '${{ steps.sanity.outcome }}' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
+          gh issue create --title "자료 자동 갱신 문제 $(TZ=Asia/Seoul date +%F)" --body "$(printf '청약 목록: %s\n중도금 납부일: %s\n서울 정비사업: %s\n인천 정비사업: %s\n경기 정비사업: %s\n전국 정비사업: %s\n법원경매 경락률: %s\n규제 발표 감시: %s\n급감 점검: %s\n\n실패한 자료는 반영하지 않았습니다. 기록: %s/%s/actions/runs/%s' '${{ steps.apply.outcome }}' '${{ steps.interim.outcome }}' '${{ steps.seoul.outcome }}' '${{ steps.incheon.outcome }}' '${{ steps.gyeonggi.outcome }}' '${{ steps.national.outcome }}' '${{ steps.auction.outcome }}' '${{ steps.auctionsgg.outcome }}' '${{ steps.regwatch.outcome }}' '${{ steps.sanity.outcome }}' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
 
   deploy:
     needs: update
