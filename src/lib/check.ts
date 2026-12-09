@@ -4,6 +4,7 @@ import policyJson from '../data/policy-loans.json';
 import { schedule, limitRule, calcLimit, refinance, collateral, KB_LAND_URL, type Collateral, type Method, type Holding, type Zone, type Area, type Exemption, type Regulation, type LimitResult, type Rule } from './calc';
 import { TIER_IDS, type TierId, type Product } from './data';
 import { isDateStr, diffDays } from './timeline';
+import { OTHER_TYPES, REG_ASK } from './bizloan';
 
 export type Purpose = 'buy' | 'refi' | 'living' | 'biz' | 'jeonse';
 export type Answers = Record<string, string>;
@@ -12,7 +13,7 @@ export const PURPOSES: { id: Purpose; label: string; short: string; loan: string
   { id: 'buy', label: '집을 사려고 해요 (잔금)', short: '잔금·구입', loan: 'loans/balance/', product: 'mortgage' },
   { id: 'refi', label: '금리를 낮추고 싶어요', short: '갈아타기', loan: 'loans/refinance/', product: 'mortgage' },
   { id: 'jeonse', label: '전세보증금이 필요해요', short: '전세', loan: 'loans/jeonse/', product: 'jeonse' },
-  { id: 'biz', label: '사업자금이 필요해요 (아파트 담보)', short: '사업자금', loan: 'loans/business-apt/', product: 'mortgage' },
+  { id: 'biz', label: '사업자금이 필요해요 (부동산 담보)', short: '사업자금', loan: 'loans/business-apt/', product: 'mortgage' },
   { id: 'living', label: '생활자금이 필요해요 (주택 담보)', short: '생활자금', loan: 'loans/mortgage/', product: 'mortgage' },
 ];
 export const purposeOf = (p: string) => PURPOSES.find((x) => x.id === p);
@@ -56,11 +57,13 @@ export function zoneText(a: Answers): string {
 }
 
 /* ---------------- 질문 정의 (10-2) ---------------- */
-export type Kind = 'choice' | 'money' | 'date' | 'rate' | 'int';
+export type Kind = 'choice' | 'money' | 'date' | 'rate' | 'int' | 'text';
 export interface Option { v: string; label: string; desc?: string }
 export interface Question {
   id: string;
   title: string;
+  /** 목적·답에 따라 제목을 바꿀 때 */
+  titleBy?: (a: Answers) => string;
   label: string;           // 요약 화면 항목 이름
   help?: string;
   kind: Kind;
@@ -85,7 +88,8 @@ const Q: Record<string, Question> = {
   p: { id: 'p', title: '어떤 자금이 필요하세요?', label: '목적', kind: 'choice', options: PURPOSES.map((p) => ({ v: p.id, label: p.label })) },
   ht: { id: 'ht', title: '어떤 주택인가요?', label: '주택 유형', kind: 'choice', options: [
     { v: 'apt', label: '아파트' }, { v: 'villa', label: '빌라·연립' }, { v: 'off', label: '오피스텔', desc: '주택이 아닌 담보로 보는 경우가 있어요' }, { v: 'house', label: '단독주택' }] },
-  sido: { id: 'sido', title: '주택이 있는 지역은 어디인가요?', label: '지역', kind: 'choice', options: SIDO.map((s) => ({ v: s.v, label: s.label })),
+  sido: { id: 'sido', title: '주택이 있는 지역은 어디인가요?', label: '지역', kind: 'choice', titleBy: (a) => (a.col === 'other' ? '부동산이 있는 지역은 어디인가요?' : '주택이 있는 지역은 어디인가요?'),
+    options: SIDO.map((s) => ({ v: s.v, label: s.label })),
     help: '지역만 고르면 규제지역·비규제 수도권·지방을 자동으로 나눠 계산해요.' },
   gg: { id: 'gg', title: '경기도 어느 시·구인가요?', label: '경기 시·구', kind: 'choice', when: (a) => a.sido === 'gyeonggi',
     help: '규제지역(투기과열지구·조정대상지역)인지 지역으로 자동 판단해요.',
@@ -110,7 +114,8 @@ const Q: Record<string, Question> = {
     help: '신용대출·자동차 할부 등 지금 갚고 있는 대출의 합계입니다. 대략 넣어도 됩니다.', alt: { v: '0', label: '대출 없음' } },
   need: { id: 'need', title: '필요한 대출금은 얼마인가요?', label: '필요한 대출금', kind: 'money', unit: '원', max: MONEY_MAX, def: 300_000_000,
     alt: { v: 'max', label: '잘 모르겠어요 (최대 한도 보기)' } },
-  amt: { id: 'amt', title: '필요한 대출금은 얼마인가요?', label: '필요한 대출금', kind: 'money', unit: '원', max: MONEY_MAX, def: 100_000_000 },
+  amt: { id: 'amt', title: '필요한 대출금은 얼마인가요?', label: '필요한 대출금', kind: 'money', unit: '원', max: MONEY_MAX, def: 100_000_000,
+    titleBy: (a) => (a.p === 'biz' ? '필요한 대출금은 얼마인가요? (기존 대출금 제외, 순수 필요 금액만)' : '필요한 대출금은 얼마인가요?') },
   yrs: { id: 'yrs', title: '몇 년 동안 갚을 계획인가요?', label: '대출 기간', kind: 'choice', options: [
     { v: '10', label: '10년' }, { v: '20', label: '20년' }, { v: '30', label: '30년', desc: '가장 많이 고르는 기간' }, { v: '40', label: '40년' }] },
   m: { id: 'm', title: '어떻게 갚을 계획인가요?', label: '상환 방식', kind: 'choice', options: [
@@ -132,7 +137,7 @@ const Q: Record<string, Question> = {
   ex: { id: 'ex', title: '중도상환수수료 면제 조건이 있나요?', label: '수수료 면제', kind: 'choice', options: [
     { v: 'none', label: '없음' }, { v: 'annual10', label: '매년 원금 10%까지 면제' }, { v: 'half', label: '수수료 50% 감면' }, { v: 'unk', label: '잘 모르겠어요' }] },
   // 생활자금 · 사업자금
-  mbal: { id: 'mbal', title: '이 집에 있는 기존 담보대출 잔액(합계)은 얼마인가요?', label: '기존 담보대출', kind: 'money', unit: '원', max: MONEY_MAX, def: 0, alt: { v: '0', label: '없음' } },
+  mbal: { id: 'mbal', title: '이 집에 있는 기존 담보대출 잔액(합계)은 얼마인가요?', label: '기존 담보대출', kind: 'money', titleBy: (a) => (a.col === 'other' ? '이 부동산에 있는 기존 담보대출 잔액(합계)은 얼마인가요?' : '이 집에 있는 기존 담보대출 잔액(합계)은 얼마인가요?'), unit: '원', max: MONEY_MAX, def: 0, alt: { v: '0', label: '없음' } },
   biz: { id: 'biz', title: '사업자 유형은 무엇인가요?', label: '사업자 유형', kind: 'choice', options: [{ v: 'ind', label: '개인사업자' }, { v: 'corp', label: '법인' }] },
   age: { id: 'age', title: '사업한 지 얼마나 됐나요?', label: '업력', kind: 'choice', options: [
     { v: 'lt1', label: '1년 미만' }, { v: '1to3', label: '1~3년' }, { v: 'gt3', label: '3년 이상' }] },
@@ -164,6 +169,30 @@ const Q: Record<string, Question> = {
   tdep: { id: 'tdep', title: '세입자 보증금은 얼마인가요?', label: '세입자 보증금', kind: 'money', unit: '원', max: MONEY_MAX, when: (a) => a.rank === 'sub' && a.ten === 'y' },
   use: { id: 'use', title: '자금은 어디에 쓰실 건가요?', label: '자금 용도', kind: 'choice', options: [
     { v: 'op', label: '운전자금', desc: '인건비·재료비 등 운영비' }, { v: 'fac', label: '시설자금', desc: '설비·인테리어 등' }] },
+  // 사업자금: 담보 부동산 (2026-12-09 운영자 요청) — 아파트·주택은 기존 흐름, 그 밖의 부동산은 감정가 기준 흐름
+  col: { id: 'col', title: '어떤 부동산을 담보로 하실 건가요?', label: '담보 부동산', kind: 'choice', options: [
+    { v: 'house', label: '아파트·주택', desc: '아파트·빌라·단독주택' },
+    { v: 'other', label: '그 밖의 부동산', desc: '오피스텔·상가·토지·공장·숙박시설·지식산업센터 등' }] },
+  ct: { id: 'ct', title: '어떤 부동산인가요?', label: '부동산 종류', kind: 'choice', options: OTHER_TYPES.map((t) => ({ v: t.v, label: t.label, desc: t.desc })) },
+  cte: { id: 'cte', title: '어떤 부동산인지 적어 주세요', label: '기타 부동산', kind: 'text', max: 40, when: (a) => a.ct === 'etc',
+    help: '예: 오피스, 창고, 근린생활시설, 주유소' },
+  reg: { id: 'reg', title: '등기가 어떻게 되어 있나요?', label: '등기 형태', kind: 'choice', when: (a) => REG_ASK.includes(a.ct),
+    help: '호실별로 등기된 집합건물은 한도에서 상가 소액임차인 최우선변제금 1개를 빼고 계산해요.',
+    options: [{ v: 'unit', label: '호실별(구분) 등기', desc: '집합상가·아파트형공장·생활형숙박시설·오피스 등' },
+      { v: 'whole', label: '토지·건물 따로 등기', desc: '통상가·통건물·단독 공장·일반 숙박시설' },
+      { v: 'unk', label: '잘 모르겠어요', desc: '최우선변제금을 빼고 계산해요' }] },
+  czg: { id: 'czg', title: '경기도 어느 지역인가요?', label: '세부 지역', kind: 'choice', when: (a) => a.sido === 'gyeonggi',
+    help: '한도에서 빼는 상가 소액임차인 최우선변제금이 지역마다 달라요.',
+    options: [{ v: 'dense', label: '수원·성남·고양·부천·안양·의정부·구리·하남·광명·과천·의왕·군포·시흥 등 과밀억제권역' },
+      { v: 'metro', label: '안산·용인·김포·광주' }, { v: 'other', label: '그 밖의 경기 지역', desc: '화성·평택·파주·이천 등' },
+      { v: 'unk', label: '잘 모르겠어요', desc: '공제액이 큰 쪽으로 계산해요' }] },
+  addr: { id: 'addr', title: '부동산 소재지는 어디인가요?', label: '소재지', kind: 'text', max: 60,
+    help: '시·군·구와 동(읍·면)까지만 적어 주세요. 예: 수원시 영통구 매탄동. 번지·호수는 적지 않아도 돼요.' },
+  mv: { id: 'mv', title: '대략적인 현재 시세는 얼마인가요?', label: '현재 시세', kind: 'money', unit: '원', max: MONEY_MAX, def: 500_000_000,
+    help: '주변 매물·실거래가 기준으로 대략적인 금액이면 돼요.' },
+  ap: { id: 'ap', title: '최근 3개월 안에 받은 감정가가 있나요?', label: '감정가 (3개월 이내)', kind: 'money', unit: '원', max: MONEY_MAX,
+    help: '금융사는 감정가를 기준으로 한도를 정해요. 감정가가 없으면 시세의 90%로 추정해 계산해요.',
+    alt: { v: 'none', label: '감정받은 적 없어요 (시세로 추정)' } },
   // 전세
   dep: { id: 'dep', title: '전세보증금은 얼마인가요?', label: '전세보증금', kind: 'money', unit: '원', max: MONEY_MAX, def: 300_000_000 },
   nh: { id: 'nh', title: '세대원 모두 무주택인가요?', label: '무주택', kind: 'choice', options: YN },
@@ -171,12 +200,17 @@ const Q: Record<string, Question> = {
 export const QUESTIONS = Q;
 
 const isPolicyOn = (a: Answers) => a.pol === 'y';
+const isHouse = (a: Answers) => a.col === 'house';
+const isOther = (a: Answers) => a.col === 'other';
 const FLOW: Record<Purpose, (string | [string, (a: Answers) => boolean])[]> = {
   buy: ['ht', 'sido', 'gg', 'price', 'kb', 'date', 'hold', 'first', 'job', 'inc', 'joint', 'debt', 'need', 'yrs', 'm', 'pol',
     ['mar', isPolicyOn], ['birth', isPolicyOn], ['kids', isPolicyOn]],
   refi: ['bal', 'rate', 'rem', 'rm', 'ld', 'fee', 'ex', 'price', 'inc'],
   living: ['ht', 'sido', 'gg', 'price', 'mbal', 'inc', 'debt', 'amt'],
-  biz: ['biz', 'age', 'sido', 'gg', 'pzg', 'pzi', 'price', 'mbal', 'rank', 'ln', 'cm1', 'lb1', 'cm2', 'lb2', 'cm3', 'lb3', 'ten', 'tdep', 'amt', 'use'],
+  // 담보가 아파트·주택이면 기존 흐름, 그 밖의 부동산이면 종류·등기·소재지·시세·감정가를 묻는다
+  biz: ['biz', 'age', 'col', ['ct', isOther], ['cte', isOther], ['reg', isOther], 'sido', ['gg', isHouse], ['pzg', isHouse], ['czg', isOther], 'pzi',
+    ['addr', isOther], ['price', isHouse], ['mv', isOther], ['ap', isOther], 'mbal', 'rank', 'ln', 'cm1', 'lb1', 'cm2', 'lb2', 'cm3', 'lb3',
+    ['ten', isHouse], ['tdep', isHouse], 'amt', 'use'],
   jeonse: ['dep', 'sido', 'nh', 'inc', 'joint', 'amt', 'mar', 'birth', 'kids'],
 };
 
@@ -199,6 +233,10 @@ export function validValue(q: Question, v: string | undefined | null): boolean {
       if (!/^\d+$/.test(v)) return false;
       const n = Number(v);
       return n >= (q.min ?? 0) && n <= (q.max ?? Infinity);
+    }
+    case 'text': {
+      const t = v.trim();
+      return t.length >= 2 && t.length <= (q.max ?? 60) && !/[<>{}\\]/.test(t);
     }
     case 'rate': {
       if (!/^\d+(\.\d+)?$/.test(v)) return false;
@@ -228,7 +266,7 @@ export function parseAnswers(src: URLSearchParams | Answers): Answers {
   for (const k of Object.keys(out)) if (!ids.has(k)) delete out[k];
   // 규제지역은 묻지 않고 지역 답으로 정한다 (쿼리에는 싣지 않고 매번 다시 계산)
   const z = zoneOf(out);
-  if (z && ids.has('sido') && out.p !== 'jeonse') out.zone = z;
+  if (z && ids.has('sido') && out.p !== 'jeonse' && !(out.p === 'biz' && out.col === 'other')) out.zone = z;
   return out;
 }
 
@@ -249,6 +287,7 @@ export function displayValue(q: Question, v: string | undefined): string {
   if (q.kind === 'money') return `${Number(v).toLocaleString('ko-KR')}원`;
   if (q.kind === 'rate') return `${v}%`;
   if (q.kind === 'int') return `${v}${q.unit ?? ''}`;
+  if (q.kind === 'text') return v;
   return v.replaceAll('-', '.');
 }
 

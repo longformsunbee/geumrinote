@@ -119,3 +119,71 @@ export function interestOnly(amount: number, ratePct: number, years: number) {
   const monthly = (amount * ratePct) / 100 / 12;
   return { monthly, total: monthly * 12 * years };
 }
+
+/* ---------------- 아파트·주택이 아닌 부동산 담보 (2026-12-09 운영자 안내) ----------------
+   - 금융사는 감정가를 기준으로, 지역별 최근 6개월 평균 경락률을 근거로 감정가의 60~80% 안에서 한도를 정한다.
+   - 감정가가 없으면 고객이 적은 시세의 90%로 감정가를 추정한다.
+   - 호실별(구분) 등기된 집합건물(오피스텔·집합상가·지식산업센터·아파트형공장·생활형숙박시설·오피스 등)은
+     상가 소액임차인 최우선변제금 1개를 뺀다. 토지·통상가·통건물·단독 공장·일반 숙박시설은 빼지 않는다.
+   - 금리: 부동산 종류·신용등급·사업자 등급에 따라 현재 연 5.5~6.5% 안에서 적용(운영자 안내).
+   - 상가 최우선변제금: 상가건물 임대차보호법 시행령 제7조(2014-01-01 시행 금액, 2026-12-09 확인). */
+export const OTHER_TYPES: { v: string; label: string; desc?: string }[] = [
+  { v: 'officetel', label: '오피스텔' },
+  { v: 'store', label: '상가' },
+  { v: 'land', label: '토지' },
+  { v: 'factory', label: '공장', desc: '아파트형공장 포함' },
+  { v: 'lodging', label: '숙박시설', desc: '생활형숙박시설 포함' },
+  { v: 'kic', label: '지식산업센터' },
+  { v: 'etc', label: '기타 부동산', desc: '다음 화면에 직접 적어요' },
+];
+/** 등기 형태(호실별/통건물)를 물어야 하는 종류 */
+export const REG_ASK = ['store', 'factory', 'lodging', 'etc'];
+export const otherTypeLabel = (ct: string, cte?: string) => (ct === 'etc' && cte ? cte : OTHER_TYPES.find((t) => t.v === ct)?.label ?? '');
+
+/** 최우선변제금 1개를 빼는지: 오피스텔·지식산업센터는 집합건물, 토지는 빼지 않음, 나머지는 등기 형태(모르면 뺌) */
+export function unitDeduct(ct: string, reg?: string): boolean {
+  if (ct === 'officetel' || ct === 'kic') return true;
+  if (ct === 'land') return false;
+  return reg !== 'whole';
+}
+
+export type CzRegion = 'seoul' | 'dense' | 'metro' | 'other';
+export const COMMERCIAL_PRIORITY: Record<CzRegion, { amount: number; label: string }> = {
+  seoul: { amount: 22_000_000, label: '서울' },
+  dense: { amount: 19_000_000, label: '과밀억제권역(서울 제외)' },
+  metro: { amount: 13_000_000, label: '광역시(군 지역 제외)·안산·용인·김포·광주' },
+  other: { amount: 10_000_000, label: '그 밖의 지역' },
+};
+export const COMMERCIAL_BASIS = '상가건물 임대차보호법 시행령 제7조 기준';
+
+/** 시도(+경기 czg, 인천 pzi 세부 구분) → 상가 최우선변제금 지역. 모르면 공제액이 큰 쪽(과밀억제권역)으로 */
+export function czRegion(sido: string, sub?: string): { region: CzRegion; assumed: boolean } {
+  if (sido === 'seoul') return { region: 'seoul', assumed: false };
+  if (sido === 'gyeonggi' || sido === 'incheon') {
+    if (sub === 'dense' || sub === 'metro' || sub === 'other') return { region: sub, assumed: false };
+    return { region: 'dense', assumed: true };
+  }
+  if (METRO.includes(sido)) return { region: 'metro', assumed: false };
+  return { region: 'other', assumed: false };
+}
+
+/** 감정가를 모르면 시세의 90%로 추정 */
+export const APPRAISAL_EST = 0.9;
+export function appraisalBasis(mv: number, ap?: string): { value: number; estimated: boolean } {
+  if (ap && ap !== 'none' && Number(ap) > 0) return { value: Number(ap), estimated: false };
+  return { value: floorMan(mv * APPRAISAL_EST), estimated: true };
+}
+
+/** 감정가 대비 한도 비율(%) 구간과 이자 표 금리 구간 */
+export const OTHER_RATIOS = [60, 70, 80] as const;
+export const OTHER_RATES = [5.5, 5.8, 6.0, 6.2, 6.5, 6.8] as const;
+export const OTHER_RATE_RANGE = '연 5.5~6.5%';
+
+export interface OtherLimit { ratio: number; gross: number; existing: number; deduct: number; available: number }
+/** 감정가 × 비율 − 기존 대출(대환: 잔액, 후순위: 채권최고액) − 최우선변제금 1개(집합건물만) */
+export function otherLimits(o: { basis: number; existing: number; deduct: number }): OtherLimit[] {
+  return OTHER_RATIOS.map((ratio) => {
+    const gross = floorMan((o.basis * ratio) / 100);
+    return { ratio, gross, existing: o.existing, deduct: o.deduct, available: Math.max(0, gross - o.existing - o.deduct) };
+  });
+}

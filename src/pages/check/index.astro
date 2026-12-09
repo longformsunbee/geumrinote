@@ -135,7 +135,7 @@ import { url } from '../../lib/nav';
 
   function question(q: Question): HTMLElement {
     const box = el('section', { class: 'ck-q', 'aria-labelledby': 'ck-title' });
-    box.append(el('h1', { id: 'ck-title', tabindex: '-1' }, q.title));
+    box.append(el('h1', { id: 'ck-title', tabindex: '-1' }, q.titleBy?.(answers) ?? q.title));
     if (q.help) box.append(el('p', { class: 'ck-help' }, q.help));
     if (q.link) {
       const p = el('p', { class: 'ck-help ck-link' });
@@ -170,6 +170,11 @@ import { url } from '../../lib/nav';
       if (q.id === 'date') input.min = todayStr();   // 잔금일은 오늘 이전 선택 불가
       if (q.id === 'ld') input.max = todayStr();     // 대출받은 날은 오늘까지만
       if (cur && cur !== q.alt?.v) input.value = cur;
+    } else if (q.kind === 'text') {
+      input.type = 'text';
+      input.maxLength = q.max ?? 60;
+      input.classList.add('txt');
+      if (cur) input.value = cur;
     } else {
       input.type = 'text';
       input.inputMode = q.kind === 'rate' ? 'decimal' : 'numeric';
@@ -182,7 +187,7 @@ import { url } from '../../lib/nav';
     form.append(wrap);
 
     const raw = () => (q.kind === 'money' || q.kind === 'int' ? input.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
-      : q.kind === 'rate' ? input.value.replace(/[^0-9.]/g, '') : input.value);
+      : q.kind === 'rate' ? input.value.replace(/[^0-9.]/g, '') : q.kind === 'text' ? input.value.trim().replace(/\s+/g, ' ') : input.value);
     const showKo = () => { if (q.kind === 'money') { const n = Number(raw()) || 0; ko.textContent = n > 0 ? koreanAmount(n) : ''; } };
 
     if (q.kind === 'money') {
@@ -222,7 +227,7 @@ import { url } from '../../lib/nav';
       if (q.id === 'date' && validValue(q, v) && v < todayStr()) { err.textContent = '잔금일은 오늘 이후로 골라 주세요.'; input.focus(); return; }
       if (q.id === 'ld' && validValue(q, v) && v > todayStr()) { err.textContent = '대출받은 날은 오늘 이전이어야 해요.'; input.focus(); return; }
       if (!validValue(q, v)) {
-        err.textContent = q.kind === 'date' ? '날짜를 골라 주세요.'
+        err.textContent = q.kind === 'date' ? '날짜를 골라 주세요.' : q.kind === 'text' ? `2~${q.max ?? 60}자로 적어 주세요.`
           : `${q.min ?? 0}${q.unit ?? ''} ~ ${(q.max ?? 0).toLocaleString('ko-KR')}${q.unit ?? ''} 사이로 넣어 주세요.`;
         input.focus();
         return;
