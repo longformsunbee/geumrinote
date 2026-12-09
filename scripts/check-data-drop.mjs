@@ -6,6 +6,8 @@ import { execSync } from 'node:child_process';
 const CHECKS = [
   { file: 'src/data/apply-archive.json', count: (d) => d.complexes.length, min: 0.7, label: '청약 단지' },
   { file: 'src/data/redevelopment.json', count: (d) => d.projects.filter((p) => p.sido === '서울').length, min: 0.8, label: '서울 정비구역' },
+  { file: 'src/data/redevelopment.json', count: (d) => d.projects.filter((p) => p.sido === '인천').length, min: 0.7, label: '인천 정비구역' },
+  { file: 'src/data/redevelopment.json', count: (d) => d.projects.filter((p) => p.sido === '경기').length, min: 0.8, label: '경기 정비구역' },
   { file: 'src/data/redevelopment-national.json', count: (d) => d.projects.length, min: 0.8, label: '수도권 밖 정비구역' },
 ];
 let bad = 0;
