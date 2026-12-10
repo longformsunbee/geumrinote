@@ -1,7 +1,8 @@
 // 계산기 공통 동작 (GUIDE 9-5): 입력 즉시 재계산 · 금액 쉼표 + 한글 미리보기 · QuickChips
-// · 주소(쿼리스트링)로 값 복원 · "이 결과 링크 복사" · "초기화".
+// · 주소(쿼리스트링)로 값 복원 · "결과 공유하기" · "초기화".
 import { koreanAmount } from '../lib/calc';
 import { isDateStr } from '../lib/timeline';
+import { shareLink, shareMessage } from './share';
 
 export type Values = Record<string, number | string>;
 type Kind = 'money' | 'decimal' | 'int' | 'radio' | 'date' | 'select';
@@ -119,17 +120,10 @@ export function initTool(render: (v: Values) => void) {
     Object.entries(read()).forEach(([k, v]) => { if (v !== '') q.set(k, String(v)); });
     const link = `${location.origin}${location.pathname}?${q}`;
     history.replaceState(null, '', `${location.pathname}?${q}`);
-    try {
-      await navigator.clipboard.writeText(link);
-      say('링크를 복사했습니다. 이 링크를 열면 같은 조건으로 계산됩니다.');
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = link; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.append(ta); ta.select();
-      const ok = document.execCommand('copy');
-      ta.remove();
-      say(ok ? '링크를 복사했습니다.' : '복사하지 못했습니다. 주소창의 주소를 복사해 주세요.');
-    }
+    const title = document.querySelector('h1')?.textContent?.trim() ?? document.title;
+    const r = await shareLink({ title, text: `금리노트 ${title} 결과`, url: link });
+    const m = shareMessage(r);
+    if (m) say(m);
   });
 
   /* ---- 주소로 값 복원 ---- */

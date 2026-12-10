@@ -47,6 +47,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   import { PURPOSE_PRODUCT } from '../../../lib/consult';
   import { head as tlHead, stageList, stagesFor, downloadIcs, icsDoneText, NOTE } from '../../../scripts/timeline-view';
   import { url } from '../../../lib/nav';
+  import { shareLink, shareMessage } from '../../../scripts/share';
   import { pzRegion, partnerLimits, interestOnly, PRIORITY, PRIORITY_BASIS, BIZ_RATES, BIZ_YEARS, subInput, type BizType,
     otherLimits, appraisalBasis, unitDeduct, czRegion, otherTypeLabel, COMMERCIAL_PRIORITY, COMMERCIAL_BASIS, OTHER_RATES, OTHER_RATE_RANGE, APPRAISAL_EST } from '../../../lib/bizloan';
   import regJson from '../../../data/regulation.json';
@@ -155,7 +156,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       <div role="tabpanel" id="panel-policy" aria-labelledby="tab-policy" tabindex="0" hidden>${policyPanel(verdicts, !!pol)}</div>
       <div role="tabpanel" id="panel-consult" aria-labelledby="tab-consult" tabindex="0" hidden>${consultPanel()}</div>`);
 
-    html.push(`<div class="acts"><button type="button" data-copy>이 결과 링크 복사</button><button type="button" data-print>인쇄 · PDF 저장</button>
+    html.push(`<div class="acts"><button type="button" data-copy>결과 공유하기</button><button type="button" data-print>인쇄 · PDF 저장</button>
       <a class="pri" href="${consultHref()}">금리비교자료 및 상담 신청하기</a></div><p class="status" data-status aria-live="polite"></p>`);
 
     root.innerHTML = html.join('');
@@ -501,8 +502,8 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     });
     root.querySelector('[data-copy]')!.addEventListener('click', async () => {
       const link = `${location.origin}${location.pathname}?${toQuery(a)}`;
-      try { await navigator.clipboard.writeText(link); status.textContent = '링크를 복사했습니다. 이 링크를 열면 같은 조건의 결과가 나옵니다.'; }
-      catch { status.textContent = '복사하지 못했습니다. 주소창의 주소를 복사해 주세요.'; }
+      const r = await shareLink({ title: '금리노트 대출 조건 결과', text: '내 조건으로 본 대출 한도·금리 결과', url: link });
+      status.textContent = shareMessage(r);
     });
   }
 </script>
