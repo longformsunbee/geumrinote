@@ -2,7 +2,8 @@
 /* /qna/ Q&A 목록 (GUIDE 7-3, 9-7) */
 import { getCollection } from 'astro:content';
 import ArticleList from '../../components/ArticleList.astro';
-const items = await getCollection('qna');
+// 초안(draft)은 운영 사이트에서 목록·페이지 모두 뺀다(npm run dev에서만 보임). 2026-12-13
+const items = (await getCollection('qna')).filter((e) => import.meta.env.DEV || !e.data.draft);
 ---
 <ArticleList kind="qna" items={items}
   title="대출 Q&A | 금리·한도·상환 궁금증 답변"

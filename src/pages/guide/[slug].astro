@@ -4,7 +4,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import ArticlePage from '../../components/ArticlePage.astro';
 
 export async function getStaticPaths() {
-  return (await getCollection('guide')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+  return (await getCollection('guide')).filter((e) => import.meta.env.DEV || !e.data.draft).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
 interface Props { entry: CollectionEntry<'guide'> }
 ---
