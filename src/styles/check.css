@@ -185,7 +185,9 @@
 .ckr .rpt { border-bottom: 3px solid var(--pri); padding-bottom: 14px; margin-bottom: 18px; }
 .ckr .rpt-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: .875rem; color: var(--sub); }
 .ckr .rpt-org { font-weight: 700; color: var(--pri); }
-.ckr .rpt-title { margin: 6px 0 12px; }
+/* 결과자료 제목: 화면 h1은 하나만 두려고 p+role=heading으로 쓰고 h1 모양을 맞춘다 */
+.ckr .rpt-title { margin: 6px 0 12px; font-size: 2.5rem; font-weight: 900; letter-spacing: -.02em; line-height: 1.3; }
+@media (max-width: 900px) { .ckr .rpt-title { font-size: 2rem; } }
 .ckr .rpt-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 16px; margin: 0; }
 .ckr .rpt-meta div { display: flex; gap: 10px; align-items: baseline; }
 .ckr .rpt-meta dt { font-weight: 700; flex-shrink: 0; }

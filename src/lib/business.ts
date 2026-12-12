@@ -12,4 +12,5 @@ export const BUSINESS = [
 
 import { CONTACT_PHONE } from './consult';
 export { CONTACT_PHONE };
-export const PRIVACY_OFFICER = { name: '장선영', role: '대표', phone: CONTACT_PHONE };
+/** 개인정보 보호책임자. 이메일은 2026-12-12 사용자 지정 */
+export const PRIVACY_OFFICER = { name: '장선영', role: '대표', phone: CONTACT_PHONE, email: 'bankapt77@naver.com' };

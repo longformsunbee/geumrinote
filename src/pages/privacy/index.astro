@@ -4,8 +4,10 @@
 import DocPage from '../../components/DocPage.astro';
 import { url } from '../../lib/nav';
 import { BUSINESS, PRIVACY_OFFICER } from '../../lib/business';
+import { ANALYTICS } from '../../lib/analytics';
 const name = BUSINESS[0].v;
 const tel = PRIVACY_OFFICER.phone;
+const mail = PRIVACY_OFFICER.email;
 ---
 <DocPage title="개인정보처리방침" metaTitle="개인정보처리방침 | 금리노트" path="privacy/"
   description="금리노트 상담신청에서 받는 개인정보의 항목, 이용 목적, 보유 기간, 국외 보관, 이용자 권리와 보호책임자를 안내합니다."
@@ -54,7 +56,15 @@ const tel = PRIVACY_OFFICER.phone;
     <li>내 조건 입력 중인 답: 브라우저 탭을 닫으면 지워지는 임시 저장소(sessionStorage)</li>
     <li>금리 비교에서 고른 신용점수 구간, 상담신청을 보낸 시각(1분 안 중복 전송 방지): 브라우저 저장소(localStorage)</li>
   </ul>
-  <p>이 값들은 이용자의 브라우저에만 남고 운영자에게 전송되지 않으며, 브라우저 설정에서 지울 수 있습니다. 금리노트는 방문 분석 도구나 광고 쿠키를 쓰지 않습니다. 글꼴을 Google Fonts에서 불러오므로 접속 정보(IP 주소 등)가 Google에 전달될 수 있습니다.</p>
+  <p>이 값들은 이용자의 브라우저에만 남고 운영자에게 전송되지 않으며, 브라우저 설정에서 지울 수 있습니다. {ANALYTICS.length === 0 && '금리노트는 방문 분석 도구나 광고 쿠키를 쓰지 않습니다. '}글꼴을 Google Fonts에서 불러오므로 접속 정보(IP 주소 등)가 Google에 전달될 수 있습니다.</p>
+
+  {ANALYTICS.length > 0 && (
+    <>
+      <h3>방문 통계</h3>
+      <p>사이트 이용 현황을 파악해 화면을 고치기 위해 {ANALYTICS.map((a) => a.name).join('·')}를 씁니다. 방문한 페이지, 머문 시간, 유입 경로, 기기·브라우저 종류, IP 주소 같은 접속 정보가 쿠키 등을 통해 {ANALYTICS.map((a) => a.org).join('·')}에 자동으로 수집되며, 운영자는 개인을 알아볼 수 없는 통계로만 봅니다. 신청폼에 적은 이름·연락처·이메일은 통계 도구로 보내지 않습니다.{ANALYTICS.some((a) => a.abroad) && ' Google 애널리틱스 정보는 미국 등 해외 서버에 보관될 수 있습니다.'}</p>
+      <p>브라우저 설정에서 쿠키 저장을 거부하거나 지울 수 있으며, 거부해도 사이트 이용에는 제한이 없습니다.{ANALYTICS.filter((a) => a.abroad).map((a) => <> {a.name} 수집 거부: <a href={a.optout} rel="noopener" target="_blank">차단 부가기능</a>.</>)}</p>
+    </>
+  )}
 
   <h3>토지 담보가치 조회와 결과 공유 링크</h3>
   <ul>
@@ -70,12 +80,13 @@ const tel = PRIVACY_OFFICER.phone;
   </ul>
 
   <h2>9. 이용자의 권리</h2>
-  <p>언제든지 본인 개인정보의 열람, 정정, 삭제, 처리 정지를 요구할 수 있습니다. 아래 보호책임자에게 문자로 요청하시면 본인 확인 후 지체 없이 처리합니다.</p>
+  <p>언제든지 본인 개인정보의 열람, 정정, 삭제, 처리 정지를 요구할 수 있습니다. 아래 보호책임자에게 문자나 이메일로 요청하시면 본인 확인 후 지체 없이 처리합니다.</p>
 
   <h2>10. 개인정보 보호책임자</h2>
   <dl class="kv">
     <dt>성명·직책</dt><dd>{PRIVACY_OFFICER.name} {PRIVACY_OFFICER.role}</dd>
     <dt>연락처</dt><dd><a href={`sms:${tel}`}>{tel}</a> (문자 전용)</dd>
+    <dt>이메일</dt><dd><a href={`mailto:${mail}`}>{mail}</a></dd>
   </dl>
 
   <h2>11. 권익 침해 구제</h2>
@@ -90,7 +101,7 @@ const tel = PRIVACY_OFFICER.phone;
   <p>이 방침은 2026년 12월 8일부터 시행합니다. 내용이 바뀌면 이 화면에 바뀐 내용과 적용 날짜를 함께 알립니다.</p>
   <ul>
     <li>2026년 12월 9일: 금리 비교 신청에서 이메일 주소를 필수로 받고, 청약 중도금·재건축·재개발 신청서 항목을 추가했습니다.</li>
-    <li>2026년 12월 12일: 시행사 신청의 '구분' 항목, 토지 담보가치 조회와 결과 공유 링크 안내를 추가하고 시행일을 날짜로 적었습니다.</li>
+    <li>2026년 12월 12일: 시행사 신청의 '구분' 항목, 토지 담보가치 조회와 결과 공유 링크 안내, 보호책임자 이메일을 추가하고 시행일을 날짜로 적었습니다.</li>
   </ul>
   <p><a href={url('consult/')}>상담신청으로 돌아가기 →</a></p>
 </DocPage>
