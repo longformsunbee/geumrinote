@@ -146,7 +146,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh issue create --title "자료 자동 갱신 문제 $(TZ=Asia/Seoul date +%F)" --body "$(printf '청약 목록: %s\n중도금 납부일: %s\n서울 정비사업: %s\n인천 정비사업: %s\n경기 정비사업: %s\n전국 정비사업: %s\n법원경매 경락률: %s\n시·군·구 경락률: %s\n규제 발표 감시: %s\n급감 점검: %s\n\n실패한 자료는 반영하지 않았습니다. 기록: %s/%s/actions/runs/%s' '${{ steps.apply.outcome }}' '${{ steps.interim.outcome }}' '${{ steps.seoul.outcome }}' '${{ steps.incheon.outcome }}' '${{ steps.gyeonggi.outcome }}' '${{ steps.national.outcome }}' '${{ steps.auction.outcome }}' '${{ steps.auctionsgg.outcome }}' '${{ steps.bankbond.outcome }}' '${{ steps.regwatch.outcome }}' '${{ steps.sanity.outcome }}' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
+          gh issue create --title "자료 자동 갱신 문제 $(TZ=Asia/Seoul date +%F)" --body "$(printf '청약 목록: %s\n중도금 납부일: %s\n서울 정비사업: %s\n인천 정비사업: %s\n경기 정비사업: %s\n전국 정비사업: %s\n법원경매 경락률: %s\n시·군·구 경락률: %s\n금융채 5년물: %s\n규제 발표 감시: %s\n급감 점검: %s\n\n실패한 자료는 반영하지 않았습니다. 기록: %s/%s/actions/runs/%s' '${{ steps.apply.outcome }}' '${{ steps.interim.outcome }}' '${{ steps.seoul.outcome }}' '${{ steps.incheon.outcome }}' '${{ steps.gyeonggi.outcome }}' '${{ steps.national.outcome }}' '${{ steps.auction.outcome }}' '${{ steps.auctionsgg.outcome }}' '${{ steps.bankbond.outcome }}' '${{ steps.regwatch.outcome }}' '${{ steps.sanity.outcome }}' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
 
   deploy:
     needs: update
