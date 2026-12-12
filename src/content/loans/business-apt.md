@@ -39,7 +39,7 @@ keyNumbers: []
 chips:
   - { label: 월 상환액 계산, href: tools/payment/ }
   - { label: 중도상환 계산, href: tools/prepayment/ }
-  - { label: 갈아타기 손익 계산, href: tools/refinance/ }
+  - { label: 사장님 갈아타기 손익 계산, href: tools/biz-refinance/ }
   - { label: 주택담보대출 안내, href: loans/mortgage/ }
   - { label: 코픽스 추이, href: rates/indicators/ }
 trust:

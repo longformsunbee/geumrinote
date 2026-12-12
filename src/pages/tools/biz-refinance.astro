@@ -1,0 +1,150 @@
+---
+/* /tools/biz-refinance/ 사장님 대출 갈아타기 손익 계산기 (2026-12-12).
+   개인사업자·소상공인 조사 결과: "갈아타면 정말 이득인가", "여러 곳 받은 걸 하나로 묶으면?"이 가장 많다.
+   담보·보증서 대출, 만기일시, 보증료, 최대 3건 묶기를 계산한다. 계산은 src/lib/bizrefi.ts. */
+import ToolShell from '../../components/tools/ToolShell.astro';
+import Field from '../../components/tools/Field.astro';
+import Seg from '../../components/tools/Seg.astro';
+import { MONEY_CHIPS } from '../../lib/tool-chips';
+import { url } from '../../lib/nav';
+---
+<ToolShell slug="biz-refinance" metaTitle="사장님 대출 갈아타기 손익 계산기 | 사업자대출 대환 순이익·본전 시점" title="사장님 대출 갈아타기 손익 계산기" lead="사업자대출을 더 낮은 금리로 옮기거나 여러 곳 대출을 하나로 묶을 때, 중도상환수수료와 보증료·비용을 빼고도 남는지, 몇 달이면 본전인지 계산합니다. 담보대출·보증서대출도 됩니다." note="참고용이며 실제 금리·보증료·수수료는 금융회사 약정과 심사에 따릅니다.">
+  <Fragment slot="form">
+    <Seg id="method" legend="갚는 방식" value="bl" options={[{ value: 'bl', label: '만기일시 (이자만 냄)' }, { value: 'eq', label: '원리금균등' }]} />
+
+    <fieldset class="loan">
+      <legend>지금 대출</legend>
+      <Field id="b1" label="남은 원금" kind="money" value={100000000} unit="원" max={5000000000} chips={MONEY_CHIPS} />
+      <div class="row2">
+        <Field id="r1" label="금리" kind="decimal" value={7.5} unit="%" max={30} />
+        <Field id="m1" label="남은 기간" kind="int" value={36} unit="개월" min={1} max={600} />
+      </div>
+      <div class="row2">
+        <Field id="f1" label="중도상환수수료율" kind="decimal" value={1.2} unit="%" max={5} hint="지금 갚으면 적용되는 비율" />
+        <Field id="g1" label="보증료율 (연)" kind="decimal" value={0} unit="%" max={5} hint="보증서 대출이 아니면 0" />
+      </div>
+    </fieldset>
+
+    <details class="more-loans">
+      <summary>여러 곳 대출을 하나로 묶기 (최대 3건)</summary>
+      {[2, 3].map((k) => (
+        <fieldset class="loan">
+          <legend>지금 대출 {k}</legend>
+          <Field id={`b${k}`} label="남은 원금" kind="money" value={0} unit="원" max={5000000000} hint="없으면 0" />
+          <div class="row2">
+            <Field id={`r${k}`} label="금리" kind="decimal" value={0} unit="%" max={30} />
+            <Field id={`m${k}`} label="남은 기간" kind="int" value={12} unit="개월" min={1} max={600} />
+          </div>
+          <div class="row2">
+            <Field id={`f${k}`} label="중도상환수수료율" kind="decimal" value={0} unit="%" max={5} />
+            <Field id={`g${k}`} label="보증료율 (연)" kind="decimal" value={0} unit="%" max={5} />
+          </div>
+        </fieldset>
+      ))}
+    </details>
+
+    <fieldset class="loan new">
+      <legend>새 대출</legend>
+      <div class="row2">
+        <Field id="nr" label="새 금리" kind="decimal" value={5.5} unit="%" max={30} />
+        <Field id="nm" label="기간" kind="int" value={36} unit="개월" min={1} max={600} />
+      </div>
+      <div class="row2">
+        <Field id="ng" label="보증료율 (연)" kind="decimal" value={0} unit="%" max={5} hint="보증서 대출이면 보증서에 적힌 비율" />
+        <Field id="cost" label="기타 비용 (인지세·설정비 등)" kind="money" value={800000} unit="원" max={100000000} />
+      </div>
+    </fieldset>
+  </Fragment>
+
+  <Fragment slot="result">
+    <h2 id="result-title" data-out="label">갈아타면 남는 돈</h2>
+    <p class="big num" data-out="big" aria-live="polite">-</p>
+    <p class="big-sub" data-out="sub"></p>
+    <dl class="stats" data-out="stats"></dl>
+    <div class="why" data-out="why"></div>
+    <table class="ttable">
+      <caption>지금 대출과 새 대출 비교</caption>
+      <thead><tr><th scope="col">구분</th><th scope="col">금리 (+보증료)</th><th scope="col">첫 달 납입</th><th scope="col">남은 이자·보증료</th></tr></thead>
+      <tbody data-out="cmp"></tbody>
+    </table>
+  </Fragment>
+
+  <section class="tool-explain" aria-labelledby="ex-title">
+    <h2 id="ex-title">이렇게 계산합니다</h2>
+    <ul>
+      <li>아끼는 돈 = 지금 대출로 남은 기간 낼 이자·보증료 − 새 대출로 낼 이자·보증료</li>
+      <li>순이익 = 아끼는 돈 − 중도상환수수료(남은 원금 × 수수료율) − 기타 비용</li>
+      <li>본전 시점 = (수수료 + 비용) ÷ 첫 달 이자·보증료 차이. 기간을 늘려 월 납입만 줄어든 몫은 아끼는 돈으로 보지 않습니다.</li>
+      <li>보증료는 보증잔액에 매년 붙는 비용이라 금리에 더해 같은 방식으로 어림합니다. 실제 보증료는 보증기관 기준에 따릅니다.</li>
+      <li>여러 건을 묶으면 남은 원금을 모두 합친 금액을 새 대출 하나로 갚는다고 봅니다.</li>
+    </ul>
+    <h2>갈아타기 전에 확인할 것</h2>
+    <ul>
+      <li><b>정책자금 대환:</b> 고금리 사업자대출을 낮은 금리로 바꿔 주는 소상공인 정책자금은 대상·금리·한도가 공고로 정해지고 분기마다 바뀝니다. <a href="https://ols.semas.or.kr" target="_blank" rel="noopener">소상공인정책자금 누리집<span class="sr"> (새 창)</span></a>에서 조건과 금리를 확인한 뒤 새 금리 칸에 넣어 비교해 보세요.</li>
+      <li><b>신용대출 온라인 갈아타기:</b> 은행 개인사업자 신용대출은 금융회사 앱에서 비대면으로 옮길 수 있습니다. 담보·보증서 대출은 금융회사와 직접 상담해야 합니다.</li>
+      <li><b>용도:</b> 사업자대출은 사업에만 써야 합니다. 주택 구입 등 다른 용도로 쓰면 대출 회수와 신규 대출 제한을 받을 수 있습니다.</li>
+      <li><b>기간:</b> 기간을 늘리면 매달 부담은 줄지만 전체 이자는 늘 수 있습니다. 위 결과의 '남은 이자·보증료'로 함께 비교하세요.</li>
+    </ul>
+    <p>아파트를 담보로 사업자금을 알아보고 있다면 <a href={url('loans/business-apt/')}>사장님 아파트담보대출 금리비교</a>와 <a href={url('check/?p=biz')}>내 조건으로 한도 확인</a>도 함께 보세요.</p>
+  </section>
+</ToolShell>
+
+<style>
+  .loan { border: 1px solid var(--line, #d6dbe0); border-radius: 12px; padding: 12px 14px 4px; margin: 0 0 14px; }
+  .loan legend { font-weight: 700; padding: 0 6px; }
+  .loan.new { border-color: currentColor; }
+  .more-loans { margin: 0 0 14px; }
+  .more-loans summary { cursor: pointer; font-weight: 600; padding: 12px 0; min-height: 44px; }
+</style>
+
+<script>
+  import { initTool } from '../../scripts/tool-form';
+  import { won, manwon } from '../../lib/calc';
+  import { bizRefinance, type BizMethod, type OldLoan } from '../../lib/bizrefi';
+
+  const $ = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+  const pct = (n: number) => `${Math.round(n * 100) / 100}%`;
+
+  initTool((v) => {
+    const n = (k: string) => (v[k] as number) || 0;
+    const loans: OldLoan[] = [1, 2, 3].map((k) => ({ balance: n(`b${k}`), ratePct: n(`r${k}`), months: n(`m${k}`), feePct: n(`f${k}`), guaranteePct: n(`g${k}`) }));
+    const r = bizRefinance({ loans, method: v.method as BizMethod, newRatePct: n('nr'), newGuaranteePct: n('ng'), newMonths: n('nm'), otherCosts: n('cost') });
+    if (!r) {
+      $('big').textContent = '-'; $('sub').textContent = '지금 대출의 남은 원금과 기간을 넣어 주세요.';
+      $('stats').innerHTML = ''; $('why').innerHTML = ''; $('cmp').innerHTML = '';
+      return;
+    }
+    const big = $('big');
+    big.textContent = (r.net < 0 ? '−' : '') + manwon(Math.abs(r.net));
+    big.classList.toggle('good', r.net > 0);
+    big.classList.toggle('bad', r.net < 0);
+    $('label').textContent = r.net >= 0 ? '갈아타면 남는 돈 (순이익)' : '갈아타면 생기는 손해';
+    $('sub').textContent = `아끼는 이자·보증료 ${manwon(r.costSave)} − 수수료·비용 ${manwon(r.spend)}`;
+    const rows: [string, string][] = [
+      ['한 달 이자·보증료', `${r.monthlyCostSave >= 0 ? '−' : '+'}${won(Math.abs(r.monthlyCostSave))}`],
+      ['중도상환수수료', won(r.fees)],
+      ['본전 시점', r.breakEven === null ? '없음' : `${r.breakEven}개월`],
+    ];
+    if (r.old.length > 1) rows.unshift(['묶을 원금 합계', manwon(r.principal)]);
+    $('stats').innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+
+    const why = $('why');
+    const parts: string[] = [];
+    if (r.net > 0) {
+      why.className = 'why';
+      parts.push('<p><b>갈아타는 쪽이 유리합니다.</b></p>');
+      parts.push(`<p>매달 이자·보증료가 ${won(Math.abs(r.monthlyCostSave))}씩 줄고, 수수료·비용 ${won(r.spend)}은 ${r.breakEven}개월이면 회수됩니다.</p>`);
+    } else {
+      why.className = 'why warn';
+      parts.push('<p><b>지금 조건으로는 갈아타면 손해입니다.</b></p>');
+      parts.push(`<p>${r.monthlyCostSave <= 0 ? '새 대출의 금리와 보증료를 합친 부담이 지금보다 낮지 않습니다.' : '줄어드는 이자보다 수수료·비용이 더 큽니다. 수수료가 줄어드는 시점에 다시 계산해 보세요.'}</p>`);
+    }
+    if (r.longer) parts.push(`<p>새 대출 기간(${r.next.months}개월)이 지금 대출보다 깁니다. 늘어난 기간의 이자까지 포함한 결과입니다.</p>`);
+    if (r.monthlyPaySave > 0 && r.costSave < 0) parts.push('<p>매달 내는 돈은 줄지만 전체 이자는 늘어납니다.</p>');
+    why.innerHTML = parts.join('');
+
+    const tr = (name: string, x: typeof r.next, on = false) =>
+      `<tr${on ? ' class="on"' : ''}><td>${name}</td><td>${pct(x.ratePct)}${x.guaranteePct ? ` (+${pct(x.guaranteePct)})` : ''}</td><td>${won(x.monthly)}</td><td>${manwon(x.interest + x.guarantee)}</td></tr>`;
+    $('cmp').innerHTML = r.old.map((x, i) => tr(r.old.length > 1 ? `지금 대출 ${i + 1}` : '지금 대출', x)).join('') + tr('새 대출', r.next, true);
+  });
+</script>

@@ -16,5 +16,6 @@ export const OG_BY_PATH: Record<string, { file: string; alt: string }> = {
   '/redev/': { file: 'og/redev.png', alt: '금리노트 재건축·재개발 대출 금리 — 재건축·재개발 우리 구역 대출 금리' },
   '/tools/land/': { file: 'og/land.png', alt: '금리노트 내 땅 담보가치 조회 — 내 땅, 담보로 하면 얼마나 될까?' },
   '/loans/business-apt/': { file: 'og/business.png', alt: '금리노트 사장님 아파트담보대출 금리비교 — 사장님 사업자금 아파트 담보로 비교' },
+  '/tools/biz-refinance/': { file: 'og/bizrefi.png', alt: '금리노트 사장님 대출 갈아타기 손익 계산기 — 사장님 대출 갈아타면 남을까?' },
   '/check/': { file: 'og/check.png', alt: '금리노트 내 조건으로 대출 찾기 — 내 조건에 맞는 대출 찾기' },
 };

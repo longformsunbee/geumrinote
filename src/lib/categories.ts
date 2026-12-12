@@ -85,6 +85,7 @@ export const CATEGORIES: Category[] = [
     ],
     tools: [
       { label: '갈아타기 손익 계산', href: 'tools/refinance/', desc: '순이익·손익분기 개월' },
+      { label: '사장님 대출 갈아타기 계산', href: 'tools/biz-refinance/', desc: '사업자대출 묶기·보증료까지' },
       { label: '중도상환수수료 계산', href: 'tools/prepayment/', desc: '수수료 포함 총비용' },
       { label: '월 상환액 계산', href: 'tools/payment/', desc: '바꾼 뒤 매달 내는 돈' },
     ],
