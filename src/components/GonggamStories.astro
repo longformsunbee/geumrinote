@@ -43,7 +43,9 @@ const KINDS = [
       .then((j) => {
         const rows = parseFeed(j, 3);
         if (!rows) return;
-        head.textContent = '지금 공감이 모이는 이야기';
+        // 이야기가 3개보다 적으면 남는 자리를 기본 '이야기 종류' 링크로 채워 4줄을 맞춘다 (2026-12-12 사용자 요청)
+        const fill = [...list.children].slice(0, Math.max(0, 4 - rows.length));
+        head.textContent = rows.length >= 3 ? '지금 공감이 모이는 이야기' : '아파트공감에 올라온 이야기';
         list.replaceChildren(...rows.map((s) => {
           const li = document.createElement('li');
           const a = document.createElement('a');
@@ -51,11 +53,13 @@ const KINDS = [
           a.href = gg(u.pathname.slice(1) + u.search, 'home_story');
           const cat = document.createElement('span'); cat.className = 'cat'; cat.textContent = s.category;
           const b = document.createElement('b'); b.textContent = s.title;
-          const em = document.createElement('span'); em.className = 'em num'; em.textContent = `공감 ${s.empathy.toLocaleString('ko-KR')}`;
+          const em = document.createElement('span');
+          if (s.empathy > 0) { em.className = 'em num'; em.textContent = `공감 ${s.empathy.toLocaleString('ko-KR')}`; }
+          else { em.className = 'arr'; em.setAttribute('aria-hidden', 'true'); em.textContent = '→'; }
           a.append(cat, b, em);
           li.append(a);
           return li;
-        }));
+        }), ...fill);
       })
       .catch(() => { /* 피드를 못 읽으면 기본 링크를 그대로 둔다 */ })
       .finally(() => window.clearTimeout(to));
@@ -77,9 +81,9 @@ const KINDS = [
   .gg-box { background: var(--card); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 16px; }
   .gg-box-h { margin: 0 0 8px; font-size: .875rem; font-weight: 700; color: var(--sub); }
   .gg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-  .gg-list a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; border: 1px solid transparent; }
-  .gg-list a:hover { border-color: var(--accStrong); background: var(--accSoft); }
-  .gg-list .cat { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--accSoft); color: var(--accStrong); font-size: .75rem; font-weight: 700; white-space: nowrap; }
-  .gg-list b { font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .gg-list .em, .gg-list .arr { color: var(--accStrong); font-size: .8125rem; font-weight: 700; white-space: nowrap; }
+  .gg-list :global(a) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; border: 1px solid transparent; }
+  .gg-list :global(a:hover) { border-color: var(--accStrong); background: var(--accSoft); }
+  .gg-list :global(.cat) { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--accSoft); color: var(--accStrong); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+  .gg-list :global(b) { font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gg-list :global(.em), .gg-list :global(.arr) { color: var(--accStrong); font-size: .8125rem; font-weight: 700; white-space: nowrap; }
 </style>
