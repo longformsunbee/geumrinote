@@ -35,7 +35,7 @@ export const CATEGORIES: Category[] = [
       { label: '잔금대출', href: 'loans/balance/', desc: '잔금일 기준 준비 순서와 금리 비교' },
       { label: '정책대출', href: 'loans/policy/', desc: '디딤돌·보금자리론 등 조건 확인' },
       { label: '주택담보대출 안내', href: 'loans/mortgage/', desc: '상품 구조와 고르는 기준' },
-      { label: '사장님 아파트담보대출', href: 'loans/business-apt/', desc: '개인사업자 사업자금 용도' },
+      { label: '사장님 아파트담보대출', href: 'check/?p=biz', desc: '사업자금 예상 한도·이자 바로 조회' },
     ],
     tools: [
       { label: '대출 한도 계산', href: 'tools/limit/', desc: 'LTV·스트레스 DSR 기준' },

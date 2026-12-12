@@ -20,6 +20,7 @@ const loans = defineCollection({
     eyebrow: z.string().optional(),
     sub: z.string().optional(),
     strengths: z.array(z.string()).optional(),  // 3개
+    heroCta: z.object({ label: z.string(), href: z.string(), desc: z.string().optional() }).optional(), // 히어로 주 버튼
     widget: z.enum(['balance', 'refinance', 'policy']).optional(),
     // 2. 하위목적
     subPurposes: z.array(z.object({ title: z.string(), badge: z.string().optional(), desc: z.string().optional(), href: z.string().optional() })).optional(),

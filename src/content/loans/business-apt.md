@@ -12,6 +12,10 @@ strengths:
   - 상환 방식별 월 상환액 계산
   - 중도상환수수료 계산
   - 사업자금 확인 체크리스트
+heroCta:
+  label: 내 아파트로 사업자금 한도 조회하기
+  href: check/?p=biz
+  desc: 몇 가지만 답하면 협력 금융사 기준 예상 한도와 매달 이자를 바로 보여 드려요.
 situationsCount: 8
 situations:
   - title: 운영자금이 필요할 때
@@ -31,10 +35,14 @@ situations:
   - title: 사업자 등록 후 처음 알아볼 때
     desc: 업력·매출 등 확인할 점을 먼저 보는 경우
 subPurposes:
-  - title: 주택담보대출에서 보기
-    badge: 함께 보기
-    desc: 주택담보대출의 "사업자금" 목적과 같은 내용으로 이어집니다.
-    href: loans/mortgage/
+  - title: 사업자금 한도 조회하기
+    badge: 바로 계산
+    desc: 사업자 유형·담보 아파트 몇 가지만 답하면 예상 한도와 매달 이자를 보여 드려요.
+    href: check/?p=biz
+  - title: 지금 대출 갈아타기 계산
+    badge: 이자 부담이 크다면
+    desc: 신용·담보·정책자금 등 지금 쓰는 사업자금 대출을 묶어 갈아타면 얼마가 남는지 계산해요.
+    href: tools/biz-refinance/
 keyNumbers: []
 chips:
   - { label: 월 상환액 계산, href: tools/payment/ }

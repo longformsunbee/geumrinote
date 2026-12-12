@@ -37,6 +37,12 @@ const jsonLd = [breadcrumbLd([{ name: '홈', href: abs('') }, { name: d.short, h
         <ul class="strengths" aria-label="강점">
           {[0, 1, 2].map((i) => <li>{strengths[i] ?? <Ph name={`강점 ${i + 1}`} />}</li>)}
         </ul>
+        {d.heroCta && (
+          <p class="hero-cta">
+            <a class="hero-btn" href={href(d.heroCta.href)}>{d.heroCta.label}<span aria-hidden="true"> →</span></a>
+            {d.heroCta.desc && <span class="muted small">{d.heroCta.desc}</span>}
+          </p>
+        )}
       </div>
       {d.widget === 'balance' && <BalanceWidget />}
     </div>
@@ -190,6 +196,9 @@ const jsonLd = [breadcrumbLd([{ name: '홈', href: abs('') }, { name: d.short, h
   .strengths { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .strengths li { background: var(--card); border-radius: var(--radius-pill); padding: 6px 14px; box-shadow: var(--shadow); font-weight: 700; font-size: .875rem; }
 
+  .hero-cta { margin: 20px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .hero-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 52px; padding: 0 22px; border-radius: 14px; background: var(--pri); color: var(--priInk, #fff); font-weight: 700; font-size: 1.0625rem; text-decoration: none; box-shadow: var(--shadow); }
+  .hero-btn:hover { filter: brightness(1.05); }
   .ll-body { padding-bottom: 48px; }
   .ll-body > section, .guide, .more, .notice-wrap { margin-top: 40px; }
   .ll-body h2 { font-size: 1.375rem; }
