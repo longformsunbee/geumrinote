@@ -2,7 +2,7 @@
 import type { APIRoute } from 'astro';
 import indicators from '../../data/indicators.json';
 
-const PICK = ['base', 'cofix_new', 'bankbond5'] as const;
+const PICK = ['base', 'cofix_new', 'bankbond5', 'cofix_balance'] as const;
 
 export const GET: APIRoute = ({ site }) => {
   const items = PICK.map((id) => indicators.items.find((i) => i.id === id)).filter((i) => !!i).map((i) => ({
