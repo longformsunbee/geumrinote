@@ -3,6 +3,7 @@
    중도금 대출 은행·금리는 계약 뒤 정해진다. 확정 전에는 "확정 전"으로 두고, 확인되면 데이터(interim.lender·rate)에 넣어 바로 반영한다.
    잔금대출은 계산하지 않고 "입주지정 첫날 2개월 전부터 지정은행과 협의" 안내로 마무리한다(운영자 요청 2026-12-08). */
 import CategoryTabs from '../../components/CategoryTabs.astro';
+import GonggamNote from '../../components/GonggamNote.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Badge from '../../components/Badge.astro';
 import Button from '../../components/Button.astro';
@@ -282,6 +283,8 @@ const consultHref = (c: Complex) =>
         </div>
       </div>
     </section>
+
+    <GonggamNote title="입주 앞둔 단지, 먼저 사는 이웃 이야기도 들어 보세요" text="하자·입주 준비·관리비처럼 새 아파트에서 생기는 고민을 입주민이 직접 나눕니다." cta="입주민 이야기 보기" medium="apply" />
   </div>
 </BaseLayout>
 

@@ -3,6 +3,7 @@
    조합원은 이주비·사업비, 일반분양자는 중도금, 조합·추진위는 금융사 선정 전 비교 자료가 궁금하다.
    구역 목록은 뱅크아파트 정비사업 추적표(정보몽땅·온누리·인천 공개 자료)에서 옮긴 src/data/redevelopment.json. */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import GonggamNote from '../../components/GonggamNote.astro';
 import CategoryTabs from '../../components/CategoryTabs.astro';
 import Badge from '../../components/Badge.astro';
 import { url } from '../../lib/nav';
@@ -118,6 +119,8 @@ const WHO = [
       </div>
       <a class="mini" href={url('redev/union/')}>비교 자료 요청하기</a>
     </section>
+
+    <GonggamNote title="우리 조합 이야기, 다른 조합원은 어떻게 풀었을까요?" text="분담금·이주·총회처럼 정비사업에서 생기는 고민을 입주민·조합원이 나누고 공감을 모읍니다." cta="정비사업 이야기 보기" medium="redev" />
   </div>
 </BaseLayout>
 

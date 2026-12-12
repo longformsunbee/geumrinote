@@ -5,6 +5,7 @@
    ?view=report: 고객에게 보내는 "금리 비교 결과자료" 템플릿(2026-12-09). 상담신청 응답의 결과자료 링크로 열고,
    직원이 고객명·담당·상담 메모를 화면에서 적은 뒤 인쇄 → PDF로 저장해 이메일로 보낸다. 링크에는 조건만 있고 개인정보는 없다. */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import GonggamNote from '../../../components/GonggamNote.astro';
 import NoticeBlock from '../../../components/NoticeBlock.astro';
 import '../../../styles/check.css';
 import '../../../styles/timeline.css';
@@ -33,6 +34,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     </div>
     <p class="disc">{DISC}</p>
     <p class="note">금리 출처: {bankRates.source} ({bankRates.basis}, {fmtDateDot(bankRates.disclosedAt)} 공시). 다음 공시 {fmtDateDot(bankRates.nextDisclosure)}.</p>
+    <GonggamNote title="대출 말고도 우리 아파트 고민이 있다면" text="층간소음·하자·관리비처럼 혼자 풀기 어려운 일을 이웃과 나누고 공감을 모아 보세요." cta="우리 아파트 이야기 쓰기" path="write/" medium="check_result" />
     <div style="margin-top:20px"><NoticeBlock /></div>
     <p class="rpt-foot" data-rpt-foot hidden>본 자료는 공시 금리와 입력하신 조건으로 계산한 참고자료이며 대출 승인이나 상품 추천이 아닙니다. 뱅크아파트공인중개사사무소는 금리 비교 안내와 관련해 어떠한 수수료도 요구하거나 받지 않습니다. 문의: 문자 전용 {CONTACT_PHONE}</p>
   </div>

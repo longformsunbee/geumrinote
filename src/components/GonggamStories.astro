@@ -1,0 +1,85 @@
+---
+/* 홈 '우리 아파트 이야기' (아파트공감 연결, src/lib/gonggam.ts).
+   처음에는 아파트공감 이야기 종류 4가지를 링크로 보여 주고, 아파트공감 피드(/feed/hot.json)를 읽으면
+   공감이 많이 모인 이야기 3개로 바꾼다. 피드를 못 읽어도 안내·버튼은 그대로 보인다. 자동 넘김·팝업 없음. */
+import { gg, GONGGAM_FEED, GONGGAM } from '../lib/gonggam';
+const KINDS = [
+  { label: '고민', desc: '우리 아파트에 이런 고민이 있어요' },
+  { label: '있었던 일', desc: '우리 아파트에 이런 일이 있었어요' },
+  { label: '사연', desc: '우리 아파트의 이런 사연을 들어 주세요' },
+  { label: '해결요청', desc: '이것 좀 같이 해결해 주세요' },
+];
+---
+<section class="wrap gg" aria-labelledby="gg-title" data-gg data-feed={GONGGAM_FEED} data-base={GONGGAM} data-print="hide">
+  <div class="gg-copy">
+    <p class="gg-tag"><span class="heart" aria-hidden="true">♥</span> 이웃 커뮤니티 · 아파트공감</p>
+    <h2 id="gg-title">우리 아파트 이야기, 이웃은 어떻게 풀었을까요?</h2>
+    <p class="muted">층간소음·하자·관리비·재건축처럼 아파트에서 생기는 고민을 입주민이 직접 적고 공감을 모읍니다. 공감이 모이면 다른 단지 사례와 전문가 답변으로 함께 풀어 갑니다.</p>
+    <div class="gg-acts">
+      <a class="gg-pri" href={gg('stories/', 'home_card')}>이야기 둘러보기</a>
+      <a class="gg-sec" href={gg('write/', 'home_card')}>우리 아파트 이야기 쓰기</a>
+    </div>
+  </div>
+  <div class="gg-box">
+    <p class="gg-box-h" data-gg-head>아파트공감에서 나누는 이야기</p>
+    <ul class="gg-list" data-gg-list>
+      {KINDS.map((k) => (
+        <li><a href={gg('stories/', 'home_card')}><span class="cat">{k.label}</span><b>{k.desc}</b><span class="arr" aria-hidden="true">→</span></a></li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script>
+  import { parseFeed, gg } from '../lib/gonggam';
+  const root = document.querySelector<HTMLElement>('[data-gg]');
+  const list = root?.querySelector<HTMLUListElement>('[data-gg-list]');
+  const head = root?.querySelector<HTMLElement>('[data-gg-head]');
+  if (root && list && head) {
+    const ac = new AbortController();
+    const to = window.setTimeout(() => ac.abort(), 5000);
+    fetch(root.dataset.feed!, { signal: ac.signal, cache: 'no-cache' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        const rows = parseFeed(j, 3);
+        if (!rows) return;
+        head.textContent = '지금 공감이 모이는 이야기';
+        list.replaceChildren(...rows.map((s) => {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          const u = new URL(s.url);
+          a.href = gg(u.pathname.slice(1) + u.search, 'home_story');
+          const cat = document.createElement('span'); cat.className = 'cat'; cat.textContent = s.category;
+          const b = document.createElement('b'); b.textContent = s.title;
+          const em = document.createElement('span'); em.className = 'em num'; em.textContent = `공감 ${s.empathy.toLocaleString('ko-KR')}`;
+          a.append(cat, b, em);
+          li.append(a);
+          return li;
+        }));
+      })
+      .catch(() => { /* 피드를 못 읽으면 기본 링크를 그대로 둔다 */ })
+      .finally(() => window.clearTimeout(to));
+  }
+</script>
+
+<style>
+  .gg { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 28px; align-items: center; padding-block: clamp(24px, 4vw, 48px); }
+  @media (max-width: 900px) { .gg { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+  .gg-tag { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 12px; border-radius: var(--radius-pill); background: var(--accSoft); color: var(--accStrong); font-size: .8125rem; font-weight: 700; }
+  .heart { color: var(--acc); }
+  .gg h2 { font-size: clamp(1.375rem, 3vw, 1.75rem); margin: 10px 0 0; }
+  .gg-copy > p.muted { margin: 8px 0 0; }
+  .gg-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .gg-acts a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: var(--radius-pill); font-weight: 700; text-decoration: none; }
+  .gg-pri { background: var(--accStrong); color: #fff; }
+  .gg-pri:hover { filter: brightness(1.08); }
+  .gg-sec { background: var(--card); color: var(--accStrong); border: 1px solid var(--accStrong); }
+  .gg-box { background: var(--card); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 16px; }
+  .gg-box-h { margin: 0 0 8px; font-size: .875rem; font-weight: 700; color: var(--sub); }
+  .gg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .gg-list a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; border: 1px solid transparent; }
+  .gg-list a:hover { border-color: var(--accStrong); background: var(--accSoft); }
+  .gg-list .cat { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--accSoft); color: var(--accStrong); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+  .gg-list b { font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gg-list .em, .gg-list .arr { color: var(--accStrong); font-size: .8125rem; font-weight: 700; white-space: nowrap; }
+</style>

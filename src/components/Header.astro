@@ -3,6 +3,7 @@
    모바일(900px 이하)에서는 메뉴·상담 버튼 대신 오른쪽 '메뉴(≡)' 버튼을 보여 주고,
    누르면 헤더 아래로 전체 메뉴(주 메뉴·대출별 금리비교·상담신청·도움말)가 펼쳐진다. */
 import { getCollection } from 'astro:content';
+import { gg } from '../lib/gonggam';
 import Button from './Button.astro';
 import { url, isCurrent, MAIN_NAV, CAT_NAV_COUNT } from '../lib/nav';
 interface Props { preview?: boolean }
@@ -27,6 +28,7 @@ const HELP = [
         ))}
       </ul>
     </nav>
+    <a class="gg-pill" href={gg('', 'header')} data-print="hide"><span aria-hidden="true">♥</span> 아파트공감</a>
     <div class="cta"><Button href={url('consult/')} variant="pri">무료 상담신청</Button></div>
     {!preview && (
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu" data-menu-btn>
@@ -63,6 +65,10 @@ const HELP = [
           {HELP.map((i) => (
             <li><a href={url(i.href)} aria-current={cur(i.href)}>{i.label}</a></li>
           ))}
+        </ul>
+        <p class="grp">이웃 커뮤니티</p>
+        <ul class="list">
+          <li><a class="gg-link" href={gg('', 'menu')}><span aria-hidden="true">♥</span> 아파트공감 <small>입주민 이야기·공감 모으기</small></a></li>
         </ul>
         <div class="panel-cta"><Button href={url('consult/')} variant="pri">무료 상담신청</Button></div>
       </nav>
@@ -150,6 +156,13 @@ const HELP = [
   }
   .panel[hidden] { display: none; }
   .panel nav { padding-block: 8px calc(28px + env(safe-area-inset-bottom)); }
+  .gg-pill { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px; margin-left: auto; border-radius: var(--radius-pill); background: var(--accSoft); color: var(--accStrong); font-size: .875rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .gg-pill span { color: var(--acc); }
+  .gg-pill:hover { filter: brightness(.97); }
+  @media (max-width: 1100px) { .gg-pill { display: none; } }
+  @media (min-width: 1101px) { .gg-pill + .cta { margin-left: 8px; } }
+  .gg-link small { display: block; font-size: .75rem; color: var(--sub); font-weight: 400; }
+  .gg-link span { color: var(--acc); }
   .grp { margin: 16px 0 4px; font-size: .8125rem; font-weight: 700; color: var(--sub); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; }
   .list.two { grid-template-columns: 1fr 1fr; column-gap: 12px; }

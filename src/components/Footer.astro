@@ -1,6 +1,7 @@
 ---
 /* 푸터 (8-4, 14-2 "지금" 단계): 운영 정보 + 고지 + 링크. 운영 정보 값과 출처는 src/lib/business.ts */
 import { url } from '../lib/nav';
+import { gg } from '../lib/gonggam';
 import { BUSINESS } from '../lib/business';
 const year = 2026;
 ---
@@ -15,6 +16,7 @@ const year = 2026;
       <li><a href={url('about/')}>운영 정보</a></li>
       <li><a href={url('privacy/')}><b>개인정보처리방침</b></a></li>
       <li><a href={url('terms/')}>이용안내</a></li>
+      <li><a href={gg('', 'footer')}>함께 운영하는 입주민 커뮤니티: 아파트공감</a></li>
     </ul>
     <small>© {year} 금리노트</small>
   </div>

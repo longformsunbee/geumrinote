@@ -1,6 +1,7 @@
 ---
 /* 홈 (GUIDE 9-1). Phase 2: 히어로 + "오늘의 기준 지표" 카드만. 나머지 블록은 이후 Phase에서. */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import GonggamStories from '../components/GonggamStories.astro';
 import IndicatorBoard from '../components/IndicatorBoard.astro';
 import BalanceWidget from '../components/loans/BalanceWidget.astro';
 import { meta, fmtDateKo } from '../lib/data';
@@ -69,6 +70,8 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: '�
     </div>
     <BalanceWidget compact id="home-bw" />
   </section>
+
+  <GonggamStories />
 </BaseLayout>
 
 <style>
