@@ -12,3 +12,4 @@ User-agent: PerplexityBot
 Allow: /
 
 Sitemap: https://rate.bankapt.co.kr/sitemap.xml
+#DaumWebMasterTool:898aa3bbe040af1a72a1dd73be86716b2087e179b053e83bceaa8b14a8893cc4:h+rRsvmyQ8w7MS4gL3m1Cw==
