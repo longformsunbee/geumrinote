@@ -8,6 +8,8 @@ import { meta, fmtDateKo } from '../lib/data';
 import { url } from '../lib/nav';
 import { CATEGORIES, type CategoryId } from '../lib/categories';
 import { keyNumber } from '../lib/key-numbers';
+import { BUSINESS } from '../lib/business';
+import { websiteLd, organizationLd } from '../lib/seo';
 import ratesJson from '../data/interim-rates.json';
 /* 상황 카드에 붙일 숫자: 공시 데이터·중도금 입력표에서만 가져온다. 없으면 숫자 없이 둔다. */
 const lowOf = (id: 'mortgage' | 'jeonse') => keyNumber(id)?.value.split(' ~ ')[0] ?? null;
@@ -24,9 +26,9 @@ const HINT: Record<CategoryId, string | null> = {
 const EXTRA = [
   { href: 'check/?p=biz', situation: '사업자금이 필요해요', hint: '부동산 담보로 예상 한도 바로 확인', icon: 'credit.png' },
 ];
-const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: '금리노트', url: new URL(url(''), Astro.site).href, inLanguage: 'ko-KR' };
+const address = BUSINESS.find((b) => b.k === '주소')!.v;
 ---
-<BaseLayout title="금리노트 | 은행별 대출금리 비교·월 상환액·한도·잔금 일정 계산" jsonLd={[siteLd]}>
+<BaseLayout title="금리노트 | 은행별 대출금리 비교·월 상환액·한도·잔금 일정 계산" jsonLd={[websiteLd(), organizationLd({ address })]}>
   <section class="hero">
     <div class="wrap grid">
       <div class="copy">

@@ -9,7 +9,7 @@ import Ph from './loans/Ph.astro';
 import NoticeBlock from './NoticeBlock.astro';
 import { url } from '../lib/nav';
 import { TOOLS } from '../lib/tools';
-import { dotDate, breadcrumbLd, faqLd, articleLd } from '../lib/seo';
+import { dotDate, breadcrumbLd, faqLd, articleLd, OPERATOR_NAME } from '../lib/seo';
 
 interface Props { entry: CollectionEntry<'guide'> | CollectionEntry<'qna'>; kind: 'guide' | 'qna' }
 const { entry, kind } = Astro.props;
@@ -37,6 +37,7 @@ const jsonLd = d.draft ? [] : [
       <span class="cat">{d.category}</span>
       <span>작성 <time datetime={d.publishedAt}>{dotDate(d.publishedAt)}</time></span>
       {d.updatedAt && <span>수정 <time datetime={d.updatedAt}>{dotDate(d.updatedAt)}</time></span>}
+      <span>작성자 <a href={url('about/')} rel="author">{OPERATOR_NAME}</a></span>
     </p>
     {d.draft && <p class="draft" role="note">작성 중인 샘플 글입니다. 검색에 노출되지 않습니다.</p>}
 
@@ -108,6 +109,7 @@ const jsonLd = d.draft ? [] : [
   .crumb a { color: var(--sub); }
   h1 { font-size: clamp(1.625rem, 4vw, 2.25rem); margin: 0; }
   h2 { font-size: 1.25rem; }
+  .meta a { color: var(--sub); }
   .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: -8px 0 0; color: var(--sub); font-size: .875rem; align-items: center; }
   .cat { background: var(--priSoft); color: var(--pri); font-weight: 700; border-radius: 999px; padding: 2px 10px; }
   .draft { margin: 0; background: var(--accSoft); color: var(--accStrong); border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: .875rem; }

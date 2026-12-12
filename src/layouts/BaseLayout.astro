@@ -5,7 +5,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import MobileTabBar from '../components/MobileTabBar.astro';
 import { url } from '../lib/nav';
-import { SITE_NAME, SEARCH_INDEXING, ldJson } from '../lib/seo';
+import { SITE_NAME, SEARCH_INDEXING, SITE_VERIFICATION, ldJson } from '../lib/seo';
 import { OG_BY_PATH } from '../lib/og';
 import { NAVER_WA_ID, GA4_ID } from '../lib/analytics';
 
@@ -34,6 +34,9 @@ const FONT = 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex || !SEARCH_INDEXING ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    {SITE_VERIFICATION.google && <meta name="google-site-verification" content={SITE_VERIFICATION.google} />}
+    {SITE_VERIFICATION.naver && <meta name="naver-site-verification" content={SITE_VERIFICATION.naver} />}
+    {SITE_VERIFICATION.bing && <meta name="msvalidate.01" content={SITE_VERIFICATION.bing} />}
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:locale" content="ko_KR" />

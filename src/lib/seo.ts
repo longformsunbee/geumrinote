@@ -5,8 +5,22 @@ export const SITE_NAME = '금리노트';
 export const SITE_ORIGIN = 'https://rate.bankapt.co.kr';
 
 // 검색 노출 스위치. false면 모든 페이지에 noindex를 넣어 검색엔진에 나오지 않게 한다.
-// 2026-12-08 사용자 결정: 첫 공개는 블로그 방문자 등에게만, 검색 노출은 나중에 필요할 때 true로.
-export const SEARCH_INDEXING = false;
+// 2026-12-08 첫 공개는 false. 2026-12-13 사용자 결정(AI 답변 참조 노출 지침): true로 켬.
+// 상담신청·개인정보처리방침·이용안내·결과 화면·404·draft 글은 각 페이지의 noindex로 계속 뺀다.
+export const SEARCH_INDEXING = true;
+
+/** 운영 주체 (작성자 표시·구조화 데이터). 2026-12-13 사용자 결정: 작성자는 개인 이름 대신 사무소 이름. */
+export const OPERATOR_NAME = '뱅크아파트공인중개사사무소';
+export const PUBLISHER_NAME = `${SITE_NAME} (${OPERATOR_NAME})`;
+/** 같은 운영자의 다른 채널 (Organization.sameAs). 블로그·카카오 채널 주소는 받으면 추가. */
+export const SAME_AS = ['https://gonggam.bankapt.co.kr/'];
+
+/** 웹마스터 도구 소유 확인 메타태그 값. 비어 있으면 넣지 않는다(DNS 방식은 쓰지 않음). */
+export const SITE_VERIFICATION = {
+  google: '',   // Google Search Console → google-site-verification
+  naver: '',    // 네이버 서치어드바이저 → naver-site-verification
+  bing: '',     // Bing 웹마스터도구 → msvalidate.01
+};
 
 export const GUIDE_CATEGORIES = ['주택담보대출', '잔금대출', '전세대출', '갈아타기', '정책대출', '금리 기초'] as const;
 export type GuideCategory = (typeof GUIDE_CATEGORIES)[number];
@@ -47,9 +61,33 @@ export function articleLd(a: { title: string; description?: string; url: string;
     datePublished: a.publishedAt,
     dateModified: a.updatedAt ?? a.publishedAt,
     image: [a.image],
-    author: { '@type': 'Organization', name: SITE_NAME, url: `${SITE_ORIGIN}/` },
-    publisher: { '@type': 'Organization', name: SITE_NAME },
+    author: { '@type': 'Organization', name: OPERATOR_NAME, url: `${SITE_ORIGIN}/about/` },
+    publisher: { '@type': 'Organization', name: PUBLISHER_NAME, url: `${SITE_ORIGIN}/`, logo: { '@type': 'ImageObject', url: `${SITE_ORIGIN}/apple-touch-icon.png` } },
   };
+}
+
+/** 홈용 기관 정보: 금리노트(운영: 뱅크아파트공인중개사사무소). 주소·상호는 lib/business.ts와 같은 값만 쓴다. */
+export function organizationLd(o: { address: string }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: SITE_NAME,
+    alternateName: PUBLISHER_NAME,
+    url: `${SITE_ORIGIN}/`,
+    logo: `${SITE_ORIGIN}/apple-touch-icon.png`,
+    description: '공시된 대출금리를 모아 비교하고 월 상환액·한도·갈아타기 손익·잔금 일정을 계산해 보는 정보 사이트. 대출 상품을 판매·중개하지 않습니다.',
+    sameAs: SAME_AS,
+    parentOrganization: {
+      '@type': 'RealEstateAgent',
+      name: OPERATOR_NAME,
+      url: `${SITE_ORIGIN}/about/`,
+      address: { '@type': 'PostalAddress', streetAddress: o.address, addressCountry: 'KR' },
+    },
+  };
+}
+
+export function websiteLd() {
+  return { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: `${SITE_ORIGIN}/`, inLanguage: 'ko-KR', publisher: { '@type': 'Organization', name: PUBLISHER_NAME } };
 }
 
 /** <script type="application/ld+json"> 안에 안전하게 넣을 문자열 (</script> 끊김 방지) */

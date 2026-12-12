@@ -34,8 +34,10 @@ faq:
 tool: limit
 sources:
   - title: 금융위원회 스트레스 DSR 운영 방향
+    href: https://www.fsc.go.kr
     date: "2025-12-10"
   - title: 은행연합회 지방 스트레스 금리 2026.12.31까지 연장 발표
+    href: https://www.kfb.or.kr
     date: "2026-06-30"
   - title: 금리노트 계산 예시 (소득·금리는 가정값)
     date: "2026-12-07"

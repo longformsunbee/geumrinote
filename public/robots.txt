@@ -1,7 +1,14 @@
-# 2026-12-08: 첫 공개는 검색 노출 안 함(src/lib/seo.ts SEARCH_INDEXING=false, 모든 페이지 noindex).
-# 크롤러가 noindex 표시를 읽을 수 있도록 막지는 않는다. 검색 노출을 켜면 아래 사이트맵을
-# 네이버 서치어드바이저·Google Search Console에 등록한다.
+# 금리노트 robots.txt
+# 2026-12-13: 검색 노출 켬(src/lib/seo.ts SEARCH_INDEXING=true). 상담신청·개인정보처리방침·이용안내·결과 화면은
+# 페이지마다 noindex로 검색에서 뺀다(로봇이 그 표시를 읽어야 하므로 여기서 막지 않는다).
+# AI 검색·학습 로봇도 모두 허용(2026-12-13 사용자 결정).
 User-agent: *
+Allow: /
+
+# 검색·답변 참조용 AI 로봇: 명시적으로 허용
+User-agent: OAI-SearchBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
 Allow: /
 
 Sitemap: https://rate.bankapt.co.kr/sitemap.xml

@@ -33,6 +33,7 @@ faq:
 tool: limit
 sources:
   - title: 금융위원회 「가계부채 관리 강화 방안」 (수도권·규제지역 추가 구입 제한)
+    href: https://www.fsc.go.kr
     date: "2025-06-27"
   - title: 금리노트 계산 예시 (집값은 가정값)
     date: "2026-12-07"

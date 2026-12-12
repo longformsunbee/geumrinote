@@ -4,11 +4,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { url } from '../lib/nav';
 import { breadcrumbLd } from '../lib/seo';
 
-interface Props { title: string; metaTitle?: string; description: string; path: string; note?: string }
-const { title, metaTitle, description, path, note } = Astro.props;
+interface Props { title: string; metaTitle?: string; description: string; path: string; note?: string; noindex?: boolean }
+const { title, metaTitle, description, path, note, noindex = false } = Astro.props;
 const abs = (p: string) => new URL(url(p), Astro.site).href;
 ---
-<BaseLayout title={metaTitle ?? title} description={description} jsonLd={[breadcrumbLd([{ name: '홈', href: abs('') }, { name: title, href: abs(path) }])]}>
+<BaseLayout title={metaTitle ?? title} description={description} noindex={noindex} jsonLd={[breadcrumbLd([{ name: '홈', href: abs('') }, { name: title, href: abs(path) }])]}>
   <article class="wrap narrow section doc">
     <nav aria-label="이동 경로" class="crumb"><a href={url('')}>홈</a><span aria-hidden="true"> › </span><span aria-current="page">{title}</span></nav>
     <h1>{title}</h1>
