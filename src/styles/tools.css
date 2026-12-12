@@ -118,3 +118,8 @@
   .tool-form .chips, .tool-actions, .tool-more { display: none !important; }
   .tool-result { position: static; box-shadow: none; }
 }
+
+/* 좁은 화면 표: 기본 .ttable 규칙 뒤에 두어야 적용된다(같은 우선순위는 나중 규칙이 이김). */
+@media (max-width: 420px) { .ttable { font-size: .8125rem; } .ttable th, .ttable td { padding: 8px 3px; } }
+/* 320px 휴대폰: 4열 표(중도상환 비교)가 화면 밖으로 밀리지 않게 머리글 줄바꿈 허용·글자 축소 */
+@media (max-width: 360px) { .ttable { font-size: .75rem; } .ttable thead th { overflow-wrap: anywhere; font-size: .75rem; } .ttable th, .ttable td { padding: 8px 2px; } }

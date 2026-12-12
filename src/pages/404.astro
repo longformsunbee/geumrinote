@@ -1,0 +1,29 @@
+---
+/* 없는 주소 안내 (GitHub Pages는 dist/404.html을 모든 없는 주소에 보여 준다). 검색에 나오지 않게 noindex. */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../lib/nav';
+
+const links = [
+  { href: url(''), label: '홈' },
+  { href: url('rates/'), label: '은행별 대출금리 비교' },
+  { href: url('tools/'), label: '대출 계산기' },
+  { href: url('check/'), label: '내 조건으로 대출 찾기' },
+  { href: url('faq/'), label: '자주 묻는 질문' },
+];
+---
+<BaseLayout title="페이지를 찾을 수 없습니다" description="주소가 바뀌었거나 없는 페이지입니다. 금리노트 홈이나 금리 비교로 이동해 주세요." noindex>
+  <div class="wrap narrow section nf">
+    <h1>페이지를 찾을 수 없습니다</h1>
+    <p class="lead">주소가 바뀌었거나 없는 페이지입니다. 주소를 다시 확인하시거나 아래에서 이동해 주세요.</p>
+    <ul class="nf-links">
+      {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+    </ul>
+  </div>
+</BaseLayout>
+
+<style>
+  .nf { padding-top: 40px; padding-bottom: 64px; }
+  .nf-links { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 8px; }
+  .nf-links a { display: flex; align-items: center; min-height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; font-weight: 700; }
+  .nf-links a:hover { border-color: var(--pri); }
+</style>

@@ -1,4 +1,6 @@
 // @ts-check
+// @ts-ignore 이 저장소에는 @types/node가 없다(설정 파일은 빌드 중 Node에서만 실행)
+import { rm } from 'node:fs/promises';
 import { defineConfig } from 'astro/config';
 import { freshnessWarnings, localToday } from './src/lib/freshness.ts';
 import meta from './src/data/meta.json';
@@ -24,6 +26,18 @@ const freshness = () => {
   };
 };
 
+/** 개발용 디자인 견본(/styleguide/)은 npm run dev에서만 본다. 운영 빌드 결과물(dist)에서는 빼서 공개 주소로 열리지 않게 한다.
+ *  원본 src/pages/styleguide.astro는 그대로 둔다. */
+const devOnlyPages = () => ({
+  name: 'geumrinote-dev-only-pages',
+  hooks: {
+    'astro:build:done': async (/** @type {any} */ { dir, logger }) => {
+      await rm(new URL('styleguide/', dir), { recursive: true, force: true });
+      logger.info('개발용 페이지 제외: /styleguide/');
+    },
+  },
+});
+
 // GitHub Pages + 자체 도메인: https://rate.bankapt.co.kr/ (public/CNAME, DNS는 카페24에서 rate CNAME → longformsunbee.github.io)
 export default defineConfig({
   site: 'https://rate.bankapt.co.kr',
@@ -31,5 +45,5 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'always',
   devToolbar: { enabled: false },
-  integrations: [freshness()],
+  integrations: [freshness(), devOnlyPages()],
 });
