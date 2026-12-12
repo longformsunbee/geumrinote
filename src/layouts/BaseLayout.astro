@@ -6,6 +6,7 @@ import Footer from '../components/Footer.astro';
 import MobileTabBar from '../components/MobileTabBar.astro';
 import { url } from '../lib/nav';
 import { SITE_NAME, SEARCH_INDEXING, ldJson } from '../lib/seo';
+import { OG_BY_PATH } from '../lib/og';
 import { NAVER_WA_ID, GA4_ID } from '../lib/analytics';
 
 interface Props {
@@ -20,7 +21,8 @@ const { title, description = '공시된 대출금리를 한 화면에서 비교�
 const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
 // 대표 주소(canonical): 쿼리 없는 현재 경로. 공유 이미지는 1200×630 한 장(public/og.png).
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
-const ogImage = new URL(url('og.png'), Astro.site).href;
+const og = OG_BY_PATH[Astro.url.pathname.replace(/\/?$/, '/').replace(/^\/?/, '/')];
+const ogImage = new URL(url(og?.file ?? 'og.png'), Astro.site).href;
 const lds = jsonLd.filter((d) => d != null);
 const FONT = 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap';
 ---
@@ -41,7 +43,7 @@ const FONT = 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="금리노트 — 공시 대출금리 비교와 계산" />
+    <meta property="og:image:alt" content={og?.alt ?? '금리노트 — 공시 대출금리 비교와 계산'} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
