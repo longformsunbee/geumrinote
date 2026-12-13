@@ -3,7 +3,7 @@
    지번 주소 → 브이월드(국토교통부 공간정보 오픈플랫폼)에서 지목·면적·개별공시지가·용도지역을 불러오고,
    농협(기준표 비율, 숫자 비공개)·신협·새마을금고(시·군·구 토지 경락률) 예상 한도와 매달 이자를 보여 준다.
    브이월드는 브라우저에서 바로 부를 수 없어(CORS 없음) JSONP(callback)로 부른다. 키는 빌드 때 PUBLIC_VWORLD_KEY로 넣는다
-   (도메인 rate.bankapt.co.kr에 묶인 웹용 키). 주소 검색 외의 개인정보는 받지 않는다. */
+   (브이월드에 등록한 서비스 도메인에 묶인 웹용 키. 2026-12-14 주소 변경으로 www.geumrigonggam.co.kr 등록 필요). 주소 검색 외의 개인정보는 받지 않는다. */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NoticeBlock from '../../components/NoticeBlock.astro';
 import '../../styles/check.css';
@@ -102,7 +102,7 @@ const period = `${sggData.period.from.replace('-', '.')}~${sggData.period.to.rep
     return new Promise((resolve, reject) => {
       const cb = `__vw${Date.now()}${seq++}`;
       const s = document.createElement('script');
-      const q = new URLSearchParams({ ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])), key: KEY ?? '', domain: import.meta.env.DEV ? 'https://rate.bankapt.co.kr' : location.origin, format: 'json', callback: cb });
+      const q = new URLSearchParams({ ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])), key: KEY ?? '', domain: import.meta.env.DEV ? 'https://www.geumrigonggam.co.kr' : location.origin, format: 'json', callback: cb });
       const done = () => { delete (window as any)[cb]; s.remove(); clearTimeout(t); };
       const t = setTimeout(() => { done(); reject(new Error('timeout')); }, 8000);
       (window as any)[cb] = (d: any) => { done(); resolve(d); };

@@ -73,9 +73,9 @@ describe('나도 이 금리 받았어요', () => {
     await expect(save(U(2), 'credit', '신한은행', 2.5)).rejects.toThrow('다시 확인');
     await expect(save(U(2), 'mortgage', '없는은행', 4.2)).rejects.toThrow('다시 확인');
     await expect(save(U(2), 'policy', '신한은행', 4.2)).rejects.toThrow('다시 확인');
-    await expect(save(U(2), 'mortgage', '신한은행', 4.2, month(12))).rejects.toThrow('최근 12개월');
-    await expect(save(U(2), 'mortgage', '신한은행', 4.2, month(-1))).rejects.toThrow('최근 12개월');
-    await expect(save(U(2), 'mortgage', '신한은행', 4.2, '2026-11-15')).rejects.toThrow('최근 12개월');
+    await expect(save(U(2), 'mortgage', '신한은행', 4.2, '1979-12-01')).rejects.toThrow('1980년 1월부터');
+    await expect(save(U(2), 'mortgage', '신한은행', 4.2, month(-1))).rejects.toThrow('1980년 1월부터');
+    await expect(save(U(2), 'mortgage', '신한은행', 4.2, '2026-11-15')).rejects.toThrow('1980년 1월부터');
     expect((await save(U(2), 'mortgage', '신한은행', 4.2, month(11))).rows.length).toBe(1);
   });
   it('5개가 되기 전에는 사이트에 아무것도 보이지 않는다', async () => {
@@ -90,6 +90,9 @@ describe('나도 이 금리 받았어요', () => {
   });
   it('12개월이 지난 값은 범위에서 빠진다', async () => {
     await asRoot(`update public.rate_received set got_month = (got_month - interval '13 months')::date where user_id = $1`, [U(5)]);
+    expect(await ranges()).toEqual([]);
+    // 1980년대 값도 남길 수는 있지만, 범위에는 들어가지 않는다
+    await save(U(5), 'mortgage', '신한은행', 4.25, '1985-06-01');
     expect(await ranges()).toEqual([]);
   });
   it('본인은 지울 수 있고 남의 것은 못 지운다', async () => {

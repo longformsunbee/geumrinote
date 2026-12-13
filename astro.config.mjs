@@ -38,9 +38,10 @@ const devOnlyPages = () => ({
   },
 });
 
-// GitHub Pages + 자체 도메인: https://rate.bankapt.co.kr/ (public/CNAME, DNS는 카페24에서 rate CNAME → longformsunbee.github.io)
+// GitHub Pages + 자체 도메인: https://www.geumrigonggam.co.kr/ (2026-12-14부터. public/CNAME, DNS는 후이즈에서 www CNAME → longformsunbee.github.io,
+// 도메인 자체는 GitHub Pages A 레코드 4개). 옛 주소 rate.bankapt.co.kr 은 별도 저장소(rate-bankapt-redirect)가 같은 화면의 새 주소로 넘겨 준다.
 export default defineConfig({
-  site: 'https://rate.bankapt.co.kr',
+  site: 'https://www.geumrigonggam.co.kr',
   base: '/',
   output: 'static',
   trailingSlash: 'always',

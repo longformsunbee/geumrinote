@@ -4,7 +4,7 @@
 import { appendFileSync } from 'node:fs';
 import { tipsStamp, STAMP_SELECT } from '../src/lib/tipsStamp.ts';
 
-const site = (process.argv[2] ?? 'https://rate.bankapt.co.kr').replace(/\/$/, '');
+const site = (process.argv[2] ?? 'https://www.geumrigonggam.co.kr').replace(/\/$/, '');
 const base = process.env.PUBLIC_SUPABASE_URL;
 const key = process.env.PUBLIC_SUPABASE_ANON_KEY;
 

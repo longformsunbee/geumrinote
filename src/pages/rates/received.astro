@@ -12,7 +12,7 @@ const banks = bankRates.products.map((p) => ({ v: p.key, banks: p.banks.map((b) 
   <div class="wrap section rr">
     <nav aria-label="이동 경로" class="crumb"><a href={url('rates/')}>금리비교</a><span aria-hidden="true"> › </span><span aria-current="page">나도 이 금리 받았어요</span></nav>
     <h1>나도 이 금리 받았어요</h1>
-    <p class="lead">최근 12개월 안에 실제로 받은 대출 금리를 남겨 주세요. 같은 은행에 {RECEIVED_SHOW_MIN}명 이상 모이면 금리비교 표의 은행 옆에 <b>회원이 받은 금리의 가운데 절반 범위</b>로 보여 드려요.</p>
+    <p class="lead">실제로 받은 대출 금리를 받은 해·달과 함께 남겨 주세요. 금리비교 표에는 최근 12개월 안에 받은 금리만 모아, 같은 은행에 {RECEIVED_SHOW_MIN}명 이상 모이면 은행 옆에 <b>회원이 받은 금리의 가운데 절반 범위</b>로 보여 드려요.</p>
     <ul class="rules">
       <li>내가 남긴 금리는 나만 볼 수 있어요. 사이트에는 여러 명을 모은 범위와 개수만 보여요.</li>
       <li>남기려면 카카오 로그인이 필요해요(금리 꿀팁과 같은 계정). 한 사람이 같은 상품·은행에는 한 번만 남기고, 다시 남기면 고쳐져요.</li>
@@ -40,8 +40,11 @@ const banks = bankRates.products.map((p) => ({ v: p.key, banks: p.banks.map((b) 
             <small>약정서·대출 앱에 적힌 최초 적용 금리를 적어 주세요(우대금리 반영 후).</small>
           </div>
           <div class="f">
-            <label for="rr-month">받은 달</label>
-            <select id="rr-month" name="month" required></select>
+            <span class="lbl" id="rr-month-l">받은 달</span>
+            <div class="ym" role="group" aria-labelledby="rr-month-l">
+              <select id="rr-year" name="year" aria-label="받은 해" required></select>
+              <select id="rr-month" name="month" aria-label="받은 달" required></select>
+            </div>
           </div>
           <label class="ck"><input type="checkbox" name="ok" required /> 내가 실제로 받은 금리가 맞아요.</label>
           <button type="submit" class="pri">남기기</button>
@@ -61,7 +64,7 @@ const banks = bankRates.products.map((p) => ({ v: p.key, banks: p.banks.map((b) 
 <script>
   import { READY, sb, myProfile, errText, logout } from '../../lib/sb';
   import { h, setMsg } from '../../lib/dom';
-  import { RECEIVED_PRODUCTS, receivedMonths, checkReceived } from '../../lib/received';
+  import { RECEIVED_PRODUCTS, receivedYears, receivedMonthsOf, monthValue, checkReceived } from '../../lib/received';
 
   const form = document.querySelector<HTMLFormElement>('[data-form]');
   if (form) {
@@ -73,6 +76,7 @@ const banks = bankRates.products.map((p) => ({ v: p.key, banks: p.banks.map((b) 
     const BANKS = JSON.parse(form.dataset.banks ?? '[]') as { v: string; banks: string[] }[];
     const prodSel = form.elements.namedItem('product') as HTMLSelectElement;
     const bankSel = form.elements.namedItem('bank') as HTMLSelectElement;
+    const yearSel = form.elements.namedItem('year') as HTMLSelectElement;
     const monthSel = form.elements.namedItem('month') as HTMLSelectElement;
     const rateIn = form.elements.namedItem('rate') as HTMLInputElement;
     const okBox = form.elements.namedItem('ok') as HTMLInputElement;
@@ -82,7 +86,22 @@ const banks = bankRates.products.map((p) => ({ v: p.key, banks: p.banks.map((b) 
       bankSel.replaceChildren(h('option', { value: '' }, '은행 고르기'), ...banksOf(prodSel.value).map((b) => h('option', { value: b }, b)));
       if (keep && banksOf(prodSel.value).includes(keep)) bankSel.value = keep;
     };
-    monthSel.replaceChildren(...receivedMonths().map((m) => h('option', { value: m.v }, m.label)));
+    /* 받은 해·달: 해를 바꾸면 그해에 고를 수 있는 달만 보인다(올해는 이번 달까지). */
+    const fillMonths = (keep?: number) => {
+      const ms = receivedMonthsOf(Number(yearSel.value));
+      monthSel.replaceChildren(...ms.map((m) => h('option', { value: String(m) }, `${m}월`)));
+      monthSel.value = String(keep && ms.includes(keep) ? keep : ms[ms.length - 1]);
+    };
+    const setMonth = (v: string) => {
+      const m = /^(\d{4})-(\d{2})/.exec(v);
+      if (!m || ![...yearSel.options].some((o) => o.value === m[1])) return;
+      yearSel.value = m[1];
+      fillMonths(Number(m[2]));
+    };
+    yearSel.replaceChildren(...receivedYears().map((y) => h('option', { value: String(y) }, `${y}년`)));
+    fillMonths();
+    yearSel.addEventListener('change', () => fillMonths(Number(monthSel.value)));
+    const monthOf = () => monthValue(Number(yearSel.value), Number(monthSel.value));
     const q = new URLSearchParams(location.search);
     if (RECEIVED_PRODUCTS.some((p) => p.v === q.get('p'))) prodSel.value = q.get('p')!;
     fillBanks(q.get('bank') ?? undefined);
@@ -98,7 +117,7 @@ const banks = bankRates.products.map((p) => ({ v: p.key, banks: p.banks.map((b) 
       mineList.replaceChildren(...(rows.length ? rows.map((r) => h('li', {},
         h('span', {}, `${plabel(r.product)} · ${r.bank}`), h('b', { class: 'num' }, `${Number(r.rate).toFixed(2)}%`), h('span', { class: 'muted small' }, mlabel(r.got_month)),
         h('span', { class: 'act' },
-          h('button', { type: 'button', onclick: () => { prodSel.value = r.product; fillBanks(r.bank); rateIn.value = Number(r.rate).toFixed(2); if ([...monthSel.options].some((o) => o.value === r.got_month)) monthSel.value = r.got_month; rateIn.focus(); } }, '고치기'),
+          h('button', { type: 'button', onclick: () => { prodSel.value = r.product; fillBanks(r.bank); rateIn.value = Number(r.rate).toFixed(2); setMonth(r.got_month); rateIn.focus(); } }, '고치기'),
           h('button', { type: 'button', onclick: () => del(r) }, '지우기')))) : [h('li', { class: 'muted' }, '아직 남긴 금리가 없어요.')]));
     }
     async function del(r: Row) {
@@ -110,7 +129,7 @@ const banks = bankRates.products.map((p) => ({ v: p.key, banks: p.banks.map((b) 
     }
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const v = { product: prodSel.value, bank: bankSel.value, rate: rateIn.value.trim(), month: monthSel.value };
+      const v = { product: prodSel.value, bank: bankSel.value, rate: rateIn.value.trim(), month: monthOf() };
       const errs = checkReceived(v, banksOf(v.product));
       if (!okBox.checked) errs.push('실제로 받은 금리인지 확인해 주세요.');
       if (errs.length) return setMsg(msg, errs.join(' '), 'err');
@@ -150,7 +169,8 @@ const banks = bankRates.products.map((p) => ({ v: p.key, banks: p.banks.map((b) 
   .form { display: grid; gap: 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; background: var(--card); box-shadow: var(--shadow); }
   .form[hidden] { display: none; }
   .f { display: grid; gap: 6px; }
-  .f label { font-weight: 700; font-size: .9375rem; }
+  .f label, .f .lbl { font-weight: 700; font-size: .9375rem; }
+  .ym { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
   .f small { color: var(--sub); font-size: .8125rem; }
   .f select, .f input { min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 1rem; }
   .ck { display: flex; gap: 8px; align-items: center; font-size: .9375rem; min-height: 44px; }

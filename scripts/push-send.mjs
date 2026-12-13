@@ -27,7 +27,7 @@ if (!DRY && (kstHour() < 8 || kstHour() >= 22)) {
   console.log('밤에는 보내지 않습니다.');
   process.exit(0);
 }
-webpush.setVapidDetails('https://rate.bankapt.co.kr/', VAPID_PUBLIC, VAPID_PRIVATE);
+webpush.setVapidDetails('https://www.geumrigonggam.co.kr/', VAPID_PUBLIC, VAPID_PRIVATE);
 
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
 async function rest(path, init = {}) {

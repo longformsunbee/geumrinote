@@ -2,7 +2,7 @@
 // 연락처·로그인 없이 브라우저 알림(웹 푸시)으로 보낸다. 발송: scripts/push-send.mjs (GitHub Actions, 08~21시 1시간마다)
 
 /** 사이트에 연 날. 열기 전에는 '' (dev 미리보기에서만 보임) */
-export const PUSH_OPEN_DATE: string = '';
+export const PUSH_OPEN_DATE: string = '2026-12-14';
 export const PUSH_LIVE = PUSH_OPEN_DATE !== '' || import.meta.env.DEV;
 
 /** 알림 서명용 공개 키(VAPID). 짝이 되는 비밀 키는 GitHub 저장소 비밀값 VAPID_PRIVATE_KEY 에만 둔다 */

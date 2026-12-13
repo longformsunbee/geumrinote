@@ -23,13 +23,30 @@ export interface ReceivedRange { product: string; bank: string; n: number; lo: n
 export const rangeLabel = (lo: number, hi: number): string =>
   Number(lo).toFixed(2) === Number(hi).toFixed(2) ? `${Number(lo).toFixed(2)}%` : `${Number(lo).toFixed(2)}~${Number(hi).toFixed(2)}%`;
 
-/** 받은 달 고르기: 이번 달부터 11달 전까지(한국 기준) [{v:'2026-12-01', label:'2026년 12월'}] */
-export function receivedMonths(now = new Date()): { v: string; label: string }[] {
-  const k = new Date(now.getTime() + 9 * 3600_000);
-  return Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth() - i, 1));
-    return { v: d.toISOString().slice(0, 10), label: `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월` };
-  });
+/** 받은 달은 1980년 1월부터 이번 달(한국 기준)까지. 해가 바뀌면 고를 수 있는 해·달이 저절로 늘어난다. */
+export const RECEIVED_FIRST_YEAR = 1980;
+const kstNow = (now: Date) => { const k = new Date(now.getTime() + 9 * 3600_000); return { y: k.getUTCFullYear(), m: k.getUTCMonth() + 1 }; };
+
+/** 고를 수 있는 해: 올해부터 1980년까지(최근 해가 위) */
+export function receivedYears(now = new Date()): number[] {
+  const { y } = kstNow(now);
+  return Array.from({ length: y - RECEIVED_FIRST_YEAR + 1 }, (_, i) => y - i);
+}
+
+/** 그해에 고를 수 있는 달: 올해는 이번 달까지, 지난해는 1~12월 */
+export function receivedMonthsOf(year: number, now = new Date()): number[] {
+  const { y, m } = kstNow(now);
+  if (year < RECEIVED_FIRST_YEAR || year > y) return [];
+  return Array.from({ length: year === y ? m : 12 }, (_, i) => i + 1);
+}
+
+/** 2026, 3 → '2026-03-01' */
+export const monthValue = (year: number, month: number): string => `${year}-${String(month).padStart(2, '0')}-01`;
+
+/** '2026-03-01' 이 고를 수 있는 달인지 */
+export function isReceivedMonth(v: string | undefined, now = new Date()): boolean {
+  const m = /^(\d{4})-(\d{2})-01$/.exec(v ?? '');
+  return !!m && receivedMonthsOf(Number(m[1]), now).includes(Number(m[2]));
 }
 
 /** 화면 검사(DB 도 같은 검사를 한다). 문제가 없으면 [] */
@@ -41,6 +58,6 @@ export function checkReceived(x: { product?: string; bank?: string; rate?: strin
   const r = Number(x.rate);
   if (!x.rate || !/^\d{1,2}(\.\d{1,2})?$/.test(x.rate.trim()) || !Number.isFinite(r)) e.push('받은 금리를 숫자로 적어 주세요. 예: 4.25');
   else if (p && (r < p.min || r > p.max)) e.push(`${p.label} 금리는 ${p.min}~${p.max}% 안에서 적어 주세요.`);
-  if (!receivedMonths(now).some((m) => m.v === x.month)) e.push('받은 달은 최근 12개월 안에서 골라 주세요.');
+  if (!isReceivedMonth(x.month, now)) e.push(`받은 달은 ${RECEIVED_FIRST_YEAR}년 1월부터 이번 달 사이에서 골라 주세요.`);
   return e;
 }

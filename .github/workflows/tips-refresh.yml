@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: 24
       - id: check
-        run: node scripts/tips-changed.mjs https://rate.bankapt.co.kr
+        run: node scripts/tips-changed.mjs https://www.geumrigonggam.co.kr
         env:
           PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}

@@ -36,7 +36,7 @@ create policy rate_received_read_own on public.rate_received for select to authe
 drop policy if exists rate_received_delete_own on public.rate_received;
 create policy rate_received_delete_own on public.rate_received for delete to authenticated using (user_id = auth.uid());
 
--- 남기기·고치기. 받은 달은 이번 달부터 11달 전까지(최근 12개월).
+-- 남기기·고치기. 받은 달은 1980년 1월부터 이번 달까지(2026-12-14 대표님 요청으로 넓힘). 사이트에 보이는 범위는 그대로 최근 12개월만.
 create or replace function public.rate_received_save(p_product text, p_bank text, p_rate numeric, p_month date)
 returns void
 language plpgsql
@@ -53,8 +53,8 @@ begin
   if public.is_banned() then
     raise exception '지금은 남길 수 없는 계정이에요.' using errcode = '42501';
   end if;
-  if p_month is null or p_month <> date_trunc('month', p_month)::date or p_month > this_month or p_month < (this_month - interval '11 months')::date then
-    raise exception '받은 달은 최근 12개월 안에서 골라 주세요.' using errcode = '22023';
+  if p_month is null or p_month <> date_trunc('month', p_month)::date or p_month > this_month or p_month < date '1980-01-01' then
+    raise exception '받은 달은 1980년 1월부터 이번 달 사이에서 골라 주세요.' using errcode = '22023';
   end if;
   if not exists (select 1 from rate_received where user_id = uid and product = p_product and bank = p_bank)
      and (select count(*) from rate_received where user_id = uid) >= 10 then

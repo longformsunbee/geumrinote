@@ -4,7 +4,7 @@
 // 2026-12-13 사용자 결정: '금리노트'에서 '금리공감'으로 이름 변경(같은 이름의 다른 사이트 발견). 예전 이름은 alternateName으로 한동안 남긴다.
 export const SITE_NAME = '금리공감';
 export const FORMER_NAME = '금리노트';
-export const SITE_ORIGIN = 'https://rate.bankapt.co.kr';
+export const SITE_ORIGIN = 'https://www.geumrigonggam.co.kr';
 
 // 검색 노출 스위치. false면 모든 페이지에 noindex를 넣어 검색엔진에 나오지 않게 한다.
 // 2026-12-08 첫 공개는 false. 2026-12-13 사용자 결정(AI 답변 참조 노출 지침): true로 켬.
