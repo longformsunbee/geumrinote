@@ -248,3 +248,35 @@ export function tipLd(t: PublicTip, pageUrl: string) {
     interactionStatistic: { '@type': 'InteractionCounter', interactionType: 'https://schema.org/LikeAction', userInteractionCount: t.empathy_count },
   };
 }
+
+// ───────── 글쓰기 (3단계) ─────────
+
+/** 금융회사 고르기 목록. 직접 입력은 받지 않는다(홍보·개인정보 방지). 은행은 금리 비교에 나오는 은행과 같다(테스트가 대조). */
+export const TIP_INSTITUTIONS = [
+  'KB국민은행', '신한은행', '하나은행', '우리은행', 'NH농협은행', 'IBK기업은행', 'SC제일은행', 'Sh수협은행',
+  'iM뱅크', 'BNK부산은행', 'BNK경남은행', '광주은행', '전북은행', '제주은행', '카카오뱅크', '케이뱅크', '토스뱅크',
+  '주택도시기금(정책대출)', '한국주택금융공사', '지역 농·축협', '새마을금고', '신협', '지역 수협', '산림조합',
+  '저축은행', '보험사', '캐피탈·카드사', '기타',
+] as const;
+
+/** 로그인 뒤 돌아갈 곳은 사이트 안 주소만 */
+export const safeNext = (s: string | null | undefined): string => {
+  if (!s || !s.startsWith('/') || s.startsWith('//') || s.startsWith('/\\')) return '/tips/';
+  return s;
+};
+
+/** 화면 입력 → DB 칸 */
+export const tipToRow = (x: TipInput) => ({
+  kind: x.kind, product: x.product, base_month: `${x.baseMonth}-01`, tags: x.tags,
+  title: x.title.trim(), one_liner: x.oneLiner.trim(), body: x.body.trim(),
+  institution: x.institution || null, rate_got: x.rateGot ?? null, rate_before: x.rateBefore ?? null,
+});
+
+/** 내 글 화면에서 쓰는 상태 안내 */
+export const TIP_STATUS_HELP: Record<string, string> = {
+  pending: '운영자가 확인하고 있어요. 공개되기 전까지는 고치거나 지울 수 있어요.',
+  revise: '운영자가 고쳐 달라고 했어요. 사유를 보고 고치면 다시 검수 대기로 가요.',
+  published: '공개됐어요. 사이트에는 다음 반영 때(보통 1시간 안) 올라가요.',
+  rejected: '공개하지 않기로 했어요. 사유를 확인해 주세요. 지울 수 있어요.',
+  hidden: '신고나 운영 원칙 때문에 지금은 숨겨져 있어요.',
+};

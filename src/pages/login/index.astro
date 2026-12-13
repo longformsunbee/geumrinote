@@ -1,0 +1,60 @@
+---
+/* 로그인: 카카오(아파트공감과 같은 계정). 카카오에서 돌아오면(?code=...) 세션을 만든 뒤 next 로 보낸다.
+   로그인은 금리 꿀팁 쓰기·공감에만 쓴다. 금리 비교·계산기는 로그인 없이 그대로 쓴다. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { url } from '../../lib/nav';
+---
+<BaseLayout title="로그인" noindex>
+  <div class="wrap section">
+    <section class="login">
+      <h1>금리 꿀팁 함께하기</h1>
+      <p class="sub">금리 비교와 계산기는 로그인 없이 쓸 수 있어요. 꿀팁 쓰기와 공감은 카카오 로그인 뒤에 할 수 있어요.</p>
+      <div data-state><button class="kakao" type="button" data-kakao>카카오로 시작하기</button></div>
+      <p class="msg" data-msg hidden></p>
+      <ul class="small">
+        <li>아파트공감과 같은 계정이에요. 아파트공감에서 쓰는 별명(예: 입주민1234)으로 보이고, 카카오 닉네임·사진·전화번호는 보이지 않아요.</li>
+        <li>시작하면 <a href={url('terms/')}>이용안내</a>와 <a href={url('privacy/')}>개인정보처리방침</a>에 동의하는 것으로 봐요.</li>
+      </ul>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { READY, sb, loginKakao, currentUserId } from '../../lib/sb';
+  import { setMsg } from '../../lib/dom';
+  import { safeNext } from '../../lib/tips';
+
+  const q = new URLSearchParams(location.search);
+  const next = safeNext(q.get('next'));
+  const msg = document.querySelector<HTMLElement>('[data-msg]');
+  const btn = document.querySelector<HTMLButtonElement>('[data-kakao]')!;
+
+  (async () => {
+    if (!READY) { btn.disabled = true; setMsg(msg, '로그인 기능을 준비하고 있어요. 조금만 기다려 주세요.'); return; }
+    if (q.get('error_description')) setMsg(msg, '로그인하지 못했어요. 다시 시도해 주세요.', 'err');
+    if (q.get('code')) {
+      btn.disabled = true; btn.textContent = '로그인하는 중…';
+      const { data } = await sb().auth.getSession();
+      if (data.session) { location.replace(next); return; }
+      sb().auth.onAuthStateChange((_e, s) => { if (s) location.replace(next); });
+      setTimeout(() => { btn.disabled = false; btn.textContent = '카카오로 시작하기'; setMsg(msg, '로그인이 늦어지고 있어요. 다시 눌러 주세요.', 'err'); }, 8000);
+      return;
+    }
+    if (await currentUserId()) { location.replace(next); return; }
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const { error } = await loginKakao(next);
+      if (error) { btn.disabled = false; setMsg(msg, '카카오 로그인을 열지 못했어요. 잠시 후 다시 시도해 주세요.', 'err'); }
+    });
+  })();
+</script>
+
+<style>
+  .login { margin: 24px auto 0; max-width: 460px; display: grid; gap: 14px; text-align: center; }
+  .sub { color: var(--sub); }
+  .small { text-align: left; padding-left: 1.2em; display: grid; gap: 6px; font-size: .875rem; color: var(--sub); }
+  .kakao { width: 100%; min-height: 54px; border: 0; border-radius: 14px; background: #fee500; color: #191600; font: 700 1.0625rem var(--font); cursor: pointer; }
+  .kakao:disabled { opacity: .6; cursor: default; }
+  .msg { font-size: .9375rem; }
+  .msg[data-tone='err'] { color: var(--up); }
+</style>

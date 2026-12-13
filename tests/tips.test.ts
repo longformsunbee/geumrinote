@@ -136,3 +136,27 @@ describe('화면 표시', () => {
     expect(ld.interactionStatistic.userInteractionCount).toBe(5);
   });
 });
+
+describe('글쓰기 도우미', () => {
+  it('금융회사 목록에 금리 비교 은행이 모두 있고, DB 길이 안에 든다', async () => {
+    const { TIP_INSTITUTIONS, TIP_LIMITS: L } = await import('../src/lib/tips');
+    const banks = Object.values(import.meta.glob<string>('/src/data/bank-rates.json', { query: '?raw', import: 'default', eager: true }))[0];
+    const names = [...new Set([...banks.matchAll(/"name":\s*"([^"]+)"/g)].map((m) => m[1]))];
+    expect(names.length).toBeGreaterThan(10);
+    for (const n of names) expect(TIP_INSTITUTIONS as readonly string[]).toContain(n);
+    for (const n of TIP_INSTITUTIONS) expect([...n].length).toBeLessThanOrEqual(L.institution.max);
+    for (const n of TIP_INSTITUTIONS) expect(findTipBlocked(n)).toEqual([]);
+  });
+  it('로그인 뒤 이동은 사이트 안으로만', async () => {
+    const { safeNext } = await import('../src/lib/tips');
+    expect(safeNext('/tips/write/?edit=3')).toBe('/tips/write/?edit=3');
+    expect(safeNext('https://evil.example')).toBe('/tips/');
+    expect(safeNext('//evil.example')).toBe('/tips/');
+    expect(safeNext(String.raw`/\evil`)).toBe('/tips/');
+    expect(safeNext(null)).toBe('/tips/');
+  });
+  it('입력 → DB 칸', async () => {
+    const { tipToRow } = await import('../src/lib/tips');
+    expect(tipToRow({ ...ok, title: '  앞뒤 공백 제목  ', institution: '' })).toMatchObject({ base_month: '2026-11-01', title: '앞뒤 공백 제목', institution: null, rate_got: 3.85 });
+  });
+});

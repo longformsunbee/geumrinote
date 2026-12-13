@@ -29,3 +29,17 @@ export const errText = (e: { message?: string; code?: string } | null | undefine
   if (e.code === '42501' || /row-level security|permission/i.test(m)) return '권한이 없어요. 로그인 상태를 확인해 주세요.';
   return '잠시 후 다시 시도해 주세요.';
 };
+
+/** 카카오 로그인 시작. 돌아올 곳은 /login/ (거기서 next 로 보낸다) */
+export const loginKakao = (next: string) =>
+  sb().auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: `${location.origin}/login/?next=${encodeURIComponent(next)}` } });
+
+export const logout = () => sb().auth.signOut();
+
+export interface MyProfile { id: string; nickname: string; role: string; banned_until: string | null }
+/** 아파트공감과 같은 내 별명·역할(my_profile 함수) */
+export const myProfile = async (): Promise<MyProfile | null> => {
+  if (!(await currentUserId())) return null;
+  const { data } = await sb().rpc('my_profile');
+  return ((Array.isArray(data) ? data[0] : data) as MyProfile | undefined) ?? null;
+};

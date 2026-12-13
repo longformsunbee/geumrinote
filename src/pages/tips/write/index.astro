@@ -1,0 +1,218 @@
+---
+/* /tips/write/ 꿀팁 쓰기 · 고치기(?edit=번호). 로그인 필요. 검색 제외.
+   화면 검사는 안내용이고, 실제로 막는 것은 DB(supabase/rate_tips.sql)다. */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { url } from '../../../lib/nav';
+import { TIP_KINDS, TIP_PRODUCTS, TIP_TAGS, TIP_LIMITS, TIP_INSTITUTIONS, TIP_CONFIRM_TEXT, TIP_DISCLAIMER } from '../../../lib/tips';
+const L = TIP_LIMITS;
+---
+<BaseLayout title="꿀팁 쓰기" noindex>
+  <div class="wrap section tw">
+    <nav aria-label="이동 경로" class="crumb"><a href={url('tips/')}>금리 꿀팁</a><span aria-hidden="true"> › </span><span aria-current="page">쓰기</span></nav>
+    <h1 data-h>내 금리 꿀팁 나누기</h1>
+    <p class="sub">직접 겪은 대출·예금 경험을 적어 주세요. 운영자가 확인한 뒤 공개돼요.</p>
+    <div data-gate></div>
+
+    <form class="form" data-form hidden novalidate>
+      <p class="review" data-review hidden></p>
+
+      <fieldset>
+        <legend>꿀팁 종류</legend>
+        <div class="chips">{TIP_KINDS.map((k, i) => <label><input type="radio" name="kind" value={k.v} checked={i === 0} /><span>{k.label}</span></label>)}</div>
+      </fieldset>
+      <fieldset>
+        <legend>상품 구분</legend>
+        <div class="chips">{TIP_PRODUCTS.map((k, i) => <label><input type="radio" name="product" value={k.v} checked={i === 0} /><span>{k.label}</span></label>)}</div>
+      </fieldset>
+      <fieldset>
+        <legend>상황 태그 <span class="hint">1~3개</span></legend>
+        <div class="chips">{TIP_TAGS.map((k) => <label><input type="checkbox" name="tags" value={k.v} /><span>{k.label}</span></label>)}</div>
+      </fieldset>
+
+      <div class="field">
+        <label for="month">기준 월 <span class="hint">대출을 받거나 갈아탄 달</span></label>
+        <input class="in" type="month" id="month" name="month" min="2015-01" required />
+      </div>
+      <div class="field">
+        <label for="title">제목</label>
+        <input class="in" id="title" name="title" maxlength={L.title.max} placeholder="예: 3년 지나 수수료 없어진 뒤 갈아탄 후기" required />
+      </div>
+      <div class="field">
+        <label for="one">한 줄 팁</label>
+        <input class="in" id="one" name="one" maxlength={L.oneLiner.max} placeholder="예: 중도상환수수료 면제 시점부터 확인하세요" required />
+      </div>
+      <div class="field">
+        <label for="body">본문</label>
+        <textarea class="ta" id="body" name="body" maxlength={L.body.max} required
+          placeholder="어떤 상황이었나요? → 무엇을 비교하고 어떻게 했나요? → 결과와 다른 분께 알려 주고 싶은 점"></textarea>
+        <div class="count" data-count>0 / {L.body.max}</div>
+      </div>
+
+      <details class="opt" data-opt>
+        <summary>금융회사·금리 적기 <span class="hint">(선택)</span></summary>
+        <div class="field">
+          <label for="inst">금융회사</label>
+          <select class="in" id="inst" name="inst"><option value="">선택 안 함</option>{TIP_INSTITUTIONS.map((s) => <option value={s}>{s}</option>)}</select>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="got">받은 금리 (%)</label>
+            <input class="in" id="got" name="got" type="number" inputmode="decimal" step="0.01" min={L.rate.min} max={L.rate.max} placeholder="예: 3.85" />
+          </div>
+          <div class="field">
+            <label for="before">기존 금리 (%)</label>
+            <input class="in" id="before" name="before" type="number" inputmode="decimal" step="0.01" min={L.rate.min} max={L.rate.max} placeholder="갈아탔다면" />
+          </div>
+        </div>
+      </details>
+
+      <p class="notice">전화번호, 링크, 카톡·오픈채팅 아이디, "연락 주세요" 같은 홍보 문구, 실명·동호수는 쓸 수 없어요. 글에는 다음 안내가 함께 붙어요: {TIP_DISCLAIMER}</p>
+      <label class="pledge"><input type="checkbox" name="confirm" /> <span>{TIP_CONFIRM_TEXT}</span></label>
+      <div class="msg" data-msg hidden></div>
+      <div class="btns"><button class="pri" type="submit" data-submit>검수 요청하기</button> <a href={url('tips/me/')}>내 꿀팁 보기</a></div>
+    </form>
+  </div>
+</BaseLayout>
+
+<script>
+  import { READY, sb, myProfile, errText } from '../../../lib/sb';
+  import { h, setMsg } from '../../../lib/dom';
+  import { TIP_LIMITS, validateTip, tipToRow, seoulMonth, TIP_STATUSES, type TipInput } from '../../../lib/tips';
+
+  const gate = document.querySelector<HTMLElement>('[data-gate]')!;
+  const form = document.querySelector<HTMLFormElement>('[data-form]')!;
+  const msg = document.querySelector<HTMLElement>('[data-msg]')!;
+  const submit = document.querySelector<HTMLButtonElement>('[data-submit]')!;
+  const editId = Number(new URLSearchParams(location.search).get('edit')) || null;
+  const field = <T extends HTMLElement>(n: string) => form.querySelector<T>(`[name="${n}"]`)!;
+  const tags = () => [...form.querySelectorAll<HTMLInputElement>('[name="tags"]')];
+  const here = location.pathname + location.search;
+
+  const month = field<HTMLInputElement>('month');
+  month.max = seoulMonth();
+  month.value = seoulMonth();
+
+  // 태그는 3개까지: 3개 고르면 나머지를 잠근다
+  const lockTags = () => {
+    const n = tags().filter((t) => t.checked).length;
+    for (const t of tags()) t.disabled = !t.checked && n >= TIP_LIMITS.tags.max;
+  };
+  for (const t of tags()) t.addEventListener('change', lockTags);
+
+  const body = field<HTMLTextAreaElement>('body');
+  const count = document.querySelector<HTMLElement>('[data-count]')!;
+  const paintCount = () => { count.textContent = `${[...body.value.trim()].length} / ${TIP_LIMITS.body.max}`; };
+  body.addEventListener('input', paintCount);
+
+  const num = (n: string) => { const v = field<HTMLInputElement>(n).value.trim(); return v === '' ? null : Number(v); };
+  const read = (): TipInput => ({
+    kind: form.querySelector<HTMLInputElement>('[name="kind"]:checked')?.value ?? '',
+    product: form.querySelector<HTMLInputElement>('[name="product"]:checked')?.value ?? '',
+    baseMonth: month.value,
+    tags: tags().filter((t) => t.checked).map((t) => t.value),
+    title: field<HTMLInputElement>('title').value,
+    oneLiner: field<HTMLInputElement>('one').value,
+    body: body.value,
+    institution: field<HTMLSelectElement>('inst').value || null,
+    rateGot: num('got'),
+    rateBefore: num('before'),
+    confirmed: field<HTMLInputElement>('confirm').checked,
+  });
+
+  const showGate = (...nodes: Node[]) => { gate.replaceChildren(h('div', { class: 'gatebox' }, ...nodes)); form.hidden = true; };
+
+  (async () => {
+    if (!READY) return showGate(h('p', {}, '꿀팁 쓰기를 준비하고 있어요. 조금만 기다려 주세요.'));
+    const me = await myProfile();
+    if (!me) {
+      return showGate(
+        h('p', {}, '꿀팁은 카카오 로그인 뒤에 쓸 수 있어요. 아파트공감과 같은 계정이에요.'),
+        h('a', { class: 'pri', href: `/login/?next=${encodeURIComponent(here)}` }, '카카오로 로그인하기'),
+      );
+    }
+    if (me.banned_until && new Date(me.banned_until) > new Date()) {
+      return showGate(h('p', {}, `운영 원칙 위반으로 ${new Date(me.banned_until).toLocaleString('ko-KR')}까지 글쓰기가 멈춰 있어요.`));
+    }
+    if (editId) {
+      const { data, error } = await sb().from('rate_tips').select('*').eq('id', editId).maybeSingle();
+      if (error || !data || data.author_id !== me.id) return showGate(h('p', {}, '고칠 수 있는 글을 찾지 못했어요.'));
+      if (!['pending', 'revise'].includes(data.status)) {
+        const label = TIP_STATUSES.find((s) => s.v === data.status)?.label ?? data.status;
+        return showGate(h('p', {}, `이 글은 '${label}' 상태라 고칠 수 없어요.`));
+      }
+      document.querySelector('[data-h]')!.textContent = '꿀팁 고치기';
+      submit.textContent = '고쳐서 다시 검수 요청';
+      (form.querySelector<HTMLInputElement>(`[name="kind"][value="${data.kind}"]`) ?? { checked: false }).checked = true;
+      (form.querySelector<HTMLInputElement>(`[name="product"][value="${data.product}"]`) ?? { checked: false }).checked = true;
+      for (const t of tags()) t.checked = (data.tags as string[]).includes(t.value);
+      lockTags();
+      month.value = String(data.base_month).slice(0, 7);
+      field<HTMLInputElement>('title').value = data.title;
+      field<HTMLInputElement>('one').value = data.one_liner;
+      body.value = data.body;
+      field<HTMLSelectElement>('inst').value = data.institution ?? '';
+      field<HTMLInputElement>('got').value = data.rate_got ?? '';
+      field<HTMLInputElement>('before').value = data.rate_before ?? '';
+      if (data.institution || data.rate_got || data.rate_before) document.querySelector<HTMLDetailsElement>('[data-opt]')!.open = true;
+      if (data.status === 'revise' && data.review_note) {
+        const r = document.querySelector<HTMLElement>('[data-review]')!;
+        r.textContent = `운영자 요청: ${data.review_note}`;
+        r.hidden = false;
+      }
+      paintCount();
+    }
+    form.hidden = false;
+  })();
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const x = read();
+    const errs = validateTip(x);
+    if (errs.length) { setMsg(msg, errs.join(' '), 'err'); msg.focus?.(); return; }
+    submit.disabled = true;
+    setMsg(msg, '보내는 중…');
+    const row = tipToRow(x);
+    const { error } = editId
+      ? await sb().from('rate_tips').update(row).eq('id', editId)
+      : await sb().from('rate_tips').insert({ ...row, confirmed: true });
+    submit.disabled = false;
+    if (error) { setMsg(msg, errText(error), 'err'); return; }
+    location.href = '/tips/me/?sent=1';
+  });
+</script>
+
+<style>
+  .tw { max-width: var(--narrow); }
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
+  .crumb a { color: var(--sub); }
+  .sub { color: var(--sub); }
+  .form { display: grid; gap: 18px; margin-top: 12px; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend, .field > label { font-weight: 700; margin-bottom: 8px; display: block; }
+  .hint { color: var(--sub); font-weight: 400; font-size: .875rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label { position: relative; }
+  .chips input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .chips span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); font-weight: 700; }
+  .chips input:checked + span { background: var(--pri); border-color: var(--pri); color: var(--priInk); }
+  .chips input:focus-visible + span { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .chips input:disabled + span { opacity: .45; }
+  .in, .ta { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); font: inherit; }
+  .ta { min-height: 220px; line-height: 1.7; resize: vertical; }
+  .count { text-align: right; font-size: .8125rem; color: var(--sub); }
+  .row2 { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  .opt { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+  .opt summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+  .opt .field { margin-top: 12px; }
+  .notice { font-size: .875rem; color: var(--sub); background: var(--muted); border-radius: var(--radius-sm); padding: 10px 14px; }
+  .pledge { display: flex; gap: 10px; align-items: flex-start; font-weight: 700; }
+  .pledge input { width: 22px; height: 22px; margin-top: 2px; }
+  .msg[data-tone='err'] { color: var(--up); font-weight: 700; }
+  .review { background: var(--accSoft); color: var(--accStrong); border-radius: var(--radius-sm); padding: 10px 14px; font-weight: 700; }
+  .btns { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+  .pri { display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--pri); color: var(--priInk); font: 700 1rem var(--font); text-decoration: none; cursor: pointer; }
+  .pri:disabled { opacity: .6; }
+  :global(.gatebox) { display: grid; gap: 14px; justify-items: start; background: var(--muted); border-radius: var(--radius); padding: 20px 22px; margin-top: 16px; }
+  :global(.gatebox .pri) { display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 999px; background: #fee500; color: #191600; font-weight: 700; text-decoration: none; }
+  @media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } }
+</style>

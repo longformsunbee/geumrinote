@@ -1,0 +1,99 @@
+---
+/* /tips/me/ 내 꿀팁: 검수 상태·운영자 사유 보기, 고치기·지우기(검수 대기·수정 요청·반려만). 로그인 필요. 검색 제외. */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { url } from '../../../lib/nav';
+---
+<BaseLayout title="내 꿀팁" noindex>
+  <div class="wrap section tm">
+    <nav aria-label="이동 경로" class="crumb"><a href={url('tips/')}>금리 꿀팁</a><span aria-hidden="true"> › </span><span aria-current="page">내 꿀팁</span></nav>
+    <h1>내 꿀팁</h1>
+    <p class="who" data-who></p>
+    <p class="msg" data-msg role="status" hidden></p>
+    <div data-list></div>
+    <p class="btns"><a class="pri" href={url('tips/write/')}>새 꿀팁 쓰기</a> <button type="button" class="ghost" data-logout hidden>로그아웃</button></p>
+  </div>
+</BaseLayout>
+
+<script>
+  import { READY, sb, myProfile, errText, logout } from '../../../lib/sb';
+  import { h, setMsg } from '../../../lib/dom';
+  import { TIP_STATUSES, TIP_STATUS_HELP, kindLabel, productLabel, monthLabel } from '../../../lib/tips';
+
+  const list = document.querySelector<HTMLElement>('[data-list]')!;
+  const msg = document.querySelector<HTMLElement>('[data-msg]')!;
+  const who = document.querySelector<HTMLElement>('[data-who]')!;
+  const out = document.querySelector<HTMLButtonElement>('[data-logout]')!;
+  type Row = { id: number; kind: string; product: string; base_month: string; title: string; status: string; review_note: string | null; created_at: string; empathy_count: number };
+
+  if (new URLSearchParams(location.search).get('sent')) setMsg(msg, '검수 요청을 보냈어요. 운영자가 확인한 뒤 공개돼요.', 'ok');
+
+  const card = (r: Row) => {
+    const label = TIP_STATUSES.find((s) => s.v === r.status)?.label ?? r.status;
+    const canEdit = ['pending', 'revise'].includes(r.status);
+    const canDel = ['pending', 'revise', 'rejected'].includes(r.status);
+    return h('li', { class: 'card' },
+      h('p', { class: 'top' }, h('span', { class: `st st-${r.status}` }, label), h('span', { class: 'k' }, `${kindLabel(r.kind)} · ${productLabel(r.product)} · ${monthLabel(r.base_month)}`)),
+      r.status === 'published' ? h('a', { class: 't', href: `/tips/${r.id}/` }, r.title) : h('b', { class: 't' }, r.title),
+      h('p', { class: 'help' }, TIP_STATUS_HELP[r.status] ?? ''),
+      r.review_note ? h('p', { class: 'note' }, `운영자: ${r.review_note}`) : null,
+      r.status === 'published' ? h('p', { class: 'k' }, `♥ 공감 ${r.empathy_count}`) : null,
+      (canEdit || canDel) ? h('p', { class: 'act' },
+        canEdit ? h('a', { href: `/tips/write/?edit=${r.id}` }, '고치기') : null,
+        canDel ? h('button', { type: 'button', onclick: () => del(r) }, '지우기') : null) : null,
+    );
+  };
+
+  async function del(r: Row) {
+    if (!confirm(`'${r.title}' 글을 지울까요? 되돌릴 수 없어요.`)) return;
+    const { error } = await sb().from('rate_tips').delete().eq('id', r.id);
+    if (error) return setMsg(msg, errText(error), 'err');
+    setMsg(msg, '지웠어요.', 'ok');
+    load();
+  }
+
+  async function load() {
+    const me = await myProfile();
+    if (!me) {
+      list.replaceChildren(h('div', { class: 'empty' }, h('p', {}, '내 꿀팁은 카카오 로그인 뒤에 볼 수 있어요.'),
+        h('a', { class: 'pri', href: `/login/?next=${encodeURIComponent('/tips/me/')}` }, '카카오로 로그인하기')));
+      return;
+    }
+    who.textContent = `${me.nickname} 님으로 로그인했어요. 별명은 아파트공감 내 정보에서 바꿀 수 있어요.`;
+    out.hidden = false;
+    const { data, error } = await sb().from('rate_tips')
+      .select('id,kind,product,base_month,title,status,review_note,created_at,empathy_count')
+      .eq('author_id', me.id).order('created_at', { ascending: false });
+    if (error) return setMsg(msg, errText(error), 'err');
+    const rows = (data ?? []) as Row[];
+    list.replaceChildren(rows.length ? h('ul', { class: 'cards' }, ...rows.map(card)) : h('p', { class: 'empty' }, '아직 쓴 꿀팁이 없어요.'));
+  }
+
+  out.addEventListener('click', async () => { await logout(); location.href = '/tips/'; });
+  if (!READY) list.replaceChildren(h('p', { class: 'empty' }, '꿀팁 기능을 준비하고 있어요. 조금만 기다려 주세요.'));
+  else load();
+</script>
+
+<style>
+  .tm { max-width: var(--narrow); }
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
+  .crumb a { color: var(--sub); }
+  .who { color: var(--sub); }
+  .msg[data-tone='ok'] { color: var(--pri); font-weight: 700; }
+  .msg[data-tone='err'] { color: var(--up); font-weight: 700; }
+  :global(.tm .cards) { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  :global(.tm .card) { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 6px; }
+  :global(.tm .card p) { margin: 0; }
+  :global(.tm .top) { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  :global(.tm .st) { font-weight: 700; font-size: .8125rem; border-radius: 999px; padding: 2px 10px; background: var(--muted); color: var(--sub); }
+  :global(.tm .st-published) { background: var(--priSoft); color: var(--pri); }
+  :global(.tm .st-revise) { background: var(--accSoft); color: var(--accStrong); }
+  :global(.tm .k), :global(.tm .help) { color: var(--sub); font-size: .875rem; }
+  :global(.tm .t) { font-size: 1.0625rem; font-weight: 700; }
+  :global(.tm .note) { background: var(--accSoft); color: var(--accStrong); border-radius: var(--radius-sm); padding: 8px 12px; font-size: .9375rem; }
+  :global(.tm .act) { display: flex; gap: 16px; }
+  :global(.tm .act a), :global(.tm .act button) { min-height: 44px; display: inline-flex; align-items: center; font: inherit; font-weight: 700; background: none; border: 0; color: var(--pri); cursor: pointer; padding: 0; }
+  :global(.tm .empty) { background: var(--muted); border-radius: var(--radius); padding: 20px 22px; display: grid; gap: 12px; justify-items: start; }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-top: 20px; }
+  :global(.tm .pri) { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--pri); color: var(--priInk); font-weight: 700; text-decoration: none; }
+  .ghost { min-height: 44px; background: none; border: 0; color: var(--sub); font: inherit; text-decoration: underline; cursor: pointer; }
+</style>

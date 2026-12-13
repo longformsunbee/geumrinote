@@ -98,7 +98,11 @@ const desc = `${t.one_liner} (${productLabel(t.product)} · ${monthLabel(t.base_
     if (busy) return;
     if (!READY) return say('공감은 로그인 기능이 열리면 누를 수 있어요.');
     const uid = await currentUserId();
-    if (!uid) return say('공감하려면 카카오 로그인이 필요해요. 로그인은 곧 열려요.');
+    if (!uid) {
+      say('공감하려면 카카오 로그인이 필요해요. 로그인 화면으로 이동할게요.');
+      location.href = `/login/?next=${encodeURIComponent(location.pathname)}`;
+      return;
+    }
     busy = true;
     const q = mine
       ? sb().from('rate_tip_empathies').delete().eq('tip_id', tip).eq('user_id', uid)
