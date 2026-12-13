@@ -29,7 +29,8 @@ if (!DRY && (kstHour() < 8 || kstHour() >= 22)) {
 }
 webpush.setVapidDetails('https://www.geumrigonggam.co.kr/', VAPID_PUBLIC, VAPID_PRIVATE);
 
-const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
+// 옛 service_role 키(eyJ…)는 Authorization 에도 넣고, 새 비밀 키(sb_secret_…)는 apikey 만으로 보낸다.
+const H = { apikey: KEY, ...(KEY?.startsWith('eyJ') ? { Authorization: `Bearer ${KEY}` } : {}), 'Content-Type': 'application/json' };
 async function rest(path, init = {}) {
   const r = await fetch(`${URL_}/rest/v1/${path}`, { ...init, headers: { ...H, ...(init.headers ?? {}) } });
   if (!r.ok) throw new Error(`${init.method ?? 'GET'} ${path.split('?')[0]} → ${r.status} ${await r.text()}`);
