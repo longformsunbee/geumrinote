@@ -372,3 +372,26 @@ export const PAGE_TIP_MATCH: Record<string, TipMatch> = {
 
 /** 금리 비교표 상품 → 꿀팁 상품 (신용대출은 꿀팁 상품이 없어 연결하지 않음) */
 export const RATES_TIP_PRODUCT: Record<string, string> = { mortgage: 'mortgage', jeonse: 'jeonse' };
+
+/** 금리 꿀팁(카카오 로그인)을 실제로 여는 날 'YYYY-MM-DD'. 7단계 배포 때 채운다.
+    비어 있으면 개인정보처리방침·이용안내에 '여는 날부터 적용'으로만 적는다(날짜를 지어내지 않음). */
+export const TIPS_OPEN_DATE: string = '';
+
+/** 공개 글 '신고하기'에서 고르는 사유 */
+export const TIP_REPORT_REASONS = [
+  '홍보·영업 글 같아요',
+  '연락처나 링크가 있어요',
+  '개인정보가 들어 있어요',
+  '사실이 아닌 것 같아요',
+  '욕설이나 비방이 있어요',
+] as const;
+
+/** 신고 사유 = 고른 사유 + 덧붙인 말 (DB 2~300자) */
+export function reportReason(choice: string, extra: string): { reason: string; error: string | null } {
+  const c = choice.trim(), x = extra.trim();
+  const reason = c && x ? `${c} — ${x}` : c || x;
+  const len = [...reason].length;
+  const { min, max } = TIP_LIMITS.reportReason;
+  const error = len < min ? '신고 사유를 골라 주세요.' : len > max ? `사유는 ${max}자까지 쓸 수 있어요.` : null;
+  return { reason, error };
+}

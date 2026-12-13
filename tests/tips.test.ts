@@ -243,3 +243,22 @@ describe('다른 화면에서 꿀팁 연결 (5단계)', async () => {
     expect(TAB_NAV.some((x) => x.href.startsWith('tips'))).toBe(false);
   });
 });
+
+describe('문구·신고 (6단계)', async () => {
+  const T = await import('../src/lib/tips');
+  it('신고 사유는 DB 한도(2~300자) 안, 안 고르면 막음', () => {
+    expect(T.reportReason('', '').error).toMatch(/골라/);
+    expect(T.reportReason(T.TIP_REPORT_REASONS[0], ' 상담 유도 ').reason).toBe(`${T.TIP_REPORT_REASONS[0]} — 상담 유도`);
+    expect(T.reportReason('', '가'.repeat(301)).error).toMatch(/300자/);
+    for (const r of T.TIP_REPORT_REASONS) expect(T.reportReason(r, '').error).toBeNull();
+  });
+  it('여는 날짜는 비었거나 YYYY-MM-DD', () => {
+    expect(T.TIPS_OPEN_DATE === '' || /^\d{4}-\d{2}-\d{2}$/.test(T.TIPS_OPEN_DATE)).toBe(true);
+  });
+  it('FAQ: 로그인 없이 쓸 수 있다는 답이 꿀팁 쓰기와 어긋나지 않음', () => {
+    const faq = Object.values(import.meta.glob<{ items: { q: string; a: string }[] }>('/src/data/faq.json', { import: 'default', eager: true }))[0];
+    const a = faq.items.find((i) => i.q === '회원가입을 해야 쓸 수 있나요?')!.a;
+    expect(a).toMatch(/꿀팁을 쓰거나/);
+    expect(faq.items.filter((i) => i.q.includes('꿀팁')).length).toBeGreaterThanOrEqual(4);
+  });
+});

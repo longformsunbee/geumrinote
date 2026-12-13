@@ -6,7 +6,7 @@ import { url } from '../../lib/nav';
 import { breadcrumbLd } from '../../lib/seo';
 import { publicTips } from '../../lib/tipsData';
 import {
-  kindLabel, productLabel, tagLabel, monthLabel, fmtTipRate, rateDiff, tipLd, PRODUCT_COMPARE, TIP_DISCLAIMER, type PublicTip,
+  kindLabel, productLabel, tagLabel, monthLabel, fmtTipRate, rateDiff, tipLd, PRODUCT_COMPARE, TIP_DISCLAIMER, TIP_REPORT_REASONS, type PublicTip,
 } from '../../lib/tips';
 
 export async function getStaticPaths() {
@@ -64,6 +64,17 @@ const desc = `${t.one_liner} (${productLabel(t.product)} · ${monthLabel(t.base_
       <p class="msg" role="status" aria-live="polite"></p>
     </div>
 
+    <details class="report" data-report>
+      <summary>이 글 신고하기</summary>
+      <fieldset>
+        <legend>신고 사유 (서로 다른 회원 3명이 신고하면 운영자가 확인할 때까지 숨겨져요)</legend>
+        {TIP_REPORT_REASONS.map((r) => <label><input type="radio" name="rp" value={r} /> {r}</label>)}
+        <label class="ex">덧붙일 말 (선택) <input type="text" maxlength="200" data-rp-extra /></label>
+        <button type="button" data-rp-send>신고 보내기</button>
+        <p class="rmsg" role="status" aria-live="polite"></p>
+      </fieldset>
+    </details>
+
     <nav class="next" aria-label="이어서 보기">
       <a href={url(compare.href)}>{compare.label} →</a>
       <a href={url('tips/')}>다른 꿀팁 보기 →</a>
@@ -73,6 +84,7 @@ const desc = `${t.one_liner} (${productLabel(t.product)} · ${monthLabel(t.base_
 
 <script>
   import { READY, sb, currentUserId, errText } from '../../lib/sb';
+  import { reportReason } from '../../lib/tips';
 
   const box = document.querySelector<HTMLElement>('[data-emp]');
   const btn = box?.querySelector<HTMLButtonElement>('.emp');
@@ -93,6 +105,25 @@ const desc = `${t.one_liner} (${productLabel(t.product)} · ${monthLabel(t.base_
     mine = Boolean(data);
     paint();
   })();
+
+  // 신고 (로그인 필요, 1인 1회, 공개 글만. 3명이면 DB 가 자동 숨김)
+  const rp = document.querySelector<HTMLElement>('[data-report]');
+  const rmsg = rp?.querySelector<HTMLElement>('.rmsg');
+  rp?.querySelector('[data-rp-send]')?.addEventListener('click', async () => {
+    const rsay = (s: string) => { if (rmsg) rmsg.textContent = s; };
+    if (!READY) return rsay('신고는 로그인 기능이 열리면 할 수 있어요.');
+    const choice = rp.querySelector<HTMLInputElement>('input[name=rp]:checked')?.value ?? '';
+    const { reason, error: bad } = reportReason(choice, rp.querySelector<HTMLInputElement>('[data-rp-extra]')?.value ?? '');
+    if (bad) return rsay(bad);
+    if (!(await currentUserId())) {
+      rsay('신고하려면 카카오 로그인이 필요해요. 로그인 화면으로 이동할게요.');
+      location.href = `/login/?next=${encodeURIComponent(location.pathname)}`;
+      return;
+    }
+    const { error } = await sb().from('rate_tip_reports').insert({ tip_id: tip, reason });
+    if (error) return rsay(error.code === '23505' ? '이미 신고한 글이에요.' : errText(error));
+    rsay('신고를 보냈어요. 운영자가 확인할게요.');
+  });
 
   btn?.addEventListener('click', async () => {
     if (busy) return;
@@ -119,6 +150,15 @@ const desc = `${t.one_liner} (${productLabel(t.product)} · ${monthLabel(t.base_
 
 <style>
   .tip { max-width: var(--narrow); }
+  .report { margin: 8px 0 20px; font-size: .9375rem; }
+  .report summary { cursor: pointer; color: var(--sub); min-height: 44px; display: flex; align-items: center; }
+  .report fieldset { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; display: grid; gap: 8px; margin: 0; }
+  .report legend { font-size: .875rem; color: var(--sub); padding: 0 4px; }
+  .report label { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+  .report .ex { flex-wrap: wrap; }
+  .report .ex input { flex: 1; min-width: 200px; font: inherit; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+  .report button { justify-self: start; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--up); color: var(--up); background: none; font: inherit; font-weight: 700; cursor: pointer; }
+  .rmsg { margin: 0; font-weight: 700; }
   .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
   .crumb a { color: var(--sub); }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
