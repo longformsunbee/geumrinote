@@ -47,6 +47,7 @@ const weeks = Object.fromEntries(issues.map((i) => [i.id, i.headline]));
   let reports: Report[] = [];
   let worries: { page_key: string; n: number }[] = [];
   let polls: { issue: string; up: number; same: number; down: number }[] = [];
+  let recvs: { product: string; bank: string; n: number; lo: number | null; hi: number | null; latest: string }[] = [];
   const weeks = JSON.parse(list.dataset.weeks ?? '{}') as Record<string, string>;
   const pages = JSON.parse(list.dataset.pages ?? '{}') as Record<string, { title: string; href: string; kind: string }>;
   let tab = new URLSearchParams(location.search).get('tab') ?? 'pending';
@@ -157,12 +158,19 @@ const weeks = Object.fromEntries(issues.map((i) => [i.id, i.headline]));
   }
 
   function draw() {
-    const count = (v: string) => (v === 'reports' ? reports.length : v === 'worry' ? worries.length : v === 'poll' ? polls.length : tips.filter((t) => t.status === v).length);
+    const count = (v: string) => (v === 'reports' ? reports.length : v === 'worry' ? worries.length : v === 'poll' ? polls.length : v === 'recv' ? recvs.length : tips.filter((t) => t.status === v).length);
     tabs.hidden = false;
     tabs.replaceChildren(...ADMIN_TABS.map((x) => h('button', {
       type: 'button', role: 'tab', 'aria-selected': String(tab === x.v), class: count(x.v) && (x.v === 'pending' || x.v === 'reports') ? 'hot' : null,
       onclick: () => { tab = x.v; history.replaceState(null, '', `?tab=${x.v}`); draw(); },
     }, `${x.label} ${count(x.v)}`)));
+    if (tab === 'recv') {
+      const pl: Record<string, string> = { mortgage: '주담대', jeonse: '전세', credit: '신용' };
+      list.replaceChildren(h('p', { class: 'hint' }, "'나도 이 금리 받았어요'로 모인 최근 12개월 값이에요. 사이트에는 5명 이상인 것만 가운데 절반 범위로 보여요. 한 사람의 값은 운영진도 보지 않아요."),
+        recvs.length ? h('ol', { class: 'worry' }, ...recvs.map((r) => h('li', {}, h('span', { class: 'wk' }, pl[r.product] ?? r.product), h('span', {}, r.bank),
+          h('b', {}, r.lo === null || r.hi === null ? `${r.n}명 (5명부터 범위가 보여요)` : `${r.n}명 · ${Number(r.lo).toFixed(2)}~${Number(r.hi).toFixed(2)}%`)))) : h('p', { class: 'empty' }, '아직 남긴 금리가 없어요.'));
+      return;
+    }
     if (tab === 'poll') {
       list.replaceChildren(h('p', { class: 'hint' }, "주간 금리 브리핑 '이번 주 대출 금리, 체감은?' 결과예요. 사이트에는 10명 이상일 때만 비율이 보여요."),
         polls.length ? h('ol', { class: 'worry' }, ...polls.map((p) => {
@@ -190,18 +198,20 @@ const weeks = Object.fromEntries(issues.map((i) => [i.id, i.headline]));
   }
 
   async function load() {
-    const [a, b, c, d] = await Promise.all([
+    const [a, b, c, d, e] = await Promise.all([
       sb().from('rate_tips').select('id,kind,product,base_month,tags,title,one_liner,body,institution,rate_got,rate_before,status,review_note,summary,is_operator,empathy_count,created_at,updated_at,author:profiles!rate_tips_author_id_fkey(nickname)')
         .order('created_at', { ascending: false }).limit(500),
       sb().from('rate_tip_reports').select('id,tip_id,reason,created_at,tip:rate_tips(id,title,status)').eq('status', 'open').order('created_at', { ascending: false }),
       sb().from('rate_page_empathy_counts').select('page_key,n').gt('n', 0).order('n', { ascending: false }).limit(100),
       sb().from('rate_weekly_vote_counts').select('issue,up,same,down').order('issue', { ascending: false }).limit(30),
+      sb().rpc('admin_rate_received_summary'),
     ]);
     if (a.error || b.error) return setMsg(msg, errText(a.error ?? b.error), 'err');
     tips = (a.data ?? []) as unknown as Tip[];
     reports = (b.data ?? []) as unknown as Report[];
     worries = (c.data ?? []) as { page_key: string; n: number }[]; // 표가 아직 없으면 빈 목록
     polls = ((d.data ?? []) as typeof polls).filter((p) => p.up + p.same + p.down > 0);
+    recvs = (e.data ?? []) as typeof recvs; // 함수가 아직 없으면 빈 목록
     draw();
   }
 

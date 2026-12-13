@@ -1,0 +1,169 @@
+---
+/* /rates/received/ '나도 이 금리 받았어요' 남기기 (2026-12-13, 공감 아이디어 4번).
+   카카오 로그인(금리 꿀팁과 같은 계정) 뒤 상품·은행·받은 금리·받은 달을 남기고, 내가 남긴 것을 고치거나 지운다.
+   한 사람의 값은 공개되지 않고, 금리비교 표에는 5개 이상 모인 상품·은행의 '가운데 절반 범위'만 보인다. 검색 제외. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { url } from '../../lib/nav';
+import { bankRates } from '../../lib/data';
+import { RECEIVED_PRODUCTS, RECEIVED_SHOW_MIN, RECEIVED_LIVE, RECEIVED_MAX_PER_USER } from '../../lib/received';
+const banks = bankRates.products.map((p) => ({ v: p.key, banks: p.banks.map((b) => b.name) }));
+---
+<BaseLayout title="나도 이 금리 받았어요" noindex>
+  <div class="wrap section rr">
+    <nav aria-label="이동 경로" class="crumb"><a href={url('rates/')}>금리비교</a><span aria-hidden="true"> › </span><span aria-current="page">나도 이 금리 받았어요</span></nav>
+    <h1>나도 이 금리 받았어요</h1>
+    <p class="lead">최근 12개월 안에 실제로 받은 대출 금리를 남겨 주세요. 같은 은행에 {RECEIVED_SHOW_MIN}명 이상 모이면 금리비교 표의 은행 옆에 <b>회원이 받은 금리의 가운데 절반 범위</b>로 보여 드려요.</p>
+    <ul class="rules">
+      <li>내가 남긴 금리는 나만 볼 수 있어요. 사이트에는 여러 명을 모은 범위와 개수만 보여요.</li>
+      <li>남기려면 카카오 로그인이 필요해요(금리 꿀팁과 같은 계정). 한 사람이 같은 상품·은행에는 한 번만 남기고, 다시 남기면 고쳐져요.</li>
+      <li>언제든 지울 수 있고, 탈퇴하면 함께 지워져요.</li>
+    </ul>
+
+    {!RECEIVED_LIVE ? <p class="empty">준비하고 있어요. 조금만 기다려 주세요.</p> : (
+      <>
+        <p class="who" data-who></p>
+        <p class="msg" data-msg role="status" hidden></p>
+        <form class="form" data-form data-banks={JSON.stringify(banks)} hidden novalidate>
+          <div class="f">
+            <label for="rr-product">상품</label>
+            <select id="rr-product" name="product" required>
+              {RECEIVED_PRODUCTS.map((p) => <option value={p.v}>{p.label}</option>)}
+            </select>
+          </div>
+          <div class="f">
+            <label for="rr-bank">은행</label>
+            <select id="rr-bank" name="bank" required></select>
+          </div>
+          <div class="f">
+            <label for="rr-rate">받은 금리 (연 %)</label>
+            <input id="rr-rate" name="rate" inputmode="decimal" autocomplete="off" placeholder="예: 4.25" required />
+            <small>약정서·대출 앱에 적힌 최초 적용 금리를 적어 주세요(우대금리 반영 후).</small>
+          </div>
+          <div class="f">
+            <label for="rr-month">받은 달</label>
+            <select id="rr-month" name="month" required></select>
+          </div>
+          <label class="ck"><input type="checkbox" name="ok" required /> 내가 실제로 받은 금리가 맞아요.</label>
+          <button type="submit" class="pri">남기기</button>
+        </form>
+
+        <section class="mine" data-mine hidden aria-labelledby="rr-mine">
+          <h2 id="rr-mine">내가 남긴 금리 <span class="muted small">(최대 {RECEIVED_MAX_PER_USER}개)</span></h2>
+          <ul data-mine-list></ul>
+        </section>
+        <p class="btns"><a href={url('rates/')}>← 금리비교로 돌아가기</a> <button type="button" class="ghost" data-logout hidden>로그아웃</button></p>
+      </>
+    )}
+    <p class="small muted note">회원이 남긴 금리는 공시 금리가 아닌 참고 자료입니다. 같은 은행이라도 신용점수·소득·담보·우대 조건에 따라 금리가 다르며, 금리공감은 대출을 판매하거나 중개하지 않습니다.</p>
+  </div>
+</BaseLayout>
+
+<script>
+  import { READY, sb, myProfile, errText, logout } from '../../lib/sb';
+  import { h, setMsg } from '../../lib/dom';
+  import { RECEIVED_PRODUCTS, receivedMonths, checkReceived } from '../../lib/received';
+
+  const form = document.querySelector<HTMLFormElement>('[data-form]');
+  if (form) {
+    const msg = document.querySelector<HTMLElement>('[data-msg]')!;
+    const who = document.querySelector<HTMLElement>('[data-who]')!;
+    const mine = document.querySelector<HTMLElement>('[data-mine]')!;
+    const mineList = document.querySelector<HTMLElement>('[data-mine-list]')!;
+    const out = document.querySelector<HTMLButtonElement>('[data-logout]')!;
+    const BANKS = JSON.parse(form.dataset.banks ?? '[]') as { v: string; banks: string[] }[];
+    const prodSel = form.elements.namedItem('product') as HTMLSelectElement;
+    const bankSel = form.elements.namedItem('bank') as HTMLSelectElement;
+    const monthSel = form.elements.namedItem('month') as HTMLSelectElement;
+    const rateIn = form.elements.namedItem('rate') as HTMLInputElement;
+    const okBox = form.elements.namedItem('ok') as HTMLInputElement;
+    type Row = { id: number; product: string; bank: string; rate: number; got_month: string };
+    const banksOf = (p: string) => BANKS.find((b) => b.v === p)?.banks ?? [];
+    const fillBanks = (keep?: string) => {
+      bankSel.replaceChildren(h('option', { value: '' }, '은행 고르기'), ...banksOf(prodSel.value).map((b) => h('option', { value: b }, b)));
+      if (keep && banksOf(prodSel.value).includes(keep)) bankSel.value = keep;
+    };
+    monthSel.replaceChildren(...receivedMonths().map((m) => h('option', { value: m.v }, m.label)));
+    const q = new URLSearchParams(location.search);
+    if (RECEIVED_PRODUCTS.some((p) => p.v === q.get('p'))) prodSel.value = q.get('p')!;
+    fillBanks(q.get('bank') ?? undefined);
+    prodSel.addEventListener('change', () => fillBanks(bankSel.value));
+    const plabel = (v: string) => RECEIVED_PRODUCTS.find((p) => p.v === v)?.label ?? v;
+    const mlabel = (d: string) => { const m = /^(\d{4})-(\d{2})/.exec(d); return m ? `${m[1]}년 ${Number(m[2])}월` : d; };
+
+    async function loadMine() {
+      const { data, error } = await sb().from('rate_received').select('id,product,bank,rate,got_month').order('updated_at', { ascending: false });
+      if (error) return setMsg(msg, errText(error), 'err');
+      const rows = (data ?? []) as Row[];
+      mine.hidden = false;
+      mineList.replaceChildren(...(rows.length ? rows.map((r) => h('li', {},
+        h('span', {}, `${plabel(r.product)} · ${r.bank}`), h('b', { class: 'num' }, `${Number(r.rate).toFixed(2)}%`), h('span', { class: 'muted small' }, mlabel(r.got_month)),
+        h('span', { class: 'act' },
+          h('button', { type: 'button', onclick: () => { prodSel.value = r.product; fillBanks(r.bank); rateIn.value = Number(r.rate).toFixed(2); if ([...monthSel.options].some((o) => o.value === r.got_month)) monthSel.value = r.got_month; rateIn.focus(); } }, '고치기'),
+          h('button', { type: 'button', onclick: () => del(r) }, '지우기')))) : [h('li', { class: 'muted' }, '아직 남긴 금리가 없어요.')]));
+    }
+    async function del(r: Row) {
+      if (!confirm(`${plabel(r.product)} · ${r.bank} ${Number(r.rate).toFixed(2)}% 를 지울까요?`)) return;
+      const { error } = await sb().from('rate_received').delete().eq('id', r.id);
+      if (error) return setMsg(msg, errText(error), 'err');
+      setMsg(msg, '지웠어요.', 'ok');
+      loadMine();
+    }
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = { product: prodSel.value, bank: bankSel.value, rate: rateIn.value.trim(), month: monthSel.value };
+      const errs = checkReceived(v, banksOf(v.product));
+      if (!okBox.checked) errs.push('실제로 받은 금리인지 확인해 주세요.');
+      if (errs.length) return setMsg(msg, errs.join(' '), 'err');
+      const { error } = await sb().rpc('rate_received_save', { p_product: v.product, p_bank: v.bank, p_rate: Number(v.rate), p_month: v.month });
+      if (error) return setMsg(msg, /[가-힣]/.test(error.message ?? '') ? error.message : errText(error), 'err');
+      setMsg(msg, `남겼어요. 고마워요! ${v.bank}에 5명 이상 모이면 금리비교 표에 범위로 보여요.`, 'ok');
+      rateIn.value = ''; okBox.checked = false;
+      loadMine();
+    });
+    out.addEventListener('click', async () => { await logout(); location.reload(); });
+
+    (async () => {
+      if (!READY) { setMsg(msg, '준비하고 있어요. 조금만 기다려 주세요.'); return; }
+      const me = await myProfile();
+      if (!me) {
+        const next = location.pathname + location.search;
+        who.replaceChildren(h('span', {}, '남기려면 카카오 로그인이 필요해요. '), h('a', { class: 'pri', href: `/login/?next=${encodeURIComponent(next)}` }, '카카오로 로그인하기'));
+        return;
+      }
+      who.textContent = `${me.nickname} 님으로 로그인했어요.`;
+      form.hidden = false;
+      out.hidden = false;
+      loadMine();
+    })();
+  }
+</script>
+
+<style>
+  .rr { max-width: var(--narrow); }
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
+  .crumb a { color: var(--sub); }
+  .lead { color: var(--sub); }
+  .rules { color: var(--sub); font-size: .9375rem; padding-left: 1.2em; display: grid; gap: 4px; }
+  .who { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .msg[data-tone='ok'] { color: var(--pri); font-weight: 700; }
+  .msg[data-tone='err'] { color: var(--up); font-weight: 700; }
+  .form { display: grid; gap: 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; background: var(--card); box-shadow: var(--shadow); }
+  .form[hidden] { display: none; }
+  .f { display: grid; gap: 6px; }
+  .f label { font-weight: 700; font-size: .9375rem; }
+  .f small { color: var(--sub); font-size: .8125rem; }
+  .f select, .f input { min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 1rem; }
+  .ck { display: flex; gap: 8px; align-items: center; font-size: .9375rem; min-height: 44px; }
+  .ck input { width: 20px; height: 20px; }
+  :global(.rr .pri) { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--pri); color: var(--priInk); font: 700 1rem var(--font); border: 0; text-decoration: none; cursor: pointer; }
+  .mine { margin-top: 24px; }
+  .mine h2 { font-size: 1.125rem; }
+  :global(.rr .mine ul) { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  :global(.rr .mine li) { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  :global(.rr .mine .act) { margin-left: auto; display: flex; gap: 14px; }
+  :global(.rr .mine .act button) { min-height: 40px; background: none; border: 0; color: var(--pri); font: 700 .9375rem var(--font); cursor: pointer; padding: 0; }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-top: 20px; }
+  .ghost { min-height: 44px; background: none; border: 0; color: var(--sub); font: inherit; text-decoration: underline; cursor: pointer; }
+  .empty { background: var(--muted); border-radius: var(--radius); padding: 20px 22px; }
+  .note { margin-top: 24px; }
+</style>

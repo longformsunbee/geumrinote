@@ -12,6 +12,7 @@ import { bankRates, TIER_IDS, TIER_LABEL, fmtDateKo, type TierId } from '../../l
 import { url } from '../../lib/nav';
 import { publicTips } from '../../lib/tipsData';
 import { RATES_TIP_PRODUCT, bankTipCounts, matchTip, tipsPath } from '../../lib/tips';
+import { RECEIVED_LIVE, RECEIVED_SHOW_MIN } from '../../lib/received';
 
 const first = bankRates.products[0];
 const rows = first.banks
@@ -33,7 +34,7 @@ const tipInfo = Object.fromEntries(bankRates.products.map((p) => {
   return [p.key, n ? { n, href: url(tipsPath({ product: prod })), banks } : null];
 })) as Record<string, { n: number; href: string; banks: Record<string, { n: number; href: string }> } | null>;
 const firstTips = tipInfo[first.key];
-const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_LABEL, tiers, payUrl: url('tools/payment/'), tips: tipInfo });
+const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_LABEL, tiers, payUrl: url('tools/payment/'), tips: tipInfo, recv: RECEIVED_LIVE ? { url: url('rates/received/'), min: RECEIVED_SHOW_MIN } : null });
 ---
 <BaseLayout title="은행별 대출금리 비교 | 주택담보·전세·신용대출 신용점수 구간별 공시금리" description="은행연합회가 공시한 은행별 주택담보대출·전세대출·신용대출 금리를 신용점수 구간별로 비교하세요.">
   <div class="wrap section rt">
@@ -95,6 +96,7 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
     <p class="summary num" id="rt-note">전체 평균 기준 금리 범위 {mn.toFixed(2)}% ~ {mx.toFixed(2)}% · {have.length}개 은행</p>
     <div class="sr" aria-live="polite" aria-atomic="true" data-live></div>
     <p class="tipline" data-tipline hidden={!firstTips}><a href={firstTips?.href ?? url('tips/')}><span class="tag">금리 꿀팁</span><span>이 상품을 실제로 받은 분들의 꿀팁 <b data-tipn>{firstTips?.n ?? 0}건</b> 보기</span><span aria-hidden="true">→</span></a></p>
+    {RECEIVED_LIVE && <p class="tipline"><a href={url('rates/received/')}><span class="tag">공감</span><span>대출을 받으셨나요? <b>나도 이 금리 받았어요</b>로 남겨 주시면 은행 옆에 범위로 모아 보여 드려요</span><span aria-hidden="true">→</span></a></p>}
 
     <SourceStamp source={bankRates.source} sourceHref={bankRates.sourceUrl} date={disclosed} dateLabel="기준" next={bankRates.nextDisclosure} />
     <p class="notice">공시금리는 직전 1개월 동안 새로 나간 대출의 가중평균입니다. 실제 금리·한도는 금융회사 심사에 따라 다르며, 승인이나 상품 추천이 아닙니다.</p>
@@ -136,6 +138,14 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
     </table>
     <p class="small muted" data-dr-score></p>
     <p class="small muted">기준금리·가산금리·가감조정금리 내역은 아직 이 사이트 데이터에 없습니다. <a href={bankRates.sourceUrl} target="_blank" rel="noopener">은행연합회 소비자포털<span class="sr"> (새 창)</span></a>에서 확인하세요.</p>
+    {RECEIVED_LIVE && (
+      <div class="dr-recv" data-dr-recv>
+        <p class="t">회원이 받은 금리 <span class="muted small">(최근 12개월, 가운데 절반 범위)</span></p>
+        <p class="v" data-dr-recv-v></p>
+        <a class="go" data-dr-recv-go href={url('rates/received/')}>♥ 나도 이 금리 받았어요</a>
+        <p class="small muted">회원이 남긴 값을 모은 참고 자료이며 공시 금리가 아닙니다.</p>
+      </div>
+    )}
     <div class="dr-actions">
       <Button href={url('tools/payment/')} variant="pri" data-dr-pay>이 금리로 월 상환액 계산</Button>
       <Button variant="line" data-close>닫기</Button>
@@ -150,7 +160,8 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
   interface Bank { name: string; rates: Record<string, Rate>; avgCreditScore: number | null }
   interface Product { key: string; title: string; banks: Bank[] }
   interface TipInfo { n: number; href: string; banks: Record<string, { n: number; href: string }> }
-  interface Payload { products: Product[]; tierLabel: Record<string, string>; tiers: string[]; payUrl: string; tips: Record<string, TipInfo | null> }
+  interface Payload { products: Product[]; tierLabel: Record<string, string>; tiers: string[]; payUrl: string; tips: Record<string, TipInfo | null>; recv: { url: string; min: number } | null }
+  interface Range { product: string; bank: string; n: number; lo: number; hi: number }
 
   const D: Payload = JSON.parse(document.getElementById('rates-data')!.textContent || '{}');
   const $ = <T extends Element>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
@@ -167,6 +178,18 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
   if (qp && D.products.some((p) => p.key === qp)) st.prod = qp;
   const tierSel = $<HTMLSelectElement>('#tier');
   tierSel.value = st.tier;
+
+  /* 회원이 받은 금리(공감 아이디어 4번): 5명 이상 모인 상품·은행의 가운데 절반 범위만 DB 에서 받는다 */
+  const recv = new Map<string, Range>();
+  const rangeText = (r: Range) => (Number(r.lo).toFixed(2) === Number(r.hi).toFixed(2) ? `${Number(r.lo).toFixed(2)}%` : `${Number(r.lo).toFixed(2)}~${Number(r.hi).toFixed(2)}%`);
+  const SB_URL = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
+  const SB_KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
+  if (D.recv && SB_URL && SB_KEY) {
+    fetch(`${SB_URL}/rest/v1/rpc/rate_received_ranges`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }, body: '{}' })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: Range[]) => { for (const x of rows) recv.set(`${x.product}|${x.bank}`, x); if (rows.length) render(); })
+      .catch(() => {});
+  }
 
   const live = $<HTMLElement>('[data-live]');
   let liveTimer = 0;
@@ -205,7 +228,7 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
     if (TI) { tl.querySelector('a')!.setAttribute('href', TI.href); $('[data-tipn]').textContent = `${TI.n}건`; }
     $('[data-body]').innerHTML = have.concat(none).map((r) => `
       <tr class="${r.rate !== null && r.rate === mn ? 'low' : ''}" data-bank="${esc(r.name)}">
-        <th scope="row"><button type="button" class="bank" data-open="${esc(r.name)}"><span class="ini" aria-hidden="true">${esc(ini(r.name))}</span><span>${esc(r.name)}</span><span class="sr"> 상세 보기</span></button>${TI?.banks[r.name] ? `<a class="rv" href="${esc(TI.banks[r.name].href)}">후기 ${TI.banks[r.name].n}</a>` : ''}</th>
+        <th scope="row"><button type="button" class="bank" data-open="${esc(r.name)}"><span class="ini" aria-hidden="true">${esc(ini(r.name))}</span><span>${esc(r.name)}</span><span class="sr"> 상세 보기</span></button>${TI?.banks[r.name] ? `<a class="rv" href="${esc(TI.banks[r.name].href)}">후기 ${TI.banks[r.name].n}</a>` : ''}${recv.has(`${st.prod}|${r.name}`) ? `<span class="rcv" title="회원이 받은 금리(가운데 절반 범위, 참고용)">♥ 받은 금리 <span class="num">${esc(rangeText(recv.get(`${st.prod}|${r.name}`)!))}</span></span>` : ''}</th>
         <td class="r num">${r.rate === null ? '<span class="muted">취급 없음</span>' : `<span class="rate">${r.rate.toFixed(2)}%</span>${r.rate === mn ? '<span class="sr"> (가장 낮음)</span>' : ''}`}</td>
         <td class="r num hide-s" data-avgcol${avgHidden}>${r.avg === null ? '-' : r.avg.toFixed(2) + '%'}</td>
         <td class="hide-s"><div class="barw" aria-hidden="true"><div class="bar" style="width:${w(r.rate)}%"></div></div></td>
@@ -242,6 +265,12 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
     const useRate = r ?? b.rates.avg;
     if (useRate !== null) { pay.href = `${D.payUrl}?rate=${useRate.toFixed(2)}`; pay.removeAttribute('aria-disabled'); }
     else { pay.removeAttribute('href'); pay.setAttribute('aria-disabled', 'true'); }
+    const rb = dlg.querySelector<HTMLElement>('[data-dr-recv]');
+    if (rb && D.recv) {
+      const x = recv.get(`${st.prod}|${b.name}`);
+      $('[data-dr-recv-v]', rb).textContent = x ? `${rangeText(x)} · ${x.n}명` : `아직 ${D.recv.min}명이 모이지 않았어요. 받은 금리를 남겨 주세요.`;
+      $<HTMLAnchorElement>('[data-dr-recv-go]', rb).href = `${D.recv.url}?p=${encodeURIComponent(st.prod)}&bank=${encodeURIComponent(b.name)}`;
+    }
     opener = from;
     dlg.showModal();
   }
@@ -306,6 +335,12 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
   .rt .r { text-align: right; }
   .rt .rv { margin-left: 8px; font-size: .75rem; font-weight: 700; color: var(--pri); background: var(--priSoft); border-radius: 999px; padding: 2px 8px; text-decoration: none; white-space: nowrap; }
   .rt .tipline { margin: 12px 0; }
+  .rt .rcv { display: inline-flex; gap: 4px; align-items: center; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--accSoft); color: var(--accStrong); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+  .rt-drawer .dr-recv { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 6px; margin: 12px 0; }
+  .rt-drawer .dr-recv p { margin: 0; }
+  .rt-drawer .dr-recv .t { font-weight: 700; }
+  .rt-drawer .dr-recv .v { font-size: 1.125rem; font-weight: 800; color: var(--accStrong); }
+  .rt-drawer .dr-recv .go { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--pri); color: var(--pri); font-weight: 700; text-decoration: none; }
   .rt .tipline a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--muted); color: var(--ink); text-decoration: none; font-weight: 700; }
   .rt .tipline a > span:nth-child(2) { flex: 1; }
   .rt .tipline b { color: var(--pri); }

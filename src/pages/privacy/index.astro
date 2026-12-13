@@ -9,9 +9,11 @@ import { TIPS_OPEN_DATE } from '../../lib/tips';
 import { SAME_WORRY_OPEN_DATE } from '../../lib/sameWorry';
 import { INTRO_ON } from '../../lib/intro';
 import { POLL_OPEN_DATE, POLL_LIVE } from '../../lib/weeklyPoll';
+import { RECEIVED_OPEN_DATE, RECEIVED_LIVE } from '../../lib/received';
 const krDate = (d: string) => d ? `${Number(d.slice(0, 4))}년 ${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일` : '';
 const worryDate = krDate(SAME_WORRY_OPEN_DATE);
 const pollDate = krDate(POLL_OPEN_DATE);
+const recvDate = krDate(RECEIVED_OPEN_DATE);
 const tipsDate = TIPS_OPEN_DATE ? `${Number(TIPS_OPEN_DATE.slice(0, 4))}년 ${Number(TIPS_OPEN_DATE.slice(5, 7))}월 ${Number(TIPS_OPEN_DATE.slice(8, 10))}일` : '';
 const name = BUSINESS[0].v;
 const tel = PRIVACY_OFFICER.phone;
@@ -32,13 +34,14 @@ const mail = PRIVACY_OFFICER.email;
     <li>청약 중도금 신청서(당첨자·시행사 담당자): 단지명·주택형, 구분(시행사·시공사·분양대행사 등)·회사명·세대수·분양률·실행 예정월·요청 내용(시행사 담당자)</li>
     <li>재건축·재개발 금리 비교 신청서(조합원·일반분양자·조합 담당자): 구역명, 관심(필요) 대출, 동·주택형(일반분양자), 직책·조합원 수·요청 내용(조합 담당자)</li>
     <li>금리 꿀팁(카카오 로그인, 아파트공감과 같은 계정): 카카오 회원번호, 카카오가 제공하는 닉네임·이메일(동의한 경우), 별명, 작성한 꿀팁(종류·상품·기준 월·상황 태그·제목·한 줄 팁·본문과 선택 입력한 금융회사·금리), 공감·신고 내용, 작성·처리 시각</li>
+    {RECEIVED_LIVE && <li>'나도 이 금리 받았어요'(같은 카카오 계정): 대출 상품 종류, 은행, 받은 금리, 받은 달, 남긴 시각</li>}
   </ul>
-  <p>금리 꿀팁 화면에 공개되는 것은 별명과 꿀팁 내용뿐입니다. 카카오 회원번호와 이메일은 공개되지 않습니다. 주민등록번호, 소득 자료, 대출 계좌 정보는 받지 않습니다.</p>
+  <p>금리 꿀팁 화면에 공개되는 것은 별명과 꿀팁 내용뿐입니다. 카카오 회원번호와 이메일은 공개되지 않습니다.{RECEIVED_LIVE && " '나도 이 금리 받았어요'로 남긴 금리는 본인만 볼 수 있고, 사이트에는 같은 상품·은행에 5명 이상 모였을 때 여러 명을 모은 범위와 인원수만 별명 없이 보입니다."} 주민등록번호, 소득 자료, 대출 계좌 정보는 받지 않습니다.</p>
 
   <h2>3. 보유 기간과 파기</h2>
   <ul>
     <li>상담 종료 후 6개월 이내에 파기합니다. 관련 법령에 따라 보관이 필요한 경우에는 그 기간까지 보관합니다.</li>
-    <li>금리 꿀팁: 회원 탈퇴 때까지 보관합니다. 탈퇴하면 계정과 작성한 꿀팁·공감·신고가 지체 없이 함께 삭제됩니다. 탈퇴는 아파트공감 '내 정보 → 회원 탈퇴'에서 할 수 있습니다(두 사이트가 같은 계정을 씁니다).</li>
+    <li>금리 꿀팁: 회원 탈퇴 때까지 보관합니다. 탈퇴하면 계정과 작성한 꿀팁·공감·신고{RECEIVED_LIVE && "·남긴 받은 금리"}가 지체 없이 함께 삭제됩니다. 탈퇴는 아파트공감 '내 정보 → 회원 탈퇴'에서 할 수 있습니다(두 사이트가 같은 계정을 씁니다).</li>
     <li>파기할 때는 저장된 행을 복구할 수 없도록 삭제합니다.</li>
   </ul>
 
@@ -113,7 +116,7 @@ const mail = PRIVACY_OFFICER.email;
 
   <h2>9. 이용자의 권리</h2>
   <p>언제든지 본인 개인정보의 열람, 정정, 삭제, 처리 정지를 요구할 수 있습니다. 아래 보호책임자에게 문자나 이메일로 요청하시면 본인 확인 후 지체 없이 처리합니다.</p>
-  <p>금리 꿀팁은 '내 꿀팁'에서 직접 지울 수 있습니다(공개된 글도 지울 수 있고, 사이트에서는 1시간 안에 빠집니다). 고치기는 공개 전까지만 됩니다. 신고 등으로 숨겨진 글은 보호책임자에게 요청하시면 본인 확인 후 지체 없이 삭제합니다.</p>
+  <p>금리 꿀팁은 '내 꿀팁'에서 직접 지울 수 있습니다(공개된 글도 지울 수 있고, 사이트에서는 1시간 안에 빠집니다). 고치기는 공개 전까지만 됩니다. 신고 등으로 숨겨진 글은 보호책임자에게 요청하시면 본인 확인 후 지체 없이 삭제합니다.{RECEIVED_LIVE && " '나도 이 금리 받았어요'로 남긴 금리는 그 화면에서 언제든 고치거나 지울 수 있습니다."}</p>
 
   <h2>10. 개인정보 보호책임자</h2>
   <dl class="kv">
@@ -138,6 +141,7 @@ const mail = PRIVACY_OFFICER.email;
     <li>{tipsDate ? `${tipsDate}: ` : ''}금리 꿀팁(카카오 로그인) 회원 정보, 처리 위탁(Supabase·카카오·GitHub), 로그인 상태 저장, 꿀팁 삭제 방법을 추가했습니다.{!tipsDate && ' 이 내용은 금리 꿀팁 쓰기를 여는 날부터 적용합니다.'}</li>
     <li>{worryDate ? `${worryDate}: ` : ''}Q&amp;A·가이드의 '나도 같은 고민이에요' 버튼(임의 번호로 공감 수 세기)을 추가했습니다.{!worryDate && ' 이 내용은 버튼을 여는 날부터 적용합니다.'}</li>
     {POLL_LIVE && <li>{pollDate ? `${pollDate}: ` : ''}주간 금리 브리핑의 체감 투표(임의 번호로 한 주에 한 표 세기)를 추가했습니다.</li>}
+    {RECEIVED_LIVE && <li>{recvDate ? `${recvDate}: ` : ''}'나도 이 금리 받았어요'(카카오 로그인 회원이 받은 금리를 남기고, 5명 이상일 때 범위로만 공개)를 추가했습니다.</li>}
   </ul>
   <p><a href={url('consult/')}>상담신청으로 돌아가기 →</a></p>
 </DocPage>

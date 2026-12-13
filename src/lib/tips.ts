@@ -292,6 +292,7 @@ export const ADMIN_TABS = [
   { v: 'reports', label: '신고' },
   { v: 'worry', label: '같은 고민' },
   { v: 'poll', label: '체감 투표' },
+  { v: 'recv', label: '받은 금리' },
 ] as const;
 
 /** 반려·수정 요청·숨김 사유: 고른 사유 + 덧붙인 말. DB 한도(200자)를 넘으면 error */
