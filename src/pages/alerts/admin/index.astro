@@ -177,7 +177,7 @@ const regionLabels = Object.fromEntries(PUSH_REGIONS.map((r) => [r.v, r.label]))
   .ob { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   :global(.aa .ob li) { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
   :global(.aa .ob .st) { font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--muted); }
-  :global(.aa .ob .st.pending) { background: #fff1d6; }
+  :global(.aa .ob .st.pending) { background: light-dark(#fff1d6, #3a2e12); }
   :global(.aa .ob .st.sent) { background: var(--priSoft); color: var(--pri); }
   :global(.aa .ob small) { color: var(--sub); }
   :global(.aa .ob .cx) { margin-left: auto; min-height: 36px; background: none; border: 0; color: var(--up); font-weight: 700; cursor: pointer; }

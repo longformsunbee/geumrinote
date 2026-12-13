@@ -252,7 +252,7 @@ const groups = [
   .lead { color: var(--sub); }
   .lead b { color: var(--ink); }
   .rules { color: var(--sub); font-size: .9375rem; padding-left: 1.2em; display: grid; gap: 4px; }
-  .ios { background: #fff7e6; border: 1px solid #f3d9a4; border-radius: var(--radius); padding: 14px 16px; }
+  .ios { background: light-dark(#fff7e6, #33290f); border: 1px solid light-dark(#f3d9a4, #6b5420); color: var(--ink); border-radius: var(--radius); padding: 14px 16px; }
   .ios[hidden] { display: none; }
   .msg[data-tone='ok'] { color: var(--pri); font-weight: 700; }
   .msg[data-tone='err'] { color: var(--up); font-weight: 700; }
@@ -262,7 +262,7 @@ const groups = [
   .tp { display: grid; gap: 2px; }
   .ck { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; min-height: 44px; font-size: 1rem; cursor: pointer; }
   .ck input { width: 22px; height: 22px; accent-color: var(--pri); }
-  .with { font-size: .8125rem; font-weight: 700; color: #d6455d; }
+  .with { font-size: .8125rem; font-weight: 700; color: light-dark(#d6455d, #f08a9c); }
   .desc { margin: 0 0 0 30px; color: var(--sub); font-size: .875rem; }
   .desc.sp { background: var(--muted); border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
   .targets, .regions { margin: 8px 0 0 30px; display: grid; gap: 8px; }
