@@ -165,8 +165,8 @@ describe('검수 화면 (4단계)', () => {
   it('탭은 DB 상태 + 신고', async () => {
     const { ADMIN_TABS } = await import('../src/lib/tips');
     const st = new Set(TIP_STATUSES.map((s) => s.v));
-    expect(ADMIN_TABS.filter((t) => t.v !== 'reports' && t.v !== 'worry').every((t) => st.has(t.v))).toBe(true);
-    expect(ADMIN_TABS.length).toBe(TIP_STATUSES.length + 2); // 신고·같은 고민
+    expect(ADMIN_TABS.filter((t) => t.v !== 'reports' && t.v !== 'worry' && t.v !== 'poll').every((t) => st.has(t.v))).toBe(true);
+    expect(ADMIN_TABS.length).toBe(TIP_STATUSES.length + 3); // 신고·같은 고민·체감 투표
   });
   it('사유 = 고른 사유 + 덧붙인 말, 200자 넘으면 막음', async () => {
     const { reviewNote, TIP_REVIEW_REASONS } = await import('../src/lib/tips');

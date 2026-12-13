@@ -5,6 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Badge from '../../components/Badge.astro';
 import Button from '../../components/Button.astro';
 import SourceStamp from '../../components/SourceStamp.astro';
+import WeeklyPoll from '../../components/WeeklyPoll.astro';
 import { latest as w, issues, delta, deltaLabel, linePath, md } from '../../lib/weekly';
 import { fmtDateKo, fmtDateDot } from '../../lib/data';
 import { url } from '../../lib/nav';
@@ -49,6 +50,8 @@ const sources = [...new Map(w.indicators.map((i) => [i.source, i.sourceUrl])).en
         );
       })}
     </ul>
+
+    <WeeklyPoll issue={w} prev={issues[1]} />
 
     <section class="card chart" aria-labelledby="wk-chart">
       <div class="top">
