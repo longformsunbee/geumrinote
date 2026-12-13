@@ -197,3 +197,49 @@ describe('공개 글 지문 (1시간 안 반영)', () => {
     expect(tipsStamp([{ ...a, empathy_count: 9 } as typeof a, b])).toBe(tipsStamp([a, b]));
   });
 });
+
+describe('다른 화면에서 꿀팁 연결 (5단계)', async () => {
+  const T = await import('../src/lib/tips');
+  const { MAIN_NAV, TAB_NAV } = await import('../src/lib/nav');
+  const { TOOLS } = await import('../src/lib/tools');
+  const banks = Object.values(import.meta.glob<{ products: { key: string; banks: { name: string }[] }[] }>('/src/data/bank-rates.json', { import: 'default', eager: true }))[0];
+  const loans = Object.keys(import.meta.glob('/src/content/loans/*.md')).map((f) => f.replace(/^.*\/(.+)\.md$/, '$1'));
+  const tip = (o: Partial<import('../src/lib/tips').PublicTip>) => ({ product: 'mortgage', kind: 'refi', tags: ['refi'], institution: 'KB국민은행', ...o }) as import('../src/lib/tips').PublicTip;
+
+  it('조건 맞추기', () => {
+    const t = tip({ tags: ['balance', 'one_home'] });
+    expect(T.matchTip(t, {})).toBe(true);
+    expect(T.matchTip(t, { product: 'mortgage', kind: 'refi', tag: 'balance', inst: 'KB국민은행' })).toBe(true);
+    expect(T.matchTip(t, { tag: 'biz' })).toBe(false);
+    expect(T.matchTip(t, { inst: '신한은행' })).toBe(false);
+  });
+  it('목록 주소 만들기·읽기는 서로 맞고, 이상한 값은 버림', () => {
+    const m = { product: 'mortgage', inst: 'KB국민은행' };
+    const path = T.tipsPath(m);
+    expect(path).toBe(`tips/?product=mortgage&inst=${encodeURIComponent('KB국민은행')}`);
+    expect(T.readTipMatch(path.slice(path.indexOf('?')))).toEqual(m);
+    expect(T.tipsPath({})).toBe('tips/');
+    expect(T.readTipMatch('?product=hack&kind=refi&tag=x&inst=<script>')).toEqual({ kind: 'refi' });
+    expect(T.matchLabel({ product: 'jeonse', tag: 'balance' })).toBe('전세 · 잔금 관련');
+  });
+  it("은행 '후기 N'은 2건 이상만, 같은 상품만", () => {
+    const xs = [tip({}), tip({}), tip({ institution: '신한은행' }), tip({ product: 'jeonse' }), tip({ institution: null })];
+    expect(T.bankTipCounts(xs, 'mortgage')).toEqual({ KB국민은행: 2 });
+    expect(T.bankTipCounts(xs, 'jeonse')).toEqual({});
+    expect(T.BANK_REVIEW_MIN).toBe(2);
+    expect(T.HOME_STRIP_MIN).toBe(3);
+  });
+  it('연결 표의 화면·값이 실제로 있다', () => {
+    for (const [page, m] of Object.entries(T.PAGE_TIP_MATCH)) {
+      const [sec, slug] = page.split('/');
+      if (sec === 'loans') expect(loans).toContain(slug);
+      else expect(TOOLS.map((t) => t.slug)).toContain(slug);
+      expect(T.readTipMatch(`?${T.tipsPath(m).split('?')[1]}`)).toEqual(m);
+    }
+    for (const k of Object.keys(T.RATES_TIP_PRODUCT)) expect(banks.products.map((p) => p.key)).toContain(k);
+  });
+  it("메뉴: '금리 꿀팁'은 헤더 맨 끝, 하단 탭에는 없음 (금리 비교가 주인공)", () => {
+    expect(MAIN_NAV.at(-1)).toEqual({ href: 'tips/', label: '금리 꿀팁' });
+    expect(TAB_NAV.some((x) => x.href.startsWith('tips'))).toBe(false);
+  });
+});

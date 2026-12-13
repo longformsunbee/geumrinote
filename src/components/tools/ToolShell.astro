@@ -5,6 +5,8 @@ import NoticeBlock from '../NoticeBlock.astro';
 import '../../styles/tools.css';
 import { url } from '../../lib/nav';
 import { TOOLS } from '../../lib/tools';
+import TipsLink from '../tips/TipsLink.astro';
+import { PAGE_TIP_MATCH } from '../../lib/tips';
 
 interface Props {
   slug: string;
@@ -37,6 +39,8 @@ const others = TOOLS.filter((t) => t.slug !== slug);
         <p class="tool-note">{note}</p>
       </section>
     </div>
+
+    <TipsLink match={PAGE_TIP_MATCH[`tools/${slug}`]} />
 
     <slot />
 

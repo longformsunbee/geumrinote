@@ -307,3 +307,68 @@ export const ADMIN_CHECKLIST = [
   '특정 금융회사·모집인을 소개하거나 연결해 주는 글이 아닌지',
   '금리 숫자가 기준 월과 맞는지 (터무니없으면 수정 요청)',
 ] as const;
+
+// ───────── 다른 화면에서 꿀팁으로 연결 (5단계) ─────────
+// 원칙(설계안 0·1번): 금리 비교가 주인공. 꿀팁 연결은 비교표·계산기 '아래'에 한 줄만, 글이 있을 때만 보인다.
+
+/** 은행 이름 옆 '후기 N'은 그 은행 꿀팁이 2건 이상일 때만 */
+export const BANK_REVIEW_MIN = 2;
+/** 홈 '내 금리, 이렇게 받았다' 띠는 공개 꿀팁이 3건 이상일 때만 */
+export const HOME_STRIP_MIN = 3;
+
+/** 꿀팁 고르는 조건(목록 주소의 ?product=&kind=&tag=&inst= 와 같다) */
+export interface TipMatch { product?: string; kind?: string; tag?: string; inst?: string }
+const MATCH_KEYS = ['product', 'kind', 'tag', 'inst'] as const;
+
+export const matchTip = (t: { product: string; kind: string; tags: readonly string[]; institution: string | null }, m: TipMatch): boolean =>
+  (!m.product || t.product === m.product) && (!m.kind || t.kind === m.kind)
+  && (!m.tag || t.tags.includes(m.tag)) && (!m.inst || t.institution === m.inst);
+
+/** 조건 → 목록 주소(사이트 안 경로). 예: { kind: 'refi' } → 'tips/?kind=refi' */
+export const tipsPath = (m: TipMatch): string => {
+  const q = new URLSearchParams();
+  for (const k of MATCH_KEYS) if (m[k]) q.set(k, m[k]!);
+  const s = q.toString();
+  return s ? `tips/?${s}` : 'tips/';
+};
+
+/** 주소의 검색 조건 읽기(목록 화면). 정해진 값만 받는다 */
+export const readTipMatch = (search: string): TipMatch => {
+  const q = new URLSearchParams(search), m: TipMatch = {};
+  const p = q.get('product'), k = q.get('kind'), g = q.get('tag'), i = q.get('inst');
+  if (p && TIP_PRODUCTS.some((x) => x.v === p)) m.product = p;
+  if (k && TIP_KINDS.some((x) => x.v === k)) m.kind = k;
+  if (g && TIP_TAGS.some((x) => x.v === g)) m.tag = g;
+  if (i && (TIP_INSTITUTIONS as readonly string[]).includes(i)) m.inst = i;
+  return m;
+};
+
+/** 조건을 사람이 읽는 말로. 예: '주담대 · 대환 후기 · 잔금 관련 · 국민은행' */
+export const matchLabel = (m: TipMatch): string =>
+  [m.product && productLabel(m.product), m.kind && kindLabel(m.kind), m.tag && `${tagLabel(m.tag)} 관련`, m.inst].filter(Boolean).join(' · ');
+
+/** 은행별 꿀팁 수(BANK_REVIEW_MIN 이상인 은행만). 금리 비교표의 '후기 N' */
+export const bankTipCounts = (tips: readonly PublicTip[], product: string): Record<string, number> => {
+  const n: Record<string, number> = {};
+  for (const t of tips) if (t.product === product && t.institution) n[t.institution] = (n[t.institution] ?? 0) + 1;
+  return Object.fromEntries(Object.entries(n).filter(([, c]) => c >= BANK_REVIEW_MIN));
+};
+
+/** 화면별로 이어 줄 꿀팁 (상품 안내 loans/*, 계산기 tools/*). 없는 화면은 연결하지 않는다 */
+export const PAGE_TIP_MATCH: Record<string, TipMatch> = {
+  'loans/mortgage': { product: 'mortgage' },
+  'loans/jeonse': { product: 'jeonse' },
+  'loans/policy': { product: 'policy' },
+  'loans/refinance': { kind: 'refi' },
+  'loans/balance': { tag: 'balance' },
+  'loans/business-apt': { tag: 'biz' },
+  'tools/payment': { product: 'mortgage' },
+  'tools/limit': { kind: 'limit_reject' },
+  'tools/refinance': { kind: 'refi' },
+  'tools/biz-refinance': { tag: 'biz' },
+  'tools/prepayment': { kind: 'refi' },
+  'tools/timeline': { tag: 'balance' },
+};
+
+/** 금리 비교표 상품 → 꿀팁 상품 (신용대출은 꿀팁 상품이 없어 연결하지 않음) */
+export const RATES_TIP_PRODUCT: Record<string, string> = { mortgage: 'mortgage', jeonse: 'jeonse' };

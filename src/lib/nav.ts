@@ -20,6 +20,7 @@ export const MAIN_NAV = [
   { href: 'rates/', label: '금리비교' },
   { href: 'tools/', label: '계산기' },
   { href: 'guide/', label: '가이드' },
+  { href: 'tips/', label: '금리 꿀팁' },   // 2026-12-13 커뮤니티 개편: 메뉴 맨 끝(설계안 1번)
 ] as const;
 /** 상황별 카테고리 메뉴 개수(헤더에서 공통 메뉴와 구분선으로 나눈다) */
 export const CAT_NAV_COUNT = 5;

@@ -1,0 +1,29 @@
+---
+/* 비교 화면·계산기 아래 '관련 꿀팁 N건' 한 줄 (설계안 1번). 공개 꿀팁이 0건이면 아무것도 그리지 않는다.
+   대출 신청·상담으로 이어 주는 말은 넣지 않는다(금소법 §22①, 설계안 0번). */
+import { url } from '../../lib/nav';
+import { publicTips } from '../../lib/tipsData';
+import { matchTip, matchLabel, tipsPath, type TipMatch } from '../../lib/tips';
+
+interface Props { match?: TipMatch; text?: string }
+const { match, text } = Astro.props;
+const n = match ? (await publicTips()).filter((t) => matchTip(t, match)).length : 0;
+---
+{n > 0 && match && (
+  <p class="tips-link">
+    <a href={url(tipsPath(match))}>
+      <span class="ic">금리 꿀팁</span>
+      <span>{text ?? `${matchLabel(match)} 꿀팁`} <b>{n}건</b> 보기</span>
+      <span aria-hidden="true">→</span>
+    </a>
+  </p>
+)}
+
+<style>
+  .tips-link { margin: 16px 0; }
+  .tips-link a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--muted); color: var(--ink); text-decoration: none; font-weight: 700; }
+  .tips-link a:hover { border-color: var(--pri); }
+  .tips-link b { color: var(--pri); }
+  .tips-link .ic { font-size: .8125rem; color: var(--pri); background: var(--priSoft); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+  .tips-link a > span:nth-child(2) { flex: 1; }
+</style>

@@ -15,6 +15,8 @@ import { keyNumber, type KeyNumber } from '../../lib/key-numbers';
 import { TOOLS } from '../../lib/tools';
 import { url } from '../../lib/nav';
 import { breadcrumbLd, faqLd } from '../../lib/seo';
+import TipsLink from '../tips/TipsLink.astro';
+import { PAGE_TIP_MATCH } from '../../lib/tips';
 
 interface Props { entry: CollectionEntry<'loans'>; others: CollectionEntry<'loans'>[] }
 const { entry, others } = Astro.props;
@@ -119,6 +121,8 @@ const jsonLd = [breadcrumbLd([{ name: '홈', href: abs('') }, { name: d.short, h
       <h2 id="sec-trust" class="sr">금리공감 이용 안내</h2>
       {d.trust?.length ? <ul class="trust">{d.trust.map((t) => <li>{t}</li>)}</ul> : <Ph name="신뢰 문구(지금 사실인 것만)" block />}
     </section>
+
+    <TipsLink match={PAGE_TIP_MATCH[`loans/${entry.id}`]} text="이 상품을 실제로 받은 분들의 꿀팁" />
 
     <!-- 6. 관련 글 -->
     <section aria-labelledby="sec-rel">

@@ -30,6 +30,8 @@ const lead = '공시 금리만으로는 알 수 없는 실제 경험을 모았�
         : <span class="soon">꿀팁 쓰기는 준비 중이에요</span>}
     </div>
 
+    <p class="filter" data-filter hidden><span data-filter-text></span> <a href={url('tips/')}>전체 보기</a></p>
+
     {products.length > 1 && (
       <div class="chips" role="group" aria-label="상품 구분">
         <button type="button" aria-pressed="true" data-p="">전체 <span>{tips.length}</span></button>
@@ -50,17 +52,33 @@ const lead = '공시 금리만으로는 알 수 없는 실제 경험을 모았�
 </BaseLayout>
 
 <script>
+  // 상품 칩 + 다른 화면에서 넘어온 조건(?product=&kind=&tag=&inst=, 비교표 '후기 N'·계산기 아래 한 줄)
+  import { readTipMatch, matchTip, matchLabel, type TipMatch } from '../../lib/tips';
   const root = document.querySelector<HTMLElement>('[data-tips]');
   const buttons = root ? [...root.querySelectorAll<HTMLButtonElement>('.chips button')] : [];
   const cards = root ? [...root.querySelectorAll<HTMLElement>('.cards li')] : [];
   const status = root?.querySelector('.status');
+  const filter = root?.querySelector<HTMLElement>('[data-filter]');
+  const of = (li: HTMLElement) => ({ product: li.dataset.product ?? '', kind: li.dataset.kind ?? '', tags: (li.dataset.tags ?? '').split(' ').filter(Boolean), institution: li.dataset.inst || null });
+
+  function apply(m: TipMatch, say: boolean) {
+    let n = 0;
+    for (const li of cards) { const show = matchTip(of(li), m); li.hidden = !show; if (show) n++; }
+    buttons.forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.p ?? '') === (m.product ?? '') && !m.kind && !m.tag && !m.inst)));
+    const extra = Boolean(m.kind || m.tag || m.inst);
+    if (filter) {
+      filter.hidden = !extra;
+      filter.querySelector('[data-filter-text]')!.textContent = extra ? `'${matchLabel(m)}' 꿀팁 ${n}개만 보고 있어요.${n ? '' : ' 아직 이 조건의 꿀팁이 없어요.'}` : '';
+    }
+    if (say && status) status.textContent = `${matchLabel(m) || '전체'} ${n}개`;
+  }
   for (const b of buttons) b.addEventListener('click', () => {
     const p = b.dataset.p ?? '';
-    buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    let n = 0;
-    for (const li of cards) { const show = !p || li.dataset.product === p; li.hidden = !show; if (show) n++; }
-    if (status) status.textContent = `${b.firstChild?.textContent?.trim() ?? ''} ${n}개`;
+    history.replaceState(null, '', p ? `?product=${p}` : location.pathname);
+    apply(p ? { product: p } : {}, true);
   });
+  const start = readTipMatch(location.search);
+  if (Object.keys(start).length && cards.length) apply(start, false);
 </script>
 
 <style>
@@ -73,6 +91,8 @@ const lead = '공시 금리만으로는 알 수 없는 실제 경험을 모았�
   .soon { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--muted); color: var(--sub); font-weight: 700; }
   .go { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--pri); color: var(--priInk); font-weight: 700; text-decoration: none; }
   .mine { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+  .filter { background: var(--priSoft); color: var(--ink); border-radius: var(--radius-sm); padding: 10px 14px; font-weight: 700; }
+  .filter a { margin-left: 6px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 20px; }
   .chips button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
   .chips button span { color: var(--sub); font-weight: 400; }

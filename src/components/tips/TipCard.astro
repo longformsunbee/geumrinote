@@ -8,7 +8,7 @@ const { tip: t } = Astro.props;
 const got = fmtTipRate(t.rate_got);
 const diff = rateDiff(t.rate_got, t.rate_before);
 ---
-<li class="tip" data-product={t.product} data-kind={t.kind}>
+<li class="tip" data-product={t.product} data-kind={t.kind} data-tags={t.tags.join(' ')} data-inst={t.institution ?? ''}>
   <a href={url(`tips/${t.id}/`)}>
     <span class="tags"><span class="kind">{kindLabel(t.kind)}</span><span class="prod">{productLabel(t.product)}</span></span>
     <b>{t.title}</b>

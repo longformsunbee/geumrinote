@@ -10,6 +10,8 @@ import SourceStamp from '../../components/SourceStamp.astro';
 import Button from '../../components/Button.astro';
 import { bankRates, TIER_IDS, TIER_LABEL, fmtDateKo, type TierId } from '../../lib/data';
 import { url } from '../../lib/nav';
+import { publicTips } from '../../lib/tipsData';
+import { RATES_TIP_PRODUCT, bankTipCounts, matchTip, tipsPath } from '../../lib/tips';
 
 const first = bankRates.products[0];
 const rows = first.banks
@@ -21,7 +23,17 @@ const barW = (v: number | null) => (v === null ? 0 : Math.max(6, ((v - mn + 0.3)
 const ini = (n: string) => n.replace(/^(NH|IBK|KB|Sh|SC|BNK|iM)/, '').slice(0, 1);
 const tiers = TIER_IDS.filter((t) => t !== 'avg') as Exclude<TierId, 'avg'>[];
 const disclosed = `${fmtDateKo(bankRates.disclosedAt)} 공시 · ${bankRates.basis.replace(/^(\d{4})-(\d{2})/, (_, y, m) => `${y}년 ${Number(m)}월`)} 기준`;
-const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_LABEL, tiers, payUrl: url('tools/payment/') });
+/* 금리 꿀팁 연결(설계안 1번): 표 아래 '이 상품 받은 분들의 꿀팁 N건'(1건 이상), 은행 옆 '후기 N'(2건 이상) */
+const allTips = await publicTips();
+const tipInfo = Object.fromEntries(bankRates.products.map((p) => {
+  const prod = RATES_TIP_PRODUCT[p.key];
+  if (!prod) return [p.key, null];
+  const n = allTips.filter((t) => matchTip(t, { product: prod })).length;
+  const banks = Object.fromEntries(Object.entries(bankTipCounts(allTips, prod)).map(([b, c]) => [b, { n: c, href: url(tipsPath({ product: prod, inst: b })) }]));
+  return [p.key, n ? { n, href: url(tipsPath({ product: prod })), banks } : null];
+})) as Record<string, { n: number; href: string; banks: Record<string, { n: number; href: string }> } | null>;
+const firstTips = tipInfo[first.key];
+const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_LABEL, tiers, payUrl: url('tools/payment/'), tips: tipInfo });
 ---
 <BaseLayout title="은행별 대출금리 비교 | 주택담보·전세·신용대출 신용점수 구간별 공시금리" description="은행연합회가 공시한 은행별 주택담보대출·전세대출·신용대출 금리를 신용점수 구간별로 비교하세요.">
   <div class="wrap section rt">
@@ -70,7 +82,7 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
         <tbody data-body>
           {rows.map((r) => (
             <tr class:list={{ low: r.rate === mn }} data-bank={r.name}>
-              <th scope="row"><button type="button" class="bank" data-open={r.name}><span class="ini" aria-hidden="true">{ini(r.name)}</span><span>{r.name}</span><span class="sr"> 상세 보기</span></button></th>
+              <th scope="row"><button type="button" class="bank" data-open={r.name}><span class="ini" aria-hidden="true">{ini(r.name)}</span><span>{r.name}</span><span class="sr"> 상세 보기</span></button>{firstTips?.banks[r.name] && <a class="rv" href={firstTips.banks[r.name].href}>후기 {firstTips.banks[r.name].n}</a>}</th>
               <td class="r num">{r.rate === null ? <span class="muted">취급 없음</span> : <><span class="rate">{r.rate.toFixed(2)}%</span>{r.rate === mn && <span class="sr"> (가장 낮음)</span>}</>}</td>
               <td class="r num hide-s" data-avgcol hidden>{r.rate === null ? '-' : `${r.rate.toFixed(2)}%`}</td>
               <td class="hide-s"><div class="barw" aria-hidden="true"><div class="bar" style={`width:${barW(r.rate)}%`}></div></div></td>
@@ -82,6 +94,7 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
     </div>
     <p class="summary num" id="rt-note">전체 평균 기준 금리 범위 {mn.toFixed(2)}% ~ {mx.toFixed(2)}% · {have.length}개 은행</p>
     <div class="sr" aria-live="polite" aria-atomic="true" data-live></div>
+    <p class="tipline" data-tipline hidden={!firstTips}><a href={firstTips?.href ?? url('tips/')}><span class="tag">금리 꿀팁</span><span>이 상품을 실제로 받은 분들의 꿀팁 <b data-tipn>{firstTips?.n ?? 0}건</b> 보기</span><span aria-hidden="true">→</span></a></p>
 
     <SourceStamp source={bankRates.source} sourceHref={bankRates.sourceUrl} date={disclosed} dateLabel="기준" next={bankRates.nextDisclosure} />
     <p class="notice">공시금리는 직전 1개월 동안 새로 나간 대출의 가중평균입니다. 실제 금리·한도는 금융회사 심사에 따라 다르며, 승인이나 상품 추천이 아닙니다.</p>
@@ -136,7 +149,8 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
   type Rate = number | null;
   interface Bank { name: string; rates: Record<string, Rate>; avgCreditScore: number | null }
   interface Product { key: string; title: string; banks: Bank[] }
-  interface Payload { products: Product[]; tierLabel: Record<string, string>; tiers: string[]; payUrl: string }
+  interface TipInfo { n: number; href: string; banks: Record<string, { n: number; href: string }> }
+  interface Payload { products: Product[]; tierLabel: Record<string, string>; tiers: string[]; payUrl: string; tips: Record<string, TipInfo | null> }
 
   const D: Payload = JSON.parse(document.getElementById('rates-data')!.textContent || '{}');
   const $ = <T extends Element>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
@@ -185,9 +199,13 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
     $('[data-arrow]').textContent = st.sortK === 'rate' ? (st.dir > 0 ? ' ↑' : ' ↓') : '';
 
     const avgHidden = st.view === 'avg' ? ' hidden' : '';
+    const TI = D.tips?.[st.prod] ?? null;
+    const tl = $<HTMLElement>('[data-tipline]');
+    tl.hidden = !TI;
+    if (TI) { tl.querySelector('a')!.setAttribute('href', TI.href); $('[data-tipn]').textContent = `${TI.n}건`; }
     $('[data-body]').innerHTML = have.concat(none).map((r) => `
       <tr class="${r.rate !== null && r.rate === mn ? 'low' : ''}" data-bank="${esc(r.name)}">
-        <th scope="row"><button type="button" class="bank" data-open="${esc(r.name)}"><span class="ini" aria-hidden="true">${esc(ini(r.name))}</span><span>${esc(r.name)}</span><span class="sr"> 상세 보기</span></button></th>
+        <th scope="row"><button type="button" class="bank" data-open="${esc(r.name)}"><span class="ini" aria-hidden="true">${esc(ini(r.name))}</span><span>${esc(r.name)}</span><span class="sr"> 상세 보기</span></button>${TI?.banks[r.name] ? `<a class="rv" href="${esc(TI.banks[r.name].href)}">후기 ${TI.banks[r.name].n}</a>` : ''}</th>
         <td class="r num">${r.rate === null ? '<span class="muted">취급 없음</span>' : `<span class="rate">${r.rate.toFixed(2)}%</span>${r.rate === mn ? '<span class="sr"> (가장 낮음)</span>' : ''}`}</td>
         <td class="r num hide-s" data-avgcol${avgHidden}>${r.avg === null ? '-' : r.avg.toFixed(2) + '%'}</td>
         <td class="hide-s"><div class="barw" aria-hidden="true"><div class="bar" style="width:${w(r.rate)}%"></div></div></td>
@@ -252,6 +270,7 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
     const t = e.target as HTMLElement;
     const btn = t.closest<HTMLElement>('[data-open]');
     const row = t.closest<HTMLElement>('tr[data-bank]');
+    if (t.closest('a.rv')) return;   // '후기 N'은 꿀팁 목록으로 이동
     if (btn) openDrawer(btn.dataset.open!, btn);
     else if (row) openDrawer(row.dataset.bank!, row.querySelector('[data-open]') as HTMLElement);
   });
@@ -285,6 +304,12 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
   .rt tbody tr { cursor: pointer; }
   .rt tbody tr:hover { background: var(--muted); }
   .rt .r { text-align: right; }
+  .rt .rv { margin-left: 8px; font-size: .75rem; font-weight: 700; color: var(--pri); background: var(--priSoft); border-radius: 999px; padding: 2px 8px; text-decoration: none; white-space: nowrap; }
+  .rt .tipline { margin: 12px 0; }
+  .rt .tipline a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--muted); color: var(--ink); text-decoration: none; font-weight: 700; }
+  .rt .tipline a > span:nth-child(2) { flex: 1; }
+  .rt .tipline b { color: var(--pri); }
+  .rt .tipline .tag { font-size: .8125rem; color: var(--pri); background: var(--priSoft); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
   .rt .bank { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; padding: 0; text-align: left; }
   .rt .ini { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; background: var(--muted); color: var(--sub); font-size: .8125rem; font-weight: 900; }
   .rt tbody tr:hover .ini { background: var(--card); }
