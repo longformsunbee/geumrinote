@@ -5,6 +5,7 @@ import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { url } from '../lib/nav';
 import { meta } from '../lib/data';
+import { publicTips } from '../lib/tipsData';
 
 const STATIC = [
   '', 'rates/', 'rates/indicators/', 'apt/', 'jeonse/', 'refi/', 'rates/weekly/', 'apply/', 'apply/join/', 'apply/partner/', 'redev/', 'redev/member/', 'redev/buyer/', 'redev/union/', 'find/', 'check/', 'tools/',
@@ -18,7 +19,10 @@ export const GET: APIRoute = async ({ site }) => {
   const loans = (await getCollection('loans')).sort((a, b) => a.data.order - b.data.order).map((e) => ({ path: `loans/${e.id}/`, lastmod: meta.checkedAt }));
   const art = async (k: 'guide' | 'qna') => (await getCollection(k)).filter((e) => !e.data.draft)
     .map((e) => ({ path: `${k}/${e.id}/`, lastmod: e.data.updatedAt ?? e.data.publishedAt }));
-  const pages: { path: string; lastmod?: string }[] = [...STATIC.map((path) => ({ path, lastmod: DATA_PAGES.has(path) ? meta.checkedAt : undefined })), ...loans, ...(await art('guide')), ...(await art('qna'))];
+  // 금리 꿀팁: 공개 글이 있을 때만 목록과 글 주소를 넣는다(빈 목록 화면은 noindex).
+  const tipRows = await publicTips();
+  const tips = tipRows.length ? [{ path: 'tips/' }, ...tipRows.map((t) => ({ path: `tips/${t.id}/`, lastmod: t.updated_at.slice(0, 10) }))] : [];
+  const pages: { path: string; lastmod?: string }[] = [...STATIC.map((path) => ({ path, lastmod: DATA_PAGES.has(path) ? meta.checkedAt : undefined })), ...loans, ...(await art('guide')), ...(await art('qna')), ...tips];
   const body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + pages.map((p) => `  <url><loc>${new URL(url(p.path), site).href}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ''}</url>`).join('\n')
     + '\n</urlset>\n';

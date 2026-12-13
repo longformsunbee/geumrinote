@@ -1,0 +1,146 @@
+---
+/* /tips/번호/ 금리 꿀팁 글 (설계안 2단계). 공개(검수 승인)된 글만 빌드 때 고정 주소로 만든다.
+   글쓴이가 쓴 내용은 Astro 가 글자 그대로(이스케이프) 넣는다. HTML 로 넣지 않는다. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { url } from '../../lib/nav';
+import { breadcrumbLd } from '../../lib/seo';
+import { publicTips } from '../../lib/tipsData';
+import {
+  kindLabel, productLabel, tagLabel, monthLabel, fmtTipRate, rateDiff, tipLd, PRODUCT_COMPARE, TIP_DISCLAIMER, type PublicTip,
+} from '../../lib/tips';
+
+export async function getStaticPaths() {
+  const tips = await publicTips();
+  return tips.map((tip) => ({ params: { id: String(tip.id) }, props: { tip } }));
+}
+interface Props { tip: PublicTip }
+const { tip: t } = Astro.props;
+const abs = (p: string) => new URL(url(p), Astro.site).href;
+const pageUrl = abs(`tips/${t.id}/`);
+const got = fmtTipRate(t.rate_got);
+const before = fmtTipRate(t.rate_before);
+const diff = rateDiff(t.rate_got, t.rate_before);
+const paras = t.body.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+const summary = (t.summary ?? '').split('\n').map((s) => s.trim().replace(/^[0-9]+[.)]\s*/, '')).filter(Boolean);
+const compare = PRODUCT_COMPARE[t.product] ?? PRODUCT_COMPARE.mortgage;
+const who = t.is_operator ? '운영자' : t.author?.nickname ?? '회원';
+const desc = `${t.one_liner} (${productLabel(t.product)} · ${monthLabel(t.base_month)})`;
+---
+<BaseLayout title={`${t.title} | 금리 꿀팁`} description={desc} ogType="article"
+  jsonLd={[tipLd(t, pageUrl), breadcrumbLd([{ name: '홈', href: abs('') }, { name: '금리 꿀팁', href: abs('tips/') }, { name: t.title, href: pageUrl }])]}>
+  <article class="wrap section tip">
+    <nav aria-label="이동 경로" class="crumb"><a href={url('')}>홈</a><span aria-hidden="true"> › </span><a href={url('tips/')}>금리 꿀팁</a></nav>
+    <p class="tags"><span class="kind">{kindLabel(t.kind)}</span><span class="prod">{productLabel(t.product)}</span>{t.tags.map((g) => <span class="tag">#{tagLabel(g)}</span>)}</p>
+    <h1>{t.title}</h1>
+    <p class="meta">
+      <span class:list={{ op: t.is_operator }}>{who}</span>
+      <span>{monthLabel(t.base_month)}</span>
+      {t.published_at && <time datetime={t.published_at}>{t.published_at.slice(0, 10).replaceAll('-', '.')} 공개</time>}
+    </p>
+
+    <p class="one">{t.one_liner}</p>
+
+    {(got || before || t.institution) && (
+      <dl class="rates">
+        {t.institution && <div><dt>금융회사</dt><dd>{t.institution}</dd></div>}
+        {before && <div><dt>기존 금리</dt><dd>{before}</dd></div>}
+        {got && <div><dt>받은 금리</dt><dd><strong>{got}</strong>{diff && <span class:list={['diff', diff.startsWith('+') ? 'up' : 'down']}> ({diff})</span>}</dd></div>}
+      </dl>
+    )}
+
+    {summary.length > 0 && (
+      <section class="sum" aria-labelledby="sum-h">
+        <h2 id="sum-h">운영자 3줄 요약</h2>
+        <ol>{summary.map((s) => <li>{s}</li>)}</ol>
+      </section>
+    )}
+
+    <div class="body">{paras.map((p) => <p>{p}</p>)}</div>
+
+    <p class="disc">{TIP_DISCLAIMER}</p>
+
+    <div class="act" data-emp data-tip={t.id} data-count={t.empathy_count}>
+      <button type="button" class="emp" aria-pressed="false"><span aria-hidden="true">♥</span> 공감해요 <b data-n>{t.empathy_count}</b></button>
+      <p class="msg" role="status" aria-live="polite"></p>
+    </div>
+
+    <nav class="next" aria-label="이어서 보기">
+      <a href={url(compare.href)}>{compare.label} →</a>
+      <a href={url('tips/')}>다른 꿀팁 보기 →</a>
+    </nav>
+  </article>
+</BaseLayout>
+
+<script>
+  import { READY, sb, currentUserId, errText } from '../../lib/sb';
+
+  const box = document.querySelector<HTMLElement>('[data-emp]');
+  const btn = box?.querySelector<HTMLButtonElement>('.emp');
+  const nEl = box?.querySelector<HTMLElement>('[data-n]');
+  const msg = box?.querySelector<HTMLElement>('.msg');
+  const tip = Number(box?.dataset.tip);
+  let count = Number(box?.dataset.count ?? 0);
+  let mine = false;
+  let busy = false;
+  const paint = () => { if (nEl) nEl.textContent = String(count); btn?.setAttribute('aria-pressed', String(mine)); };
+  const say = (s: string) => { if (msg) msg.textContent = s; };
+
+  (async () => {
+    if (!READY || !btn) return;
+    const uid = await currentUserId();
+    if (!uid) return;
+    const { data } = await sb().from('rate_tip_empathies').select('tip_id').eq('tip_id', tip).maybeSingle();
+    mine = Boolean(data);
+    paint();
+  })();
+
+  btn?.addEventListener('click', async () => {
+    if (busy) return;
+    if (!READY) return say('공감은 로그인 기능이 열리면 누를 수 있어요.');
+    const uid = await currentUserId();
+    if (!uid) return say('공감하려면 카카오 로그인이 필요해요. 로그인은 곧 열려요.');
+    busy = true;
+    const q = mine
+      ? sb().from('rate_tip_empathies').delete().eq('tip_id', tip).eq('user_id', uid)
+      : sb().from('rate_tip_empathies').insert({ tip_id: tip });
+    const { error } = await q;
+    busy = false;
+    if (error) return say(errText(error));
+    mine = !mine;
+    count = Math.max(0, count + (mine ? 1 : -1));
+    paint();
+    say(mine ? '공감했어요.' : '공감을 취소했어요.');
+  });
+</script>
+
+<style>
+  .tip { max-width: var(--narrow); }
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
+  .crumb a { color: var(--sub); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .kind, .prod, .tag { font-weight: 700; font-size: .8125rem; border-radius: 999px; padding: 2px 10px; }
+  .kind { background: var(--priSoft); color: var(--pri); }
+  .prod, .tag { background: var(--muted); color: var(--sub); }
+  h1 { line-height: 1.35; margin: 0 0 8px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--sub); font-size: .875rem; }
+  .op { color: var(--pri); font-weight: 700; }
+  .one { font-size: 1.125rem; font-weight: 700; background: var(--priSoft); border-radius: var(--radius); padding: 14px 18px; }
+  .rates { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+  .rates div { background: var(--muted); border-radius: var(--radius-sm); padding: 10px 16px; min-width: 120px; }
+  .rates dt { font-size: .8125rem; color: var(--sub); }
+  .rates dd { margin: 2px 0 0; font-weight: 700; }
+  .rates strong { font-size: 1.25rem; }
+  .diff.down { color: var(--down); }
+  .diff.up { color: var(--up); }
+  .sum { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; margin: 0 0 16px; }
+  .sum h2 { font-size: 1rem; margin: 0 0 6px; }
+  .sum ol { margin: 0; padding-left: 1.4em; }
+  .body p { line-height: 1.8; white-space: pre-line; }
+  .disc { font-size: .875rem; color: var(--sub); background: var(--muted); border-radius: var(--radius-sm); padding: 10px 14px; }
+  .act { margin: 20px 0; }
+  .emp { min-height: 48px; padding: 0 22px; border-radius: 999px; border: 1.5px solid light-dark(#c2413a, #ff8a7a); background: var(--bg); color: light-dark(#c2413a, #ff8a7a); font: inherit; font-weight: 700; cursor: pointer; }
+  .emp[aria-pressed='true'] { background: light-dark(#c2413a, #ff8a7a); color: light-dark(#ffffff, #1f0b08); }
+  .msg { min-height: 1.5em; font-size: .875rem; color: var(--sub); }
+  .next { display: flex; flex-wrap: wrap; gap: 4px 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .next a { display: inline-flex; min-height: 44px; align-items: center; font-weight: 700; }
+</style>

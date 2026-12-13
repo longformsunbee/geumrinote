@@ -109,3 +109,30 @@ describe('DB 규칙과 화면 규칙이 같다', () => {
     expect(rows).toEqual(TIP_BLOCK_RULES.map((r) => ({ label: r.label, on: r.on, re: r.re })));
   });
 });
+
+describe('화면 표시', () => {
+  it('기준 월·금리·차이', async () => {
+    const { monthLabel, fmtTipRate, rateDiff } = await import('../src/lib/tips');
+    expect(monthLabel('2026-11-01')).toBe('2026년 11월 기준');
+    expect(fmtTipRate('3.8')).toBe('3.80%');
+    expect(fmtTipRate(null)).toBeNull();
+    expect(rateDiff(3.85, '4.25')).toBe('−0.40%p');
+    expect(rateDiff(4.5, 4.1)).toBe('+0.40%p');
+    expect(rateDiff(4.1, 4.1)).toBeNull();
+    expect(rateDiff(4.1, null)).toBeNull();
+  });
+  it('정렬과 구조화 데이터', async () => {
+    const { sortTips, topTips, tipLd } = await import('../src/lib/tips');
+    const base = { kind: 'refi', product: 'mortgage', base_month: '2026-11-01', tags: ['refi'], title: 't', one_liner: 'o', body: 'b',
+      institution: null, rate_got: null, rate_before: null, summary: null, is_operator: false, created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:00:00Z', author: { nickname: '입주민1' } };
+    const a = { ...base, id: 1, empathy_count: 5, published_at: '2026-12-02T00:00:00Z' };
+    const b = { ...base, id: 2, empathy_count: 1, published_at: '2026-12-03T00:00:00Z' };
+    expect(sortTips([a, b]).map((t) => t.id)).toEqual([2, 1]);
+    expect(topTips([a, b], 1).map((t) => t.id)).toEqual([1]);
+    const ld = tipLd(a, 'https://rate.bankapt.co.kr/tips/1/');
+    expect(ld['@type']).toBe('DiscussionForumPosting');
+    expect(ld.author.name).toBe('입주민1');
+    expect(ld.interactionStatistic.userInteractionCount).toBe(5);
+  });
+});

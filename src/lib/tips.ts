@@ -179,3 +179,72 @@ export function validateTip(x: TipInput, now: Date = new Date()): string[] {
   if (hit.length) e.push(`올릴 수 없는 내용이 있어요: ${hit.join(', ')}`);
   return e;
 }
+
+// ───────── 화면용 (2단계: /tips/ 목록·글) ─────────
+
+/** 빌드 때 공개 글로 읽어 오는 모양(supabase rate_tips + 글쓴이 닉네임) */
+export interface PublicTip {
+  id: number; kind: string; product: string; base_month: string; tags: string[];
+  title: string; one_liner: string; body: string; institution: string | null;
+  rate_got: number | string | null; rate_before: number | string | null;
+  summary: string | null; is_operator: boolean; empathy_count: number;
+  created_at: string; updated_at: string; published_at: string | null;
+  author: { nickname: string } | null;
+}
+
+const lab = (list: readonly { v: string; label: string }[], v: string) => list.find((x) => x.v === v)?.label ?? v;
+export const kindLabel = (v: string) => lab(TIP_KINDS, v);
+export const productLabel = (v: string) => lab(TIP_PRODUCTS, v);
+export const tagLabel = (v: string) => lab(TIP_TAGS, v);
+
+/** '2026-11-01' → '2026년 11월 기준' */
+export const monthLabel = (d: string): string => {
+  const m = /^(\d{4})-(\d{2})/.exec(d ?? '');
+  return m ? `${m[1]}년 ${Number(m[2])}월 기준` : '';
+};
+/** 3.8 → '3.80%' (없으면 null) */
+export const fmtTipRate = (v: number | string | null | undefined): string | null => {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? `${n.toFixed(2)}%` : null;
+};
+/** 기존 금리 → 받은 금리 차이(%p). 둘 다 있을 때만 */
+export const rateDiff = (got: number | string | null, before: number | string | null): string | null => {
+  if (got == null || before == null || got === '' || before === '') return null;
+  const d = Math.round((Number(got) - Number(before)) * 100) / 100;
+  if (!Number.isFinite(d) || d === 0) return null;
+  return `${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}%p`;
+};
+
+/** 상품 구분별로 이어 볼 금리 비교 화면(사이트 안 주소) */
+export const PRODUCT_COMPARE: Record<string, { href: string; label: string }> = {
+  mortgage: { href: 'loans/mortgage/', label: '주택담보대출 금리 비교' },
+  jeonse: { href: 'loans/jeonse/', label: '전세대출 금리 비교' },
+  policy: { href: 'loans/policy/', label: '정책대출 금리 비교' },
+  deposit: { href: 'rates/', label: '금리 비교' },
+  etc_secured: { href: 'rates/', label: '금리 비교' },
+};
+
+/** 목록 순서: 공개된 때 최신순(같으면 번호 큰 순) */
+export const sortTips = (xs: PublicTip[]): PublicTip[] =>
+  [...xs].sort((a, b) => (b.published_at ?? b.created_at).localeCompare(a.published_at ?? a.created_at) || b.id - a.id);
+
+/** 공감 많은 순(같으면 최신) — 홈 띠·비교 화면 연결에 쓴다 */
+export const topTips = (xs: PublicTip[], n = 3): PublicTip[] =>
+  sortTips(xs).sort((a, b) => b.empathy_count - a.empathy_count).slice(0, n);
+
+/** 글 화면 구조화 데이터(DiscussionForumPosting). 기준 월·공감 수를 함께 싣는다. */
+export function tipLd(t: PublicTip, pageUrl: string) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'DiscussionForumPosting',
+    headline: t.title,
+    text: `${t.one_liner}\n\n${t.body}`,
+    url: pageUrl,
+    datePublished: t.published_at ?? t.created_at,
+    dateModified: t.updated_at,
+    author: { '@type': 'Person', name: t.author?.nickname ?? '회원' },
+    about: [productLabel(t.product), kindLabel(t.kind), monthLabel(t.base_month)].filter(Boolean),
+    interactionStatistic: { '@type': 'InteractionCounter', interactionType: 'https://schema.org/LikeAction', userInteractionCount: t.empathy_count },
+  };
+}

@@ -1,0 +1,47 @@
+---
+/* 금리 꿀팁 카드 (목록·홈 띠·비교 화면 아래에 같이 쓴다) */
+import { url } from '../../lib/nav';
+import { kindLabel, productLabel, monthLabel, fmtTipRate, rateDiff, type PublicTip } from '../../lib/tips';
+
+interface Props { tip: PublicTip }
+const { tip: t } = Astro.props;
+const got = fmtTipRate(t.rate_got);
+const diff = rateDiff(t.rate_got, t.rate_before);
+---
+<li class="tip" data-product={t.product} data-kind={t.kind}>
+  <a href={url(`tips/${t.id}/`)}>
+    <span class="tags"><span class="kind">{kindLabel(t.kind)}</span><span class="prod">{productLabel(t.product)}</span></span>
+    <b>{t.title}</b>
+    <span class="one">{t.one_liner}</span>
+    {(got || t.institution) && (
+      <span class="rate">
+        {t.institution && <span>{t.institution}</span>}
+        {got && <strong>{got}</strong>}
+        {diff && <span class:list={["diff", diff.startsWith("+") ? "up" : "down"]}>{diff}</span>}
+      </span>
+    )}
+    <span class="meta">
+      <span>{t.is_operator ? '운영자' : t.author?.nickname ?? '회원'}</span>
+      <span>{monthLabel(t.base_month)}</span>
+      <span class="heart" aria-label={`공감 ${t.empathy_count}`}>♥ {t.empathy_count}</span>
+    </span>
+  </a>
+</li>
+
+<style>
+  .tip a { display: grid; gap: 8px; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; text-decoration: none; color: var(--ink); }
+  .tip a:hover b { text-decoration: underline; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .kind, .prod { font-weight: 700; font-size: .8125rem; border-radius: 999px; padding: 2px 10px; }
+  .kind { background: var(--priSoft); color: var(--pri); }
+  .prod { background: var(--muted); color: var(--sub); }
+  b { font-size: 1.0625rem; line-height: 1.4; }
+  .one { color: var(--sub); font-size: .9375rem; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rate { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: .9375rem; }
+  .rate strong { font-size: 1.125rem; }
+  .diff { font-weight: 700; }
+  .diff.down { color: var(--down); }
+  .diff.up { color: var(--up); }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--sub); font-size: .8125rem; }
+  .heart { color: light-dark(#c2413a, #ff8a7a); font-weight: 700; margin-left: auto; }
+</style>

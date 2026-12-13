@@ -1,0 +1,79 @@
+---
+/* /tips/ 금리 꿀팁 목록 (설계안 docs/TIPS_COMMUNITY_PLAN.md 2단계)
+   빌드 때 공개(검수 승인)된 글만 읽어 정적 페이지로 만든다. 글이 없으면 빈 상태 안내만 보이고 검색에서 뺀다. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TipCard from '../../components/tips/TipCard.astro';
+import { url } from '../../lib/nav';
+import { breadcrumbLd } from '../../lib/seo';
+import { publicTips } from '../../lib/tipsData';
+import { sortTips, TIP_PRODUCTS, TIP_DISCLAIMER } from '../../lib/tips';
+
+const tips = sortTips(await publicTips());
+const products = TIP_PRODUCTS.map((p) => ({ ...p, n: tips.filter((t) => t.product === p.v).length })).filter((x) => x.n > 0);
+const abs = (p: string) => new URL(url(p), Astro.site).href;
+const lead = '공시 금리만으로는 알 수 없는 실제 경험을 모았어요. 대환 후기, 정책대출 활용, 실제로 받은 금리를 회원들이 나누고 운영자가 검수한 뒤 올립니다.';
+---
+<BaseLayout title="금리 꿀팁 | 실제로 받은 사람들의 금리 경험" description={lead} noindex={tips.length === 0}
+  jsonLd={[breadcrumbLd([{ name: '홈', href: abs('') }, { name: '금리 꿀팁', href: abs('tips/') }])]}>
+  <div class="wrap section tl" data-tips>
+    <nav aria-label="이동 경로" class="crumb"><a href={url('')}>홈</a><span aria-hidden="true"> › </span><span aria-current="page">금리 꿀팁</span></nav>
+    <h1>금리는 비교하고,<br />실제로 받은 사람들의 꿀팁까지</h1>
+    <p class="lead">{lead}</p>
+    <p class="note">{TIP_DISCLAIMER} 금리 비교는 <a href={url('rates/')}>금리비교</a>에서 확인하세요.</p>
+
+    <div class="write">
+      <span>내 경험도 나누고 싶다면</span>
+      <span class="soon">꿀팁 쓰기는 준비 중이에요</span>
+    </div>
+
+    {products.length > 1 && (
+      <div class="chips" role="group" aria-label="상품 구분">
+        <button type="button" aria-pressed="true" data-p="">전체 <span>{tips.length}</span></button>
+        {products.map((p) => <button type="button" aria-pressed="false" data-p={p.v}>{p.label} <span>{p.n}</span></button>)}
+      </div>
+    )}
+
+    {tips.length === 0 ? (
+      <div class="empty">
+        <p><b>아직 공개된 꿀팁이 없어요.</b></p>
+        <p>대환, 정책대출, 실제로 받은 금리처럼 직접 겪은 경험이 모이면 이곳에 올라와요. 모든 글은 운영자가 확인한 뒤에 공개돼요.</p>
+      </div>
+    ) : (
+      <ul class="cards">{tips.map((t) => <TipCard tip={t} />)}</ul>
+    )}
+    <p class="status" role="status" aria-live="polite"></p>
+  </div>
+</BaseLayout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-tips]');
+  const buttons = root ? [...root.querySelectorAll<HTMLButtonElement>('.chips button')] : [];
+  const cards = root ? [...root.querySelectorAll<HTMLElement>('.cards li')] : [];
+  const status = root?.querySelector('.status');
+  for (const b of buttons) b.addEventListener('click', () => {
+    const p = b.dataset.p ?? '';
+    buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    let n = 0;
+    for (const li of cards) { const show = !p || li.dataset.product === p; li.hidden = !show; if (show) n++; }
+    if (status) status.textContent = `${b.firstChild?.textContent?.trim() ?? ''} ${n}개`;
+  });
+</script>
+
+<style>
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
+  .crumb a { color: var(--sub); }
+  h1 { line-height: 1.35; }
+  .lead { color: var(--sub); max-width: 62ch; }
+  .note { font-size: .875rem; color: var(--sub); background: var(--muted); border-radius: var(--radius-sm); padding: 10px 14px; max-width: 72ch; }
+  .write { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 18px 0; }
+  .soon { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--muted); color: var(--sub); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 20px; }
+  .chips button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+  .chips button span { color: var(--sub); font-weight: 400; }
+  .chips button[aria-pressed='true'] { background: var(--pri); border-color: var(--pri); color: var(--priInk); }
+  .chips button[aria-pressed='true'] span { color: inherit; }
+  .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .empty { background: var(--muted); border-radius: var(--radius); padding: 20px 22px; }
+  .empty p { margin: 0 0 6px; }
+  .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
