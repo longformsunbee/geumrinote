@@ -1,0 +1,159 @@
+---
+/* 홈 첫 방문 소개 '왜 금리공감인가?' (2026-12-13 대표님 요청·문구 승인).
+   - 홈(/)에만 붙인다. 안쪽 페이지로 바로 들어온 사람은 가리지 않는다.
+   - 처음 본 순간 localStorage(gg-intro-seen)에 표시하고, 두 번째 방문부터는 보이지 않는다.
+   - HTML 에는 hidden 으로 들어가 검색엔진·JS 꺼진 브라우저에는 원래 홈이 그대로 보인다.
+   - 주소에 ?intro=1 을 붙이면 본 적이 있어도 다시 보인다(확인용).
+   - '건너뛰기'는 늘 보인다. Esc 도 건너뛰기. 움직임 효과 없음(GUIDE: 애니메이션 금지).
+   - 아직 없는 기능은 '준비 중'으로 적는다. 기능을 열면 INTRO_FEATURES 의 ready 를 바꾼다. */
+import { INTRO_FEATURES, INTRO_STEPS } from '../../lib/intro';
+---
+<div class="wi" id="why-intro" role="dialog" aria-modal="true" aria-labelledby="wi-h1" hidden data-wi>
+  <div class="box">
+    <div class="top">
+      <span class="logo"><span class="mark" aria-hidden="true">%</span>금리공감</span>
+      <button type="button" class="wi-skip" data-wi-skip>건너뛰기</button>
+    </div>
+
+    <section class="step" data-step="0">
+      <p class="eyebrow">처음 오셨나요?</p>
+      <h2 id="wi-h1" class="big">왜 <span class="hl">금리공감</span>일까요?</h2>
+    </section>
+
+    <section class="step" data-step="1" hidden>
+      <h2 class="mid">금리 비교해 주는 사이트는 많죠.</h2>
+      <p>은행 앱도, 비교 플랫폼도 금리 숫자를 보여 줍니다.</p>
+    </section>
+
+    <section class="step" data-step="2" hidden>
+      <h2 class="mid">금리공감도 당연히<br />금리를 비교해 드려요.</h2>
+      <p>은행연합회·한국은행 공시를 매일 확인해서 보여 드립니다.</p>
+      <p>그런데 공시 금리와 내가 실제로 받는 금리는 다를 때가 많아요.<br />그 차이를 메워 주는 건 같은 고민을 먼저 겪은 사람들의 경험입니다.</p>
+      <p class="so">그래서 <span class="hl">금리공감</span>입니다.</p>
+    </section>
+
+    <section class="step" data-step="3" hidden>
+      <h2 class="mid">금리공감에서는 이렇게 공감해요</h2>
+      <ul class="feat">
+        {INTRO_FEATURES.map((f) => (
+          <li class={f.ready ? 'on' : 'soon'}>
+            <span class="ic" aria-hidden="true">{f.ready ? '♥' : '♡'}</span>
+            <span><b>{f.name}</b>{!f.ready && <em>준비 중</em>}<small>{f.desc}</small></span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="step" data-step="4" hidden>
+      <p class="heart" aria-hidden="true">♥</p>
+      <h2 class="mid">이제 금리 비교도 하고,<br />공감도 해 볼까요?</h2>
+    </section>
+
+    <div class="foot">
+      <ol class="dots" aria-label="진행">
+        {Array.from({ length: INTRO_STEPS }, (_, i) => <li data-dot={i} aria-current={i === 0 ? 'step' : undefined}><span class="sr">{i + 1}단계</span></li>)}
+      </ol>
+      <div class="btns">
+        <button type="button" class="prev" data-wi-prev hidden>이전</button>
+        <button type="button" class="next" data-wi-next>다음</button>
+        <button type="button" class="go" data-wi-go hidden><span aria-hidden="true">♥</span> 금리공감 시작하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script is:inline>
+  // 첫 그림이 그려지기 전에 결정해서 홈이 잠깐 보였다가 가려지는 일을 막는다.
+  (function () {
+    var el = document.getElementById('why-intro');
+    var force = /[?&]intro=1(&|$)/.test(location.search);
+    var seen = null;
+    try { seen = localStorage.getItem('gg-intro-seen'); } catch (e) { seen = '1'; }
+    if (el && (force || !seen)) {
+      el.hidden = false;
+      document.documentElement.classList.add('wi-open');
+      try { localStorage.setItem('gg-intro-seen', new Date().toISOString().slice(0, 10)); } catch (e) {}
+    }
+  })();
+</script>
+
+<script>
+  const el = document.querySelector<HTMLElement>('[data-wi]');
+  if (el && !el.hidden) {
+    const steps = [...el.querySelectorAll<HTMLElement>('[data-step]')];
+    const dots = [...el.querySelectorAll<HTMLElement>('[data-dot]')];
+    const prev = el.querySelector<HTMLButtonElement>('[data-wi-prev]')!;
+    const next = el.querySelector<HTMLButtonElement>('[data-wi-next]')!;
+    const go = el.querySelector<HTMLButtonElement>('[data-wi-go]')!;
+    const last = steps.length - 1;
+    let at = 0;
+    const show = (i: number) => {
+      at = Math.max(0, Math.min(last, i));
+      steps.forEach((s, k) => { s.hidden = k !== at; });
+      dots.forEach((d, k) => { if (k === at) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
+      prev.hidden = at === 0;
+      next.hidden = at === last;
+      go.hidden = at !== last;
+      (at === last ? go : next).focus();
+    };
+    const close = () => {
+      el.hidden = true;
+      document.documentElement.classList.remove('wi-open');
+      if (/[?&]intro=1/.test(location.search)) history.replaceState(null, '', location.pathname);
+      document.getElementById('main')?.focus();
+    };
+    next.addEventListener('click', () => show(at + 1));
+    prev.addEventListener('click', () => show(at - 1));
+    go.addEventListener('click', close);
+    el.querySelector('[data-wi-skip]')!.addEventListener('click', close);
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') close();
+      if (e.key === 'Tab') { // 소개 화면 안에서만 이동
+        const f = [...el.querySelectorAll<HTMLElement>('button:not([hidden])')].filter((b) => !b.closest('[hidden]'));
+        const i = f.indexOf(document.activeElement as HTMLElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
+    });
+    show(0);
+  }
+</script>
+
+<style>
+  :global(html.wi-open), :global(html.wi-open body) { overflow: hidden; }
+  .wi { position: fixed; inset: 0; z-index: 1000; background: #0e5a4a; color: #fff; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); overflow-y: auto; }
+  .wi[hidden] { display: none; }
+  .box { width: 100%; max-width: 560px; min-height: min(640px, 100%); display: grid; grid-template-rows: auto 1fr auto; gap: 24px; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 900; font-size: 1.25rem; }
+  .mark { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #fff; color: #0e5a4a; font-weight: 900; }
+  .wi-skip { min-height: 44px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px; background: none; color: #fff; font: 700 .9375rem var(--font); cursor: pointer; }
+  .step { align-self: center; display: grid; gap: 14px; }
+  .step[hidden] { display: none; }
+  .eyebrow { margin: 0; color: #d6efe8; font-weight: 700; }
+  .big { margin: 0; font-size: clamp(2.25rem, 9vw, 3.25rem); line-height: 1.25; color: #fff; }
+  .mid { margin: 0; font-size: clamp(1.625rem, 6.5vw, 2.25rem); line-height: 1.3; color: #fff; }
+  .step p { margin: 0; color: #e6f5f0; font-size: 1.0625rem; line-height: 1.7; }
+  .hl { color: #ffd166; }
+  .step .so { font-size: 1.375rem; font-weight: 900; color: #fff; margin-top: 6px; }
+  .feat { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .feat li { display: flex; gap: 12px; align-items: flex-start; background: rgba(255, 255, 255, .08); border-radius: 14px; padding: 12px 14px; }
+  .feat .ic { flex-shrink: 0; width: 28px; font-size: 1.25rem; line-height: 1.4; color: #ff8fa3; text-align: center; }
+  .feat .soon .ic { color: #cfe6df; }
+  .feat b { font-size: 1.0625rem; }
+  .feat em { font-style: normal; font-size: .75rem; font-weight: 700; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .18); color: #fff; vertical-align: 2px; }
+  .feat small { display: block; color: #d6efe8; font-size: .9375rem; margin-top: 2px; }
+  .feat .soon b { color: #e6f5f0; }
+  .step .heart { margin: 0; font-size: 4rem; line-height: 1; color: #ff8fa3; }
+  .foot { display: grid; gap: 16px; }
+  .dots { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; justify-content: center; }
+  .dots li { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .35); }
+  .dots li[aria-current] { width: 24px; border-radius: 4px; background: #ffd166; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .btns { display: flex; gap: 10px; }
+  .btns button { min-height: 56px; border-radius: 999px; font: 700 1.0625rem var(--font); cursor: pointer; }
+  .btns button[hidden] { display: none; }
+  .prev { flex: 0 0 auto; padding: 0 20px; border: 1px solid rgba(255, 255, 255, .5); background: none; color: #fff; }
+  .next, .go { flex: 1; border: 0; background: #fff; color: #0e5a4a; }
+  .go span { color: #e5484d; }
+  .wi button:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+</style>
