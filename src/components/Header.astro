@@ -20,7 +20,7 @@ const HELP = [
 ---
 <header class:list={['hd', { preview }]} data-hd={!preview ? '' : undefined} data-print="hide">
   <div class="wrap row">
-    <a class="logo" href={url('')}><span class="mark" aria-hidden="true">%</span>금리공감</a>
+    <a class="logo" href={url('')}><svg class="mark" viewBox="0 0 48 44" aria-hidden="true"><path d="M26 12h10a10 10 0 0 1 10 10v6a10 10 0 0 1-4.6 8.4l.4 6.4-7.8-4.8H26a10 10 0 0 1-10-10v-6a10 10 0 0 1 10-10z" fill="#6EDCC0"/><path d="M12 2h12a10 10 0 0 1 10 10v8a10 10 0 0 1-10 10H13.6l-7.8 4.8.4-6.4A10 10 0 0 1 2 20v-8A10 10 0 0 1 12 2z" fill="#0E9470"/><circle cx="12.4" cy="10.6" r="3.2" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="23.6" cy="21.4" r="3.2" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M25.2 7.6 10.8 24.4" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg><span class="wm">금리<b>공감</b></span></a>
     <nav class="main" aria-label={preview ? '주 메뉴 (미리보기)' : '주 메뉴'}>
       <ul>
         {MAIN_NAV.map((i, k) => (
@@ -121,10 +121,9 @@ const HELP = [
     display: flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap;
     font-weight: 900; font-size: 1.25rem; color: var(--ink); text-decoration: none;
   }
-  .mark {
-    width: 1.875rem; height: 1.875rem; border-radius: 9px; flex-shrink: 0;
-    background: var(--brand); color: var(--priInk); display: grid; place-items: center; font-size: 1rem;
-  }
+  .mark { width: 2.25rem; height: auto; flex-shrink: 0; }
+  .wm { color: light-dark(#21303a, var(--ink)); letter-spacing: -.02em; }
+  .wm b { color: light-dark(#0E9470, #3fd3a8); font-weight: 900; }
   .main ul { display: flex; gap: 20px; list-style: none; margin: 0; padding: 0; }
   .main li.sep { border-left: 1px solid var(--line); padding-left: 20px; }
   .main a {
