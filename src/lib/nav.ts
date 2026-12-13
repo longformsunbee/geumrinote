@@ -29,6 +29,7 @@ export const CAT_NAV_COUNT = 5;
 export const TAB_NAV = [
   { href: '', label: '홈', icon: 'home' },
   { href: 'rates/', label: '금리', icon: 'rate' },
+  { href: 'gonggam/', label: '공감', icon: 'heart' },   // 2026-12-13 두 문: 공감 모음
   { href: 'apply/', label: '청약', icon: 'apply' },
   { href: 'tools/', label: '계산기', icon: 'calc' },
   { href: 'consult/', label: '상담', icon: 'chat' },

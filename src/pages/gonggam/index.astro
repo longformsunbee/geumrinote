@@ -1,0 +1,147 @@
+---
+/* /gonggam/ 공감 모음 (2026-12-13 대표님 아이디어: 첫 화면 '공감하러 가기'가 오는 곳).
+   '왜 금리공감인가'를 짧게 말하고, 공감 기능 다섯 개를 한 화면에 모은다.
+   숫자(꿀팁 수)는 빌드 때, 투표·받은 금리·같은 고민 순위는 화면에서 Supabase 에 바로 묻는다(공개용 숫자만). */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import WeeklyPoll from '../../components/WeeklyPoll.astro';
+import TipCard from '../../components/tips/TipCard.astro';
+import { url } from '../../lib/nav';
+import { getCollection } from 'astro:content';
+import { latest as week, issues } from '../../lib/weekly';
+import { publicTips } from '../../lib/tipsData';
+import { topTips } from '../../lib/tips';
+import { sameWorryKey, SAME_WORRY_SHOW_MIN } from '../../lib/sameWorry';
+import { RECEIVED_PRODUCTS, RECEIVED_SHOW_MIN } from '../../lib/received';
+
+const allTips = await publicTips();
+const tips = topTips(allTips, 2);
+// '같은 고민' 순위: 글 열쇠 → 제목·주소
+const pages = Object.fromEntries((await Promise.all((['qna', 'guide'] as const).map(async (kind) =>
+  (await getCollection(kind)).filter((e) => !e.data.draft).map((e) => [sameWorryKey(kind, e.id), { title: e.data.title, href: url(`${kind}/${e.id}/`) }])))).flat());
+const prodLabels = Object.fromEntries(RECEIVED_PRODUCTS.map((p) => [p.v, p.label]));
+---
+<BaseLayout title="공감 | 실제로 받은 금리·체감 투표·금리 꿀팁 | 금리공감"
+  description="공시 금리만으로는 알 수 없는 것들. 회원이 실제로 받은 금리 범위, 이번 주 금리 체감 투표, 검수한 금리 꿀팁, 많이 공감한 질문을 한곳에 모았습니다.">
+  <section class="hero">
+    <div class="wrap">
+      <span class="tag">♥ 공감</span>
+      <h1>금리, 같이 공감해요</h1>
+      <p class="lead">금리 비교 사이트는 많지만, 공시 금리와 내가 실제로 받는 금리는 다를 때가 많아요. 그 차이를 메워 주는 건 같은 고민을 먼저 겪은 사람들의 경험입니다. <b>그래서 금리공감입니다.</b></p>
+      <p class="sw"><a href={url('rates/')}>금리 비교하러 가기<span aria-hidden="true"> →</span></a></p>
+    </div>
+  </section>
+
+  <div class="wrap gg">
+    <section class="box" aria-labelledby="gg-recv" data-recv data-labels={JSON.stringify(prodLabels)} data-min={RECEIVED_SHOW_MIN}>
+      <div class="bh"><span class="no">1</span><div><h2 id="gg-recv">나도 이 금리 받았어요</h2><p>회원이 실제로 받은 금리를 은행별로 모아요. {RECEIVED_SHOW_MIN}명 이상 모인 은행만 가운데 절반 범위로 보여 드려요.</p></div></div>
+      <ul class="rl" data-recv-list><li class="muted">불러오는 중…</li></ul>
+      <p class="acts"><a class="pri" href={url('rates/received/')}>♥ 내가 받은 금리 남기기</a><a href={url('rates/')}>금리비교 표에서 보기</a></p>
+      <p class="fine">회원이 남긴 값을 모은 참고 자료이며 공시 금리가 아닙니다.</p>
+    </section>
+
+    <section class="box poll" aria-label="이번 주 체감 투표">
+      <div class="bh"><span class="no">2</span><div><h2>이번 주 체감 투표</h2><p>내가 느낀 금리와 실제 공시 변화를 나란히 봐요. <a href={url('rates/weekly/')}>주간 금리 브리핑 보기</a></p></div></div>
+      <WeeklyPoll issue={week} prev={issues[1]} />
+    </section>
+
+    <section class="box" aria-labelledby="gg-tips">
+      <div class="bh"><span class="no">3</span><div><h2 id="gg-tips">금리 꿀팁</h2><p>실제로 금리를 받은 사람들의 경험을 운영자가 확인한 뒤 올려요.{allTips.length > 0 && ` 지금 ${allTips.length}개.`}</p></div></div>
+      {tips.length > 0 ? <ul class="tc">{tips.map((t) => <TipCard tip={t} />)}</ul> : <p class="muted">첫 꿀팁을 기다리고 있어요. 대환·우대금리·정책대출 경험을 나눠 주세요.</p>}
+      <p class="acts"><a class="pri" href={url('tips/write/')}>꿀팁 쓰기</a><a href={url('tips/')}>꿀팁 모두 보기</a></p>
+    </section>
+
+    <section class="box" aria-labelledby="gg-worry" data-worry data-pages={JSON.stringify(pages)} data-min={SAME_WORRY_SHOW_MIN}>
+      <div class="bh"><span class="no">4</span><div><h2 id="gg-worry">나도 같은 고민이에요</h2><p>Q&amp;A·가이드 글 끝의 '나도 같은 고민이에요'가 많이 눌린 질문이에요. 많이 모인 고민은 다음 Q&amp;A로 답해 드려요.</p></div></div>
+      <ol class="wl" data-worry-list><li class="muted">불러오는 중…</li></ol>
+      <p class="acts"><a href={url('qna/')}>Q&amp;A 보러 가기</a><a href={url('guide/')}>가이드 보러 가기</a></p>
+    </section>
+
+    <section class="box soon" aria-labelledby="gg-wait">
+      <div class="bh"><span class="no">5</span><div><h2 id="gg-wait">같이 기다려요 <em>준비 중</em></h2><p>기다리는 금리가 내려가면 알려 드리는 기능을 준비하고 있어요.</p></div></div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  const SB = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
+  const KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
+  const H: Record<string, string> = KEY ? { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' } : {};
+  const li = (cls: string, ...kids: (Node | string)[]) => { const e = document.createElement('li'); if (cls) e.className = cls; e.append(...kids); return e; };
+  const el = (tag: string, cls: string, text: string) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; };
+
+  // 1. 받은 금리: 5명 이상 모인 은행의 가운데 절반 범위
+  const rbox = document.querySelector<HTMLElement>('[data-recv]');
+  if (rbox) {
+    const list = rbox.querySelector<HTMLElement>('[data-recv-list]')!;
+    const labels = JSON.parse(rbox.dataset.labels ?? '{}') as Record<string, string>;
+    const empty = () => list.replaceChildren(li('muted', `아직 ${rbox.dataset.min}명 이상 모인 은행이 없어요. 대출을 받으셨다면 첫 금리를 남겨 주세요.`));
+    if (!SB || !KEY) empty();
+    else fetch(`${SB}/rest/v1/rpc/rate_received_ranges`, { method: 'POST', headers: H, body: '{}' })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: { product: string; bank: string; n: number; lo: number; hi: number }[]) => {
+        if (!rows.length) return empty();
+        rows.sort((a, b) => b.n - a.n);
+        const f = (v: number) => Number(v).toFixed(2);
+        list.replaceChildren(...rows.slice(0, 8).map((r) => li('', el('span', 'p', labels[r.product] ?? r.product), el('span', 'b', r.bank),
+          el('b', 'v num', f(r.lo) === f(r.hi) ? `${f(r.lo)}%` : `${f(r.lo)}~${f(r.hi)}%`), el('span', 'n muted', `${r.n}명`))));
+      })
+      .catch(empty);
+  }
+
+  // 4. 같은 고민 순위: 공개 숫자(rate_page_empathy_counts) 중 보이는 기준 이상만
+  const wbox = document.querySelector<HTMLElement>('[data-worry]');
+  if (wbox) {
+    const list = wbox.querySelector<HTMLElement>('[data-worry-list]')!;
+    const pages = JSON.parse(wbox.dataset.pages ?? '{}') as Record<string, { title: string; href: string }>;
+    const min = Number(wbox.dataset.min);
+    const empty = () => list.replaceChildren(li('muted', '아직 많이 모인 고민이 없어요. Q&A·가이드 글 끝에서 눌러 주세요.'));
+    if (!SB || !KEY) empty();
+    else fetch(`${SB}/rest/v1/rate_page_empathy_counts?select=page_key,n&n=gte.${min}&order=n.desc&limit=10`, { headers: H })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: { page_key: string; n: number }[]) => {
+        const shown = rows.filter((r) => pages[r.page_key]).slice(0, 5);
+        if (!shown.length) return empty();
+        list.replaceChildren(...shown.map((r) => {
+          const a = document.createElement('a'); a.href = pages[r.page_key].href; a.textContent = pages[r.page_key].title;
+          return li('', a, el('span', 'n', `♥ ${r.n}명`));
+        }));
+      })
+      .catch(empty);
+  }
+</script>
+
+<style>
+  .hero { background: linear-gradient(180deg, #fdeef1 0%, var(--bg) 100%); padding-block: clamp(28px, 5vw, 56px) 12px; }
+  .tag { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--card); color: #d6455d; font-weight: 800; font-size: .875rem; box-shadow: var(--shadow); }
+  h1 { margin: 12px 0 0; }
+  .lead { color: var(--sub); font-size: 1.0625rem; max-width: 40em; }
+  .lead b { color: var(--ink); }
+  .sw a { font-weight: 700; display: inline-flex; min-height: 44px; align-items: center; }
+  .gg { display: grid; gap: 18px; padding-block: 16px 48px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow); display: grid; gap: 14px; }
+  .box.poll { background: none; border: 0; box-shadow: none; padding: 0; }
+  .box.poll .bh { padding: 0 4px; }
+  .bh { display: flex; gap: 12px; align-items: flex-start; }
+  .bh h2 { margin: 0; font-size: clamp(1.125rem, 2.4vw, 1.375rem); }
+  .bh p { margin: 4px 0 0; color: var(--sub); font-size: .9375rem; }
+  .no { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fdeef1; color: #d6455d; font-weight: 800; }
+  .soon h2 em { font-style: normal; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--muted); color: var(--sub); vertical-align: 3px; margin-left: 6px; }
+  .rl, .wl { margin: 0; padding: 0; display: grid; gap: 8px; }
+  .rl { list-style: none; }
+  .wl { padding-left: 1.4em; }
+  :global(.gg .rl li) { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 10px 12px; border-radius: var(--radius); background: var(--bg); border: 1px solid var(--line); }
+  :global(.gg .rl .p) { font-size: .75rem; font-weight: 700; color: var(--pri); background: var(--priSoft); border-radius: 999px; padding: 2px 8px; }
+  :global(.gg .rl .b) { font-weight: 700; }
+  :global(.gg .rl .v) { margin-left: auto; color: var(--accStrong); font-size: 1.0625rem; }
+  :global(.gg .rl .n), :global(.gg .wl .n) { font-size: .8125rem; }
+  :global(.gg .wl li) { padding: 6px 0; }
+  :global(.gg .wl li a) { font-weight: 700; }
+  :global(.gg .wl .n) { margin-left: 8px; color: #d6455d; font-weight: 700; }
+  :global(.gg li.muted) { list-style: none; color: var(--sub); background: none; border: 0; padding: 0; }
+  .wl :global(li.muted) { margin-left: -1.4em; }
+  .tc { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .acts { margin: 0; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+  .acts a { font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+  .acts .pri { padding: 0 20px; border-radius: 999px; background: var(--pri); color: var(--priInk); text-decoration: none; }
+  .fine { margin: 0; color: var(--sub); font-size: .8125rem; }
+</style>

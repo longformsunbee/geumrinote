@@ -20,9 +20,8 @@ describe('왜 금리공감인가 소개', () => {
     expect(users).toEqual(['/src/pages/index.astro']);
     expect(home).toContain('{INTRO_ON && <WhyIntro slot="top" />}');
   });
-  it('지금 열린 공감 기능은 금리 꿀팁과 같은 고민 두 가지뿐이고, 나머지는 준비 중으로 보인다', () => {
-    expect(INTRO_FEATURES.filter((f) => f.ready).map((f) => f.id)).toEqual(['tips', 'same-worry']);
-    expect(INTRO_FEATURES.filter((f) => !f.ready)).toHaveLength(3);
+  it('알림(같이 기다려요)만 준비 중이다', () => {
+    expect(INTRO_FEATURES.filter((f) => !f.ready).map((f) => f.id)).toEqual(['wait-alert']);
   });
 });
 

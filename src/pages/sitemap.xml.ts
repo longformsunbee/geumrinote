@@ -10,7 +10,7 @@ import { publicTips } from '../lib/tipsData';
 const STATIC = [
   '', 'rates/', 'rates/indicators/', 'apt/', 'jeonse/', 'refi/', 'rates/weekly/', 'apply/', 'apply/join/', 'apply/partner/', 'redev/', 'redev/member/', 'redev/buyer/', 'redev/union/', 'find/', 'check/', 'tools/',
   'tools/payment/', 'tools/limit/', 'tools/refinance/', 'tools/biz-refinance/', 'tools/prepayment/', 'tools/timeline/', 'tools/land/',
-  'guide/', 'qna/', 'faq/', 'about/',
+  'guide/', 'qna/', 'faq/', 'about/', 'gonggam/',
 ];
 /** 공시 금리를 보여 주는 페이지: 자료 확인일을 lastmod로 */
 const DATA_PAGES = new Set(['', 'rates/', 'rates/indicators/', 'rates/weekly/']);
