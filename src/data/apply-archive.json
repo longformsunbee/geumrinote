@@ -1,6 +1,6 @@
 {
- "checkedAt": "2026-12-12",
- "from": "2025-12-12",
+ "checkedAt": "2026-12-13",
+ "from": "2025-12-13",
  "source": "한국부동산원 청약홈 APT 분양정보 (공공데이터포털 청약홈 분양정보 조회 서비스)",
  "sourceUrl": "https://www.applyhome.co.kr",
  "complexes": [
@@ -5331,22 +5331,6 @@
    "builder": "현대건설(주)",
    "developer": "교보자산신탁(주)",
    "noticeUrl": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2025000606&pblancNo=2025000606"
-  },
-  {
-   "id": "2025000524",
-   "name": "용인 푸르지오 원클러스터파크",
-   "kind": "private",
-   "region": "경기",
-   "address": "경기도 용인시 처인구 양지면 양지리 산97-12번지 일원",
-   "households": 710,
-   "noticeDate": "2025-12-12",
-   "receiptFrom": "2025-12-17",
-   "winnerDate": "2025-12-26",
-   "contractFrom": "2026-01-07",
-   "moveIn": "2028-12",
-   "builder": "주식회사 대우건설",
-   "developer": "우리자산신탁 주식회사",
-   "noticeUrl": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2025000524&pblancNo=2025000524"
   }
  ]
 }
