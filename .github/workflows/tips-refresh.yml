@@ -1,0 +1,44 @@
+# 금리 꿀팁: 운영자가 승인·숨김·요약 수정을 하면 1시간 안에 사이트에 반영 (설계안 docs/TIPS_COMMUNITY_PLAN.md 5번)
+# 매시간 Supabase 의 공개 글 지문과 사이트의 /tips/stamp.json 을 비교해 다를 때만 다시 배포한다(바뀐 게 없으면 배포 안 함).
+# Supabase 주소·공개 키는 저장소 Settings → Secrets and variables → Actions → Variables 의
+# PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY (아파트공감과 같은 값). 없으면 아무것도 하지 않는다.
+name: Tips refresh
+
+on:
+  schedule:
+    - cron: '23 * * * *'   # 매시간 23분
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: tips-refresh
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - id: check
+        run: node scripts/tips-changed.mjs https://rate.bankapt.co.kr
+        env:
+          PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+
+  deploy:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit

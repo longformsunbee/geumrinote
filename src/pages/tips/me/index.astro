@@ -59,6 +59,7 @@ import { url } from '../../../lib/nav';
       return;
     }
     who.textContent = `${me.nickname} 님으로 로그인했어요. 별명은 아파트공감 내 정보에서 바꿀 수 있어요.`;
+    if (me.role === 'admin') who.append(' ', h('a', { href: '/tips/admin/' }, '검수 화면으로 가기'));
     out.hidden = false;
     const { data, error } = await sb().from('rate_tips')
       .select('id,kind,product,base_month,title,status,review_note,created_at,empathy_count')

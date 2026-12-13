@@ -280,3 +280,30 @@ export const TIP_STATUS_HELP: Record<string, string> = {
   rejected: '공개하지 않기로 했어요. 사유를 확인해 주세요. 지울 수 있어요.',
   hidden: '신고나 운영 원칙 때문에 지금은 숨겨져 있어요.',
 };
+
+// ───────── 운영자 검수 화면 (4단계: /tips/admin/) ─────────
+
+export const ADMIN_TABS = [
+  { v: 'pending', label: '검수 대기' },
+  { v: 'revise', label: '수정 요청' },
+  { v: 'published', label: '공개' },
+  { v: 'hidden', label: '숨김' },
+  { v: 'rejected', label: '반려' },
+  { v: 'reports', label: '신고' },
+] as const;
+
+/** 반려·수정 요청·숨김 사유: 고른 사유 + 덧붙인 말. DB 한도(200자)를 넘으면 error */
+export function reviewNote(reason: string, extra: string): { note: string; error: string | null } {
+  const r = reason.trim(), x = extra.trim();
+  const note = r && x ? `${r} — ${x}` : r || x;
+  const error = [...note].length > TIP_LIMITS.note.max ? `사유는 ${TIP_LIMITS.note.max}자까지 쓸 수 있어요.` : null;
+  return { note, error };
+}
+
+/** 승인 전에 운영자가 눈으로 볼 것(자동 검사가 못 잡는 것) */
+export const ADMIN_CHECKLIST = [
+  '직접 겪은 일로 읽히는지 (광고·대필로 보이면 반려)',
+  '이름·전화번호·주소·계좌 같은 개인정보가 없는지',
+  '특정 금융회사·모집인을 소개하거나 연결해 주는 글이 아닌지',
+  '금리 숫자가 기준 월과 맞는지 (터무니없으면 수정 요청)',
+] as const;

@@ -1,0 +1,232 @@
+---
+/* /tips/admin/ 운영자 검수 화면 (설계안 3-③, 4단계). 운영진(아파트공감 profiles.role = admin) 계정만.
+   승인·반려·수정 요청·숨김·다시 공개·요약은 DB 함수 admin_review_tip, 신고 처리는 admin_resolve_tip_report 로만 한다.
+   화면에서 막는 것은 안내용이고, 권한은 DB 가 막는다(운영진이 아니면 함수가 거절). 검색 제외. */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { url } from '../../../lib/nav';
+---
+<BaseLayout title="꿀팁 검수" noindex>
+  <div class="wrap section ta">
+    <nav aria-label="이동 경로" class="crumb"><a href={url('tips/')}>금리 꿀팁</a><span aria-hidden="true"> › </span><span aria-current="page">검수</span></nav>
+    <h1>꿀팁 검수</h1>
+    <p class="lead">승인한 글은 1시간 안에 사이트에 올라가요. 숨긴 글도 1시간 안에 사이트에서 빠져요.</p>
+    <p class="msg" data-msg role="status" hidden></p>
+    <div class="tabs" data-tabs role="tablist" hidden></div>
+    <div data-list></div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { READY, sb, myProfile, errText } from '../../../lib/sb';
+  import { h, setMsg } from '../../../lib/dom';
+  import {
+    ADMIN_TABS, ADMIN_CHECKLIST, TIP_REVIEW_REASONS, TIP_STATUSES, TIP_LIMITS,
+    kindLabel, productLabel, tagLabel, monthLabel, fmtTipRate, rateDiff, reviewNote,
+  } from '../../../lib/tips';
+
+  type Tip = {
+    id: number; kind: string; product: string; base_month: string; tags: string[]; title: string; one_liner: string; body: string;
+    institution: string | null; rate_got: number | null; rate_before: number | null; status: string; review_note: string | null;
+    summary: string | null; is_operator: boolean; empathy_count: number; created_at: string; updated_at: string;
+    author: { nickname: string } | null;
+  };
+  type Report = { id: number; tip_id: number; reason: string; created_at: string; tip: { id: number; title: string; status: string } | null };
+
+  const list = document.querySelector<HTMLElement>('[data-list]')!;
+  const tabs = document.querySelector<HTMLElement>('[data-tabs]')!;
+  const msg = document.querySelector<HTMLElement>('[data-msg]')!;
+  let tips: Tip[] = [];
+  let reports: Report[] = [];
+  let tab = new URLSearchParams(location.search).get('tab') ?? 'pending';
+
+  const when = (s: string) => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(s));
+  const statusLabel = (v: string) => TIP_STATUSES.find((s) => s.v === v)?.label ?? v;
+  const openReports = (id: number) => reports.filter((r) => r.tip_id === id).length;
+
+  /** 사유 고르기 + 덧붙일 말. 값 읽기 함수를 돌려준다 */
+  function reasonBox(id: number) {
+    const sel = h('select', { id: `why-${id}` }, h('option', { value: '' }, '사유 고르기'), ...TIP_REVIEW_REASONS.map((r) => h('option', { value: r }, r))) as HTMLSelectElement;
+    const extra = h('input', { type: 'text', maxlength: TIP_LIMITS.note.max, placeholder: '덧붙일 말 (선택, 글쓴이에게 보여요)', 'aria-label': '덧붙일 말' }) as HTMLInputElement;
+    const el = h('div', { class: 'why' }, h('label', { for: `why-${id}` }, '사유'), sel, extra);
+    return { el, read: () => reviewNote(sel.value, extra.value) };
+  }
+
+  function summaryBox(t: Tip) {
+    const ta = h('textarea', { id: `sum-${t.id}`, rows: 3, maxlength: TIP_LIMITS.summary.max, placeholder: '1. 무엇을 했는지\n2. 결과(금리·기간)\n3. 다른 사람이 참고할 점' }) as HTMLTextAreaElement;
+    ta.value = t.summary ?? '';
+    const n = h('span', { class: 'cnt' }, `${[...ta.value].length}/${TIP_LIMITS.summary.max}`);
+    ta.addEventListener('input', () => { n.textContent = `${[...ta.value].length}/${TIP_LIMITS.summary.max}`; });
+    const el = h('div', { class: 'sum' }, h('label', { for: `sum-${t.id}` }, '핵심 3줄 요약 (선택, 글 위에 보여요)'), ta, n);
+    return { el, read: () => ta.value.trim() };
+  }
+
+  async function act(t: Tip, action: string, note: string | null, summary: string | null, done: string) {
+    const { error } = await sb().rpc('admin_review_tip', { p_id: t.id, p_action: action, p_note: note, p_summary: summary });
+    if (error) return setMsg(msg, errText(error), 'err');
+    setMsg(msg, `'${t.title}' ${done}`, 'ok');
+    await load();
+  }
+
+  function actions(t: Tip): HTMLElement | null {
+    if (t.status === 'pending' || t.status === 'revise') {
+      const s = summaryBox(t), w = reasonBox(t.id);
+      const needNote = (f: (note: string) => void) => () => {
+        const { note, error } = w.read();
+        if (error) return setMsg(msg, error, 'err');
+        if (!note) return setMsg(msg, '사유를 고르거나 적어 주세요.', 'err');
+        f(note);
+      };
+      return h('div', { class: 'acts' },
+        h('ul', { class: 'check' }, ...ADMIN_CHECKLIST.map((c) => h('li', {}, c))),
+        s.el,
+        h('p', { class: 'btns' }, h('button', { type: 'button', class: 'pri', onclick: () => act(t, 'publish', null, s.read() || null, '글을 공개했어요.') }, '승인하고 공개')),
+        w.el,
+        h('p', { class: 'btns' },
+          h('button', { type: 'button', class: 'sec', onclick: needNote((n) => act(t, 'revise', n, null, '글에 수정을 요청했어요.')) }, '수정 요청'),
+          h('button', { type: 'button', class: 'warn', onclick: needNote((n) => { if (confirm(`'${t.title}' 글을 반려할까요?`)) act(t, 'reject', n, null, '글을 반려했어요.'); }) }, '반려')),
+      );
+    }
+    if (t.status === 'published') {
+      const s = summaryBox(t), w = reasonBox(t.id);
+      return h('div', { class: 'acts' },
+        h('p', {}, h('a', { href: `/tips/${t.id}/`, target: '_blank', rel: 'noopener' }, '사이트에서 보기 ↗')),
+        s.el,
+        h('p', { class: 'btns' }, h('button', { type: 'button', class: 'sec', onclick: () => act(t, 'publish', null, s.read() || null, '요약을 저장했어요.') }, '요약 저장')),
+        w.el,
+        h('p', { class: 'btns' }, h('button', { type: 'button', class: 'warn', onclick: () => {
+          const { note, error } = w.read();
+          if (error) return setMsg(msg, error, 'err');
+          if (confirm(`'${t.title}' 글을 숨길까요? 사이트에서 빠져요.`)) act(t, 'hide', note || null, null, '글을 숨겼어요.');
+        } }, '숨기기')),
+      );
+    }
+    if (t.status === 'hidden') {
+      return h('div', { class: 'acts' }, h('p', { class: 'btns' },
+        h('button', { type: 'button', class: 'sec', onclick: () => act(t, 'unhide', null, null, '글을 다시 공개했어요.') }, '다시 공개')));
+    }
+    return null;
+  }
+
+  function card(t: Tip) {
+    const got = fmtTipRate(t.rate_got), before = fmtTipRate(t.rate_before), diff = rateDiff(t.rate_got, t.rate_before);
+    const rep = openReports(t.id);
+    return h('li', { class: 'card', id: `tip-${t.id}` },
+      h('p', { class: 'top' },
+        h('span', { class: `st st-${t.status}` }, statusLabel(t.status)),
+        t.is_operator ? h('span', { class: 'op' }, '운영자 글') : null,
+        rep ? h('span', { class: 'rep' }, `신고 ${rep}`) : null,
+        h('span', { class: 'k' }, `#${t.id} · ${kindLabel(t.kind)} · ${productLabel(t.product)} · ${monthLabel(t.base_month)}`)),
+      h('b', { class: 't' }, t.title),
+      h('p', { class: 'one' }, t.one_liner),
+      h('p', { class: 'k' }, `${t.author?.nickname ?? '(알 수 없음)'} · ${when(t.created_at)} 작성${t.updated_at !== t.created_at ? ` · ${when(t.updated_at)} 고침` : ''}${t.status === 'published' ? ` · ♥ ${t.empathy_count}` : ''}`),
+      h('p', { class: 'k' }, t.tags.map((g) => `#${tagLabel(g)}`).join(' ')),
+      (t.institution || got || before) ? h('p', { class: 'k' },
+        [t.institution, before ? `전 ${before}` : null, got ? `받은 금리 ${got}` : null, diff].filter(Boolean).join(' · ')) : null,
+      h('details', { open: t.status === 'pending' || t.status === 'revise' }, h('summary', {}, '본문'), h('p', { class: 'body' }, t.body)),
+      t.review_note ? h('p', { class: 'note' }, `남긴 사유: ${t.review_note}`) : null,
+      actions(t),
+    );
+  }
+
+  function reportCard(r: Report) {
+    return h('li', { class: 'card' },
+      h('p', { class: 'top' }, h('span', { class: 'rep' }, '신고'), h('span', { class: 'k' }, `${when(r.created_at)} · 글 #${r.tip_id} (${statusLabel(r.tip?.status ?? '')})`)),
+      h('b', { class: 't' }, r.tip?.title ?? '(지워진 글)'),
+      h('p', { class: 'note' }, `신고 사유: ${r.reason}`),
+      h('p', { class: 'btns' },
+        r.tip ? h('button', { type: 'button', class: 'sec', onclick: () => { tab = r.tip!.status; draw(); document.getElementById(`tip-${r.tip_id}`)?.scrollIntoView(); } }, '글 보기') : null,
+        h('button', { type: 'button', class: 'sec', onclick: async () => {
+          const { error } = await sb().rpc('admin_resolve_tip_report', { p_id: r.id });
+          if (error) return setMsg(msg, errText(error), 'err');
+          setMsg(msg, '신고를 처리 완료로 바꿨어요.', 'ok');
+          load();
+        } }, '처리 완료')),
+    );
+  }
+
+  function draw() {
+    const count = (v: string) => (v === 'reports' ? reports.length : tips.filter((t) => t.status === v).length);
+    tabs.hidden = false;
+    tabs.replaceChildren(...ADMIN_TABS.map((x) => h('button', {
+      type: 'button', role: 'tab', 'aria-selected': String(tab === x.v), class: count(x.v) && (x.v === 'pending' || x.v === 'reports') ? 'hot' : null,
+      onclick: () => { tab = x.v; history.replaceState(null, '', `?tab=${x.v}`); draw(); },
+    }, `${x.label} ${count(x.v)}`)));
+    if (tab === 'reports') {
+      list.replaceChildren(reports.length ? h('ul', { class: 'cards' }, ...reports.map(reportCard)) : h('p', { class: 'empty' }, '처리할 신고가 없어요.'));
+      return;
+    }
+    const rows = tips.filter((t) => t.status === tab);
+    if (tab === 'pending') rows.sort((a, b) => a.created_at.localeCompare(b.created_at)); // 오래 기다린 글부터
+    list.replaceChildren(rows.length ? h('ul', { class: 'cards' }, ...rows.map(card)) : h('p', { class: 'empty' }, `${statusLabel(tab)} 글이 없어요.`));
+  }
+
+  async function load() {
+    const [a, b] = await Promise.all([
+      sb().from('rate_tips').select('id,kind,product,base_month,tags,title,one_liner,body,institution,rate_got,rate_before,status,review_note,summary,is_operator,empathy_count,created_at,updated_at,author:profiles!rate_tips_author_id_fkey(nickname)')
+        .order('created_at', { ascending: false }).limit(500),
+      sb().from('rate_tip_reports').select('id,tip_id,reason,created_at,tip:rate_tips(id,title,status)').eq('status', 'open').order('created_at', { ascending: false }),
+    ]);
+    if (a.error || b.error) return setMsg(msg, errText(a.error ?? b.error), 'err');
+    tips = (a.data ?? []) as unknown as Tip[];
+    reports = (b.data ?? []) as unknown as Report[];
+    draw();
+  }
+
+  async function start() {
+    const me = await myProfile();
+    if (!me) {
+      list.replaceChildren(h('div', { class: 'empty' }, h('p', {}, '검수 화면은 운영자 카카오 계정으로 로그인해야 볼 수 있어요.'),
+        h('a', { class: 'pri', href: `/login/?next=${encodeURIComponent('/tips/admin/')}` }, '카카오로 로그인하기')));
+      return;
+    }
+    if (me.role !== 'admin') {
+      list.replaceChildren(h('p', { class: 'empty' }, `${me.nickname} 님 계정은 운영자가 아니에요. 운영자 지정은 아파트공감과 같은 계정 설정을 따라요.`));
+      return;
+    }
+    await load();
+  }
+
+  if (!READY) list.replaceChildren(h('p', { class: 'empty' }, '꿀팁 기능을 준비하고 있어요. Supabase 연결 뒤에 쓸 수 있어요.'));
+  else start();
+</script>
+
+<style>
+  .ta { max-width: var(--narrow); }
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
+  .crumb a { color: var(--sub); }
+  .lead { color: var(--sub); }
+  .msg { position: sticky; top: 8px; z-index: 2; background: var(--bg, #fff); border-radius: var(--radius-sm); padding: 8px 12px; box-shadow: 0 1px 4px rgb(0 0 0 / .08); }
+  .msg[data-tone='ok'] { color: var(--pri); font-weight: 700; }
+  .msg[data-tone='err'] { color: var(--up); font-weight: 700; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+  :global(.ta .tabs button) { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: none; font: inherit; font-weight: 700; color: var(--sub); cursor: pointer; }
+  :global(.ta .tabs button[aria-selected='true']) { background: var(--pri); border-color: var(--pri); color: var(--priInk); }
+  :global(.ta .tabs button.hot:not([aria-selected='true'])) { border-color: var(--accStrong); color: var(--accStrong); }
+  :global(.ta .cards) { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  :global(.ta .card) { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 6px; }
+  :global(.ta .card p) { margin: 0; }
+  :global(.ta .top) { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  :global(.ta .st), :global(.ta .op), :global(.ta .rep) { font-weight: 700; font-size: .8125rem; border-radius: 999px; padding: 2px 10px; background: var(--muted); color: var(--sub); }
+  :global(.ta .st-published), :global(.ta .op) { background: var(--priSoft); color: var(--pri); }
+  :global(.ta .st-pending), :global(.ta .st-revise) { background: var(--accSoft); color: var(--accStrong); }
+  :global(.ta .rep) { background: var(--up); color: #fff; }
+  :global(.ta .k) { color: var(--sub); font-size: .875rem; }
+  :global(.ta .t) { font-size: 1.0625rem; }
+  :global(.ta .one) { font-weight: 700; }
+  :global(.ta details summary) { cursor: pointer; color: var(--sub); font-size: .875rem; min-height: 32px; }
+  :global(.ta .body) { white-space: pre-wrap; background: var(--muted); border-radius: var(--radius-sm); padding: 12px 14px; line-height: 1.7; }
+  :global(.ta .note) { background: var(--accSoft); color: var(--accStrong); border-radius: var(--radius-sm); padding: 8px 12px; font-size: .9375rem; }
+  :global(.ta .acts) { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 12px; display: grid; gap: 10px; }
+  :global(.ta .check) { margin: 0; padding-left: 1.2em; color: var(--sub); font-size: .875rem; }
+  :global(.ta .sum), :global(.ta .why) { display: grid; gap: 6px; }
+  :global(.ta .sum label), :global(.ta .why label) { font-weight: 700; font-size: .9375rem; }
+  :global(.ta textarea), :global(.ta select), :global(.ta input[type='text']) { font: inherit; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); width: 100%; box-sizing: border-box; }
+  :global(.ta .cnt) { justify-self: end; color: var(--sub); font-size: .8125rem; }
+  :global(.ta .btns) { display: flex; flex-wrap: wrap; gap: 10px; }
+  :global(.ta .btns button) { min-height: 44px; padding: 0 18px; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; border: 1px solid var(--line); background: none; }
+  :global(.ta .pri) { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--pri); color: var(--priInk); font-weight: 700; text-decoration: none; border: 0 !important; }
+  :global(.ta button.pri) { background: var(--pri); color: var(--priInk); }
+  :global(.ta button.sec) { color: var(--pri); border-color: var(--pri); }
+  :global(.ta button.warn) { color: var(--up); border-color: var(--up); }
+  :global(.ta .empty) { background: var(--muted); border-radius: var(--radius); padding: 20px 22px; display: grid; gap: 12px; justify-items: start; }
+</style>

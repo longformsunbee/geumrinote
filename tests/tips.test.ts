@@ -160,3 +160,40 @@ describe('글쓰기 도우미', () => {
     expect(tipToRow({ ...ok, title: '  앞뒤 공백 제목  ', institution: '' })).toMatchObject({ base_month: '2026-11-01', title: '앞뒤 공백 제목', institution: null, rate_got: 3.85 });
   });
 });
+
+describe('검수 화면 (4단계)', () => {
+  it('탭은 DB 상태 + 신고', async () => {
+    const { ADMIN_TABS } = await import('../src/lib/tips');
+    const st = new Set(TIP_STATUSES.map((s) => s.v));
+    expect(ADMIN_TABS.filter((t) => t.v !== 'reports').every((t) => st.has(t.v))).toBe(true);
+    expect(ADMIN_TABS.length).toBe(TIP_STATUSES.length + 1);
+  });
+  it('사유 = 고른 사유 + 덧붙인 말, 200자 넘으면 막음', async () => {
+    const { reviewNote, TIP_REVIEW_REASONS } = await import('../src/lib/tips');
+    expect(reviewNote(TIP_REVIEW_REASONS[1], ' 본문 끝 번호 ')).toEqual({ note: `${TIP_REVIEW_REASONS[1]} — 본문 끝 번호`, error: null });
+    expect(reviewNote('', '직접 쓴 사유').note).toBe('직접 쓴 사유');
+    expect(reviewNote('', '  ').note).toBe('');
+    expect(reviewNote('', '가'.repeat(201)).error).toMatch(/200자/);
+    expect(reviewNote('', '가'.repeat(200)).error).toBeNull();
+    for (const r of TIP_REVIEW_REASONS) expect([...r].length).toBeLessThanOrEqual(TIP_LIMITS.note.max);
+  });
+});
+
+describe('공개 글 지문 (1시간 안 반영)', () => {
+  const a = { id: 1, updated_at: '2026-12-13T01:00:00+00:00', summary: null };
+  const b = { id: 2, updated_at: '2026-12-13T02:00:00+00:00', summary: '1. 요약' };
+  it('순서와 무관, 승인·숨김·요약·내용 수정이면 바뀜', async () => {
+    const { tipsStamp } = await import('../src/lib/tipsStamp');
+    const s = tipsStamp([a, b]);
+    expect(tipsStamp([b, a])).toBe(s);
+    expect(tipsStamp([a])).not.toBe(s);                                   // 숨김
+    expect(tipsStamp([a, b, { ...a, id: 3 }])).not.toBe(s);               // 승인
+    expect(tipsStamp([a, { ...b, summary: '1. 고친 요약' }])).not.toBe(s); // 요약 수정
+    expect(tipsStamp([{ ...a, updated_at: '2026-12-13T03:00:00+00:00' }, b])).not.toBe(s);
+    expect(tipsStamp([])).toBe('0-811c9dc5');
+  });
+  it('공감 수는 지문에 안 들어감', async () => {
+    const { tipsStamp } = await import('../src/lib/tipsStamp');
+    expect(tipsStamp([{ ...a, empathy_count: 9 } as typeof a, b])).toBe(tipsStamp([a, b]));
+  });
+});

@@ -35,6 +35,9 @@ jobs:
       - run: npm run build
         env:
           PUBLIC_VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
+          # 금리 꿀팁(공개 글 읽기·로그인). Variables 에 넣기 전에는 비어 있어 꿀팁 쓰기가 '준비 중'으로 나온다.
+          PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
