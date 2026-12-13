@@ -1,0 +1,181 @@
+// 금리공감 '금리 꿀팁' 규칙 (설계안 docs/TIPS_COMMUNITY_PLAN.md, 2026-12-13 1단계).
+// 값·검사식은 supabase/rate_tips.sql 과 같아야 한다(tests/tips.test.ts 가 대조한다).
+// 화면 검사는 안내용이고, 실제로 막는 것은 DB 다(화면을 우회해도 DB 트리거가 막는다).
+
+export const TIP_KINDS = [
+  { v: 'refi', label: '대환 후기' },
+  { v: 'policy_use', label: '정책대출 활용' },
+  { v: 'got_rate', label: '실제 받은 금리' },
+  { v: 'deposit_switch', label: '예금·적금 갈아타기' },
+  { v: 'limit_reject', label: '한도·거절 후기' },
+] as const;
+
+export const TIP_PRODUCTS = [
+  { v: 'mortgage', label: '주담대' },
+  { v: 'jeonse', label: '전세' },
+  { v: 'policy', label: '정책대출' },
+  { v: 'deposit', label: '예금·적금' },
+  { v: 'etc_secured', label: '기타 담보' },
+] as const;
+
+export const TIP_TAGS = [
+  { v: 'newlywed', label: '신혼부부' },
+  { v: 'first_home', label: '생애최초' },
+  { v: 'refi', label: '대환' },
+  { v: 'policy', label: '정책대출' },
+  { v: 'one_home', label: '1주택' },
+  { v: 'multi_child', label: '다자녀' },
+  { v: 'biz', label: '사업자' },
+  { v: 'jeonse', label: '전세' },
+  { v: 'balance', label: '잔금' },
+] as const;
+
+/** pending 검수 대기 · revise 수정 요청 · published 공개 · rejected 반려 · hidden 숨김 */
+export const TIP_STATUSES = [
+  { v: 'pending', label: '검수 대기' },
+  { v: 'revise', label: '수정 요청' },
+  { v: 'published', label: '공개' },
+  { v: 'rejected', label: '반려' },
+  { v: 'hidden', label: '숨김' },
+] as const;
+
+/** 운영자가 반려·수정 요청할 때 고르는 사유(자유 입력도 200자까지 받는다) */
+export const TIP_REVIEW_REASONS = [
+  '홍보·영업 글로 보여요',
+  '연락처나 링크가 있어요',
+  '직접 겪은 일인지 알기 어려워요',
+  '금리·대출과 관계없는 글이에요',
+  '같은 내용의 글이 이미 있어요',
+  '개인정보가 들어 있어요',
+] as const;
+
+export const TIP_LIMITS = {
+  title: { min: 4, max: 60 },
+  oneLiner: { min: 10, max: 80 },
+  body: { min: 50, max: 3000 },
+  institution: { min: 2, max: 30 },
+  tags: { min: 1, max: 3 },
+  rate: { min: 0.5, max: 20 },
+  note: { max: 200 },
+  summary: { max: 300 },
+  reportReason: { min: 2, max: 300 },
+} as const;
+
+/** 도배 방지: 10분에 2개, 하루 5개 (운영자 제외) */
+export const TIP_RATE_LIMIT = { n: 2, min: 10, day: 5, label: '꿀팁' } as const;
+export const TIP_REPORT_DAY_LIMIT = 20;
+/** 기준 월은 이 달보다 이를 수 없다 */
+export const TIP_MIN_MONTH = '2015-01';
+
+export const TIP_DISCLAIMER =
+  '개인 경험 공유이며 실제 금리는 개인 조건에 따라 다릅니다. 공시 금리가 아니며, 작성 시점(기준 월) 기준입니다.';
+export const TIP_CONFIRM_TEXT = '직접 겪은 일이며, 금융회사·대출모집인으로서 홍보하는 글이 아니에요';
+
+/**
+ * 자동 검사 규칙. on='digits' 는 띄어쓰기·점·하이픈을 지운 글에, 'text' 는 소문자로 바꾼 글에 건다.
+ * '채권최고액'은 법률 용어라 검사 전에 지운다. 식은 JS 정규식과 Postgres 정규식에서 똑같이 동작하는 것만 쓴다.
+ */
+export const TIP_BLOCK_RULES: readonly { label: string; on: 'digits' | 'text'; re: string }[] = [
+  { label: '전화번호', on: 'digits', re: '01[016789][0-9]{7,8}' },
+  { label: '전화번호', on: 'text', re: '(^|[^0-9])0[2-6][0-9]?[ .\\-][0-9]{3,4}[ .\\-][0-9]{4}([^0-9]|$)' },
+  { label: '전화번호', on: 'text', re: '(^|[^0-9])1[5-9][0-9]{2}-[0-9]{4}([^0-9]|$)' },
+  { label: '링크·주소', on: 'text', re: 'https?://' },
+  { label: '링크·주소', on: 'text', re: 'www\\.' },
+  { label: '링크·주소', on: 'text', re: '[a-z0-9]\\.(com|net|org|kr|me|io|ly|shop|xyz|link|site)([^a-z]|$)' },
+  { label: '메신저 아이디·오픈채팅', on: 'text', re: 'open\\.kakao' },
+  { label: '메신저 아이디·오픈채팅', on: 'text', re: '오픈\\s*(채팅|톡)' },
+  { label: '메신저 아이디·오픈채팅', on: 'text', re: '(카톡|카카오톡|라인|텔레그램)\\s*(아이디|id)' },
+  { label: '메신저 아이디·오픈채팅', on: 'text', re: '텔레그램' },
+  { label: '홍보·연락 유도 표현', on: 'text', re: '연락\\s*(주세요|주시면|바랍니다)' },
+  { label: '홍보·연락 유도 표현', on: 'text', re: '문의\\s*(주세요|주시면|는|환영)' },
+  { label: '홍보·연락 유도 표현', on: 'text', re: '상담\\s*(해\\s*드려요|해\\s*드립니다|해\\s*드릴게요|가능합니다|문의)' },
+  { label: '홍보·연락 유도 표현', on: 'text', re: '쪽지\\s*주세요' },
+  { label: '홍보·연락 유도 표현', on: 'text', re: '(^|[^a-z])dm([^a-z]|$)' },
+  { label: '홍보·연락 유도 표현', on: 'text', re: '디엠' },
+  { label: '홍보·연락 유도 표현', on: 'text', re: '프로필\\s*(참고|확인)' },
+  { label: '홍보·연락 유도 표현', on: 'text', re: '모집인\\s*입니다' },
+  { label: '홍보·연락 유도 표현', on: 'text', re: '수수료\\s*없이' },
+  { label: '금지어(최저)', on: 'text', re: '최저' },
+  { label: '금지어(최고)', on: 'text', re: '최고' },
+  { label: '금지어(최다)', on: 'text', re: '최다' },
+  { label: '금지어(무조건)', on: 'text', re: '무조건' },
+  { label: '금지어(보장)', on: 'text', re: '보장' },
+  { label: '금지어(No.1)', on: 'text', re: 'no\\.?\\s?1|넘버원' },
+  { label: '금지어(100%)', on: 'text', re: '100\\s?%' },
+];
+
+const COMPILED = TIP_BLOCK_RULES.map((r) => ({ ...r, rx: new RegExp(r.re) }));
+
+/** 글에서 걸리는 규칙 이름(중복 없이). DB 는 첫 번째로 걸린 것 하나만 알려 준다. */
+export function findTipBlocked(s: string): string[] {
+  const t = (s ?? '').toLowerCase().replaceAll('채권최고액', '');
+  const d = (s ?? '').toLowerCase().replace(/[\s.\-]/g, '');
+  const out: string[] = [];
+  for (const r of COMPILED) {
+    if (r.rx.test(r.on === 'digits' ? d : t) && !out.includes(r.label)) out.push(r.label);
+  }
+  return out;
+}
+
+export interface TipInput {
+  kind: string;
+  product: string;
+  baseMonth: string; // 'YYYY-MM'
+  tags: string[];
+  title: string;
+  oneLiner: string;
+  body: string;
+  institution?: string | null;
+  rateGot?: number | null;
+  rateBefore?: number | null;
+  confirmed: boolean;
+}
+
+/** 서울 기준 이번 달 'YYYY-MM' */
+export function seoulMonth(now: Date = new Date()): string {
+  const k = new Date(now.getTime() + 9 * 3600_000);
+  return `${k.getUTCFullYear()}-${String(k.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+const len = (s: string | null | undefined) => [...(s ?? '').trim()].length;
+
+function checkLen(name: string, s: string, l: { min: number; max: number }): string | null {
+  const n = len(s);
+  if (n < l.min) return `${name}은(는) ${l.min}자 이상 적어 주세요.`;
+  if (n > l.max) return `${name}은(는) ${l.max}자까지 쓸 수 있어요.`;
+  return null;
+}
+
+function checkRate(name: string, v: number | null | undefined): string | null {
+  if (v == null) return null;
+  if (!Number.isFinite(v) || v < TIP_LIMITS.rate.min || v > TIP_LIMITS.rate.max) {
+    return `${name}는 ${TIP_LIMITS.rate.min}~${TIP_LIMITS.rate.max}% 사이로 적어 주세요.`;
+  }
+  if (Math.round(v * 100) !== Math.round(v * 1000) / 10) return `${name}는 소수 둘째 자리까지 적어 주세요.`;
+  return null;
+}
+
+/** 글쓰기 화면용 확인. 빈 배열이면 올릴 수 있다(욕설·도배는 DB 가 따로 막는다). */
+export function validateTip(x: TipInput, now: Date = new Date()): string[] {
+  const e: string[] = [];
+  if (!TIP_KINDS.some((k) => k.v === x.kind)) e.push('꿀팁 종류를 골라 주세요.');
+  if (!TIP_PRODUCTS.some((k) => k.v === x.product)) e.push('상품 구분을 골라 주세요.');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(x.baseMonth ?? '')) e.push('기준 월을 골라 주세요.');
+  else if (x.baseMonth > seoulMonth(now)) e.push('기준 월은 이번 달까지만 고를 수 있어요.');
+  else if (x.baseMonth < TIP_MIN_MONTH) e.push('기준 월은 2015년 1월부터 고를 수 있어요.');
+  const tags = x.tags ?? [];
+  if (tags.length < TIP_LIMITS.tags.min || tags.length > TIP_LIMITS.tags.max) e.push('상황 태그는 1~3개 골라 주세요.');
+  else if (tags.some((t) => !TIP_TAGS.some((k) => k.v === t)) || new Set(tags).size !== tags.length) e.push('상황 태그를 다시 골라 주세요.');
+  for (const m of [
+    checkLen('제목', x.title, TIP_LIMITS.title),
+    checkLen('한 줄 팁', x.oneLiner, TIP_LIMITS.oneLiner),
+    checkLen('본문', x.body, TIP_LIMITS.body),
+    x.institution ? checkLen('금융회사', x.institution, TIP_LIMITS.institution) : null,
+    checkRate('받은 금리', x.rateGot),
+    checkRate('기존 금리', x.rateBefore),
+  ]) if (m) e.push(m);
+  if (!x.confirmed) e.push('확인 칸에 체크해 주세요.');
+  const hit = findTipBlocked([x.title, x.oneLiner, x.body, x.institution ?? ''].join('\n'));
+  if (hit.length) e.push(`올릴 수 없는 내용이 있어요: ${hit.join(', ')}`);
+  return e;
+}

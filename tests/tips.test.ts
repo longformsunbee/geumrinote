@@ -1,0 +1,111 @@
+// 금리 꿀팁 화면 규칙(src/lib/tips.ts)과 DB 규칙(supabase/rate_tips.sql)이 같은지, 자동 검사가 맞게 거르는지 본다.
+import { describe, it, expect } from 'vitest';
+import {
+  TIP_KINDS, TIP_PRODUCTS, TIP_TAGS, TIP_STATUSES, TIP_LIMITS, TIP_RATE_LIMIT, TIP_BLOCK_RULES,
+  findTipBlocked, validateTip, seoulMonth, type TipInput,
+} from '../src/lib/tips';
+
+const SQL = Object.values(import.meta.glob<string>('/supabase/rate_tips.sql', { query: '?raw', import: 'default', eager: true }))[0];
+
+const ok: TipInput = {
+  kind: 'refi', product: 'mortgage', baseMonth: '2026-11', tags: ['refi', 'one_home'],
+  title: '5년 고정에서 변동으로 갈아탄 후기',
+  oneLiner: '중도상환수수료 면제 기간을 먼저 확인했어요',
+  body: '기존 대출이 3년 지나 중도상환수수료가 없어진 뒤에 갈아탔어요. 은행 세 곳 금리를 비교했고, 우대 조건(급여이체·카드)을 맞추니 0.4%p 정도 낮아졌어요.',
+  institution: '국민은행', rateGot: 3.85, rateBefore: 4.25, confirmed: true,
+};
+
+describe('자동 검사 (막아야 하는 글)', () => {
+  it('휴대전화 번호 — 붙여 쓰기, 하이픈, 띄어쓰기, 점', () => {
+    for (const s of ['01012345678 로', '010-1234-5678', '010 1234 5678', '0 1 0 . 1 2 3 4 . 5 6 7 8', '연락처 011-123-4567']) {
+      expect(findTipBlocked(s), s).toContain('전화번호');
+    }
+  });
+  it('일반·대표 전화번호', () => {
+    expect(findTipBlocked('02-123-4567로')).toContain('전화번호');
+    expect(findTipBlocked('031 123 4567')).toContain('전화번호');
+    expect(findTipBlocked('1588-1234 번')).toContain('전화번호');
+  });
+  it('링크·메신저', () => {
+    expect(findTipBlocked('https://example.kr 참고')).toContain('링크·주소');
+    expect(findTipBlocked('www.blog 에서')).toContain('링크·주소');
+    expect(findTipBlocked('loan-shop.com 가보세요')).toContain('링크·주소');
+    expect(findTipBlocked('open.kakao.com/o/abc')).toContain('메신저 아이디·오픈채팅');
+    expect(findTipBlocked('오픈 채팅방으로')).toContain('메신저 아이디·오픈채팅');
+    expect(findTipBlocked('카톡 아이디 abc')).toContain('메신저 아이디·오픈채팅');
+  });
+  it('홍보·연락 유도', () => {
+    for (const s of ['궁금하면 연락 주세요', '문의는 쪽지로', '상담 해 드려요', 'DM 주세요', '디엠 주세요', '프로필 참고', '저는 대출 모집인입니다']) {
+      expect(findTipBlocked(s), s).toContain('홍보·연락 유도 표현');
+    }
+  });
+  it('금지어. 채권최고액은 법률 용어라 통과', () => {
+    expect(findTipBlocked('업계 최저 수준')).toContain('금지어(최저)');
+    expect(findTipBlocked('승인 100% 확정')).toContain('금지어(100%)');
+    expect(findTipBlocked('NO.1 은행')).toContain('금지어(No.1)');
+    expect(findTipBlocked('채권최고액이 120%로 잡혔어요')).toEqual([]);
+  });
+});
+
+describe('자동 검사 (막으면 안 되는 글)', () => {
+  it('금리·금액·날짜·기간 숫자', () => {
+    for (const s of [
+      '금리 3.85%에서 4.25%로', '3억 2,000만원 대출, 30년 원리금균등', '2026.11.30 잔금', '1년 6개월 지나서 갈아탔어요',
+      'LTV 70%, DSR 40% 안쪽', '중도상환수수료 1.2%', '0.4%p 내려갔어요', '5년 고정 3.95%', '2026-12-01 실행',
+    ]) expect(findTipBlocked(s), s).toEqual([]);
+  });
+  it('정상적인 후기 문장', () => {
+    expect(findTipBlocked(ok.title + ok.oneLiner + ok.body)).toEqual([]);
+    expect(findTipBlocked('은행에 문의했더니 서류를 더 내라고 했어요')).toEqual([]);
+    expect(findTipBlocked('상담 받아 보니 한도가 줄었어요')).toEqual([]);
+    expect(findTipBlocked('admin 화면, random 값')).toEqual([]);
+  });
+});
+
+describe('글쓰기 확인', () => {
+  const now = new Date('2026-12-13T03:00:00Z');
+  it('정상 글은 통과', () => expect(validateTip(ok, now)).toEqual([]));
+  it('미래 달은 고를 수 없다(서울 기준)', () => {
+    expect(validateTip({ ...ok, baseMonth: '2027-01' }, now).join()).toMatch(/이번 달까지/);
+    expect(validateTip({ ...ok, baseMonth: '2026-12' }, now)).toEqual([]);
+    expect(seoulMonth(new Date('2026-12-31T15:30:00Z'))).toBe('2027-01');
+  });
+  it('글자 수·태그·금리·확인', () => {
+    expect(validateTip({ ...ok, title: '짧' }, now).join()).toMatch(/제목.*4자 이상/);
+    expect(validateTip({ ...ok, tags: [] }, now).join()).toMatch(/태그/);
+    expect(validateTip({ ...ok, tags: ['refi', 'biz', 'jeonse', 'balance'] }, now).join()).toMatch(/태그/);
+    expect(validateTip({ ...ok, tags: ['refi', 'refi'] }, now).join()).toMatch(/태그/);
+    expect(validateTip({ ...ok, rateGot: 25 }, now).join()).toMatch(/받은 금리/);
+    expect(validateTip({ ...ok, rateGot: 3.855 }, now).join()).toMatch(/소수 둘째/);
+    expect(validateTip({ ...ok, confirmed: false }, now).join()).toMatch(/체크/);
+    expect(validateTip({ ...ok, body: ok.body + ' 010-1234-5678' }, now).join()).toMatch(/전화번호/);
+  });
+});
+
+describe('DB 규칙과 화면 규칙이 같다', () => {
+  it('SQL 파일을 읽었다', () => expect(SQL.length).toBeGreaterThan(1000));
+  it('종류·상품·태그·상태', () => {
+    expect(SQL).toContain(`kind in (${TIP_KINDS.map((k) => `'${k.v}'`).join(', ')})`);
+    expect(SQL).toContain(`product in (${TIP_PRODUCTS.map((k) => `'${k.v}'`).join(', ')})`);
+    expect(SQL).toContain(`array[${TIP_TAGS.map((k) => `'${k.v}'`).join(', ')}]::text[]`);
+    expect(SQL).toContain(`status in (${TIP_STATUSES.map((k) => `'${k.v}'`).join(', ')})`);
+  });
+  it('글자 수·금리 범위·도배 기준', () => {
+    const L = TIP_LIMITS;
+    expect(SQL).toContain(`char_length(btrim(title)) between ${L.title.min} and ${L.title.max}`);
+    expect(SQL).toContain(`char_length(btrim(one_liner)) between ${L.oneLiner.min} and ${L.oneLiner.max}`);
+    expect(SQL).toContain(`char_length(btrim(body)) between ${L.body.min} and ${L.body.max}`);
+    expect(SQL).toContain(`char_length(btrim(institution)) between ${L.institution.min} and ${L.institution.max}`);
+    expect(SQL).toContain(`cardinality(tags) between ${L.tags.min} and ${L.tags.max}`);
+    expect(SQL).toContain(`rate_got between ${L.rate.min} and ${L.rate.max}`);
+    expect(SQL).toContain(`char_length(review_note) <= ${L.note.max}`);
+    expect(SQL).toContain(`char_length(summary) <= ${L.summary.max}`);
+    const R = TIP_RATE_LIMIT;
+    expect(SQL).toContain(`rate_check('rate_tips', ${R.n}, ${R.min}, ${R.day}, '${R.label}')`);
+  });
+  it('자동 검사 규칙이 같은 순서·같은 식', () => {
+    const block = SQL.split('-- tip_rules:start')[1].split('-- tip_rules:end')[0];
+    const rows = [...block.matchAll(/\['([^']+)', '(digits|text)', '([^']+)'\]/g)].map((m) => ({ label: m[1], on: m[2], re: m[3] }));
+    expect(rows).toEqual(TIP_BLOCK_RULES.map((r) => ({ label: r.label, on: r.on, re: r.re })));
+  });
+});
