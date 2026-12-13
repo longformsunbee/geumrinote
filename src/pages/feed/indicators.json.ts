@@ -8,6 +8,6 @@ export const GET: APIRoute = ({ site }) => {
   const items = PICK.map((id) => indicators.items.find((i) => i.id === id)).filter((i) => !!i).map((i) => ({
     id: i.id, name: i.name, value: i.value, change: i.change, announcedAt: i.announcedAt, label: i.label,
   }));
-  const body = { site: '금리노트', url: new URL('rates/indicators/', site).href, updatedAt: new Date().toISOString(), items };
+  const body = { site: '금리공감', url: new URL('rates/indicators/', site).href, updatedAt: new Date().toISOString(), items };
   return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 };

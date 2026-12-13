@@ -1,7 +1,9 @@
 // 검색 노출 도우미 (GUIDE Phase 8, 16-4): 글 카테고리, 날짜 표시, 구조화 데이터(JSON-LD).
 // 구조화 데이터는 화면에 실제로 보이는 내용만 담는다(없는 값을 지어내지 않음).
 
-export const SITE_NAME = '금리노트';
+// 2026-12-13 사용자 결정: '금리노트'에서 '금리공감'으로 이름 변경(같은 이름의 다른 사이트 발견). 예전 이름은 alternateName으로 한동안 남긴다.
+export const SITE_NAME = '금리공감';
+export const FORMER_NAME = '금리노트';
 export const SITE_ORIGIN = 'https://rate.bankapt.co.kr';
 
 // 검색 노출 스위치. false면 모든 페이지에 noindex를 넣어 검색엔진에 나오지 않게 한다.
@@ -66,13 +68,13 @@ export function articleLd(a: { title: string; description?: string; url: string;
   };
 }
 
-/** 홈용 기관 정보: 금리노트(운영: 뱅크아파트공인중개사사무소). 주소·상호는 lib/business.ts와 같은 값만 쓴다. */
+/** 홈용 기관 정보: 금리공감(운영: 뱅크아파트공인중개사사무소). 주소·상호는 lib/business.ts와 같은 값만 쓴다. */
 export function organizationLd(o: { address: string }) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: SITE_NAME,
-    alternateName: PUBLISHER_NAME,
+    alternateName: [PUBLISHER_NAME, FORMER_NAME],
     url: `${SITE_ORIGIN}/`,
     logo: `${SITE_ORIGIN}/apple-touch-icon.png`,
     description: '공시된 대출금리를 모아 비교하고 월 상환액·한도·갈아타기 손익·잔금 일정을 계산해 보는 정보 사이트. 대출 상품을 판매·중개하지 않습니다.',

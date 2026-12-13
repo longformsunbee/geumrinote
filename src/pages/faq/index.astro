@@ -14,7 +14,7 @@ const groups = [
 const abs = (p: string) => new URL(url(p), Astro.site).href;
 const jsonLd = [breadcrumbLd([{ name: '홈', href: abs('') }, { name: '자주 묻는 질문', href: abs('faq/') }]), faqLd(faq.items)];
 ---
-<BaseLayout title="자주 묻는 질문 | 금리 출처·계산 방식·정책대출·상담" description="금리노트의 금리 출처와 갱신 시기, 계산기 계산 방식, 정책대출 판정 기준, 상담 신청과 개인정보 처리를 정리했습니다." jsonLd={jsonLd}>
+<BaseLayout title="자주 묻는 질문 | 금리 출처·계산 방식·정책대출·상담" description="금리공감의 금리 출처와 갱신 시기, 계산기 계산 방식, 정책대출 판정 기준, 상담 신청과 개인정보 처리를 정리했습니다." jsonLd={jsonLd}>
   <div class="wrap narrow section fq" data-faq>
     <nav aria-label="이동 경로" class="crumb"><a href={url('')}>홈</a><span aria-hidden="true"> › </span><span aria-current="page">자주 묻는 질문</span></nav>
     <h1>자주 묻는 질문</h1>

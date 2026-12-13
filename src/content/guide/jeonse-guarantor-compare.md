@@ -50,6 +50,6 @@ sources:
     href: https://www.hf.go.kr/
   - title: SGI서울보증
     href: https://www.sgic.co.kr/
-  - title: 금리노트 계산 예시 (보증료율은 가정값)
+  - title: 금리공감 계산 예시 (보증료율은 가정값)
     date: "2026-12-06"
 ---

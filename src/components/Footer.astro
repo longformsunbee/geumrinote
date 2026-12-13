@@ -7,7 +7,7 @@ const year = 2026;
 ---
 <footer class="ft">
   <div class="wrap grid">
-    <b class="brand">금리노트</b>
+    <b class="brand">금리공감</b>
     <p>금리 정보는 은행연합회·한국은행·한국주택금융공사·주택도시기금 공시를 바탕으로 제공하며, 실제 적용 금리와 한도는 금융회사 심사 결과에 따라 달라집니다. 이 사이트는 대출 상품을 판매·중개하지 않습니다.</p>
     <dl class="biz">
       {BUSINESS.map((b) => <div><dt>{b.k}</dt><dd class:list={{ num: 'num' in b }}>{b.v}</dd></div>)}
@@ -18,7 +18,7 @@ const year = 2026;
       <li><a href={url('terms/')}>이용안내</a></li>
       <li><a href={gg('', 'footer')}>함께 운영하는 입주민 커뮤니티: 아파트공감</a></li>
     </ul>
-    <small>© {year} 금리노트</small>
+    <small>© {year} 금리공감</small>
   </div>
 </footer>
 

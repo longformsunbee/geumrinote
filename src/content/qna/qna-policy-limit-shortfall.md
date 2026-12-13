@@ -43,6 +43,6 @@ sources:
   - title: 한국주택금융공사 (보금자리론 안내)
     href: https://www.hf.go.kr/
     date: "2026-12-04"
-  - title: 금리노트 계산 예시 (금리는 가정값)
+  - title: 금리공감 계산 예시 (금리는 가정값)
     date: "2026-12-08"
 ---

@@ -1,4 +1,4 @@
-// 상담신청 (GUIDE 13장). 구글폼 "금리노트 상담신청" formResponse 로 no-cors POST.
+// 상담신청 (GUIDE 13장). 구글폼 "금리공감 상담신청" formResponse 로 no-cors POST.
 // 폼의 5개 항목은 모두 필수이므로 사이트가 항상 빈 값 없이 채워 보낸다(13-1). 화면과 분리해 테스트한다.
 
 export const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdzvHAgdb2ydOUYur48LZFYeoZ-eaOCxF28WRj9-w6We6166g/formResponse';

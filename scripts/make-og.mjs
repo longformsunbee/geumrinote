@@ -11,7 +11,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   <g transform="translate(80 92)">
     <rect width="64" height="64" rx="18" fill="#087f5b"/>
     <text x="32" y="46" text-anchor="middle" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="#fff">%</text>
-    <text x="84" y="46" font-family="${FONT}" font-size="40" font-weight="700" fill="#191f28">금리노트</text>
+    <text x="84" y="46" font-family="${FONT}" font-size="40" font-weight="700" fill="#191f28">금리공감</text>
   </g>
   <text x="80" y="290" font-family="${FONT}" font-size="66" font-weight="700" fill="#191f28">공시 대출금리,</text>
   <text x="80" y="376" font-family="${FONT}" font-size="66" font-weight="700" fill="#191f28">한눈에 <tspan fill="#087f5b">비교하고 계산</tspan>까지</text>

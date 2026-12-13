@@ -40,7 +40,7 @@ faq:
     a: 네. 연장 시점의 기준금리와 신용 상태로 다시 정해질 수 있습니다.
 tool: refinance
 sources:
-  - title: 금리노트 계산 예시 (가정값으로 계산)
+  - title: 금리공감 계산 예시 (가정값으로 계산)
     date: "2026-12-06"
   - title: 은행연합회 소비자포털 대출금리 비교공시
     href: https://portal.kfb.or.kr/

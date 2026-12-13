@@ -40,6 +40,6 @@ sources:
   - title: 주택도시기금 (신생아 특례 대출 안내)
     href: https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp
     date: "2026-12-04"
-  - title: 금리노트 계산 예시 (금리는 가정값)
+  - title: 금리공감 계산 예시 (금리는 가정값)
     date: "2026-12-08"
 ---

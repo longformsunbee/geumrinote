@@ -121,7 +121,7 @@ export function initTool(render: (v: Values) => void) {
     const link = `${location.origin}${location.pathname}?${q}`;
     history.replaceState(null, '', `${location.pathname}?${q}`);
     const title = document.querySelector('h1')?.textContent?.trim() ?? document.title;
-    const r = await shareLink({ title, text: `금리노트 ${title} 결과`, url: link });
+    const r = await shareLink({ title, text: `금리공감 ${title} 결과`, url: link });
     const m = shareMessage(r);
     if (m) say(m);
   });

@@ -17,7 +17,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
 <BaseLayout title="내 조건 결과" description="입력한 조건으로 계산한 공시 금리별 월 상환액, 예상 한도, 정책대출 해당 여부입니다." noindex>
   <div class="wrap section ckr">
     <section class="rpt" data-rpt hidden aria-label="금리 비교 결과자료 머리말">
-      <div class="rpt-top"><span class="rpt-org">뱅크아파트공인중개사사무소 · 금리노트</span><span>작성일 <b data-rpt-date></b></span></div>
+      <div class="rpt-top"><span class="rpt-org">뱅크아파트공인중개사사무소 · 금리공감</span><span>작성일 <b data-rpt-date></b></span></div>
       <p class="rpt-title" role="heading" aria-level="1">금리 비교 결과자료</p>
       <dl class="rpt-meta">
         <div><dt>고객명</dt><dd contenteditable="plaintext-only" data-ph="고객 이름 입력" class="rpt-in"></dd></div>
@@ -507,7 +507,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     });
     root.querySelector('[data-copy]')!.addEventListener('click', async () => {
       const link = `${location.origin}${location.pathname}?${toQuery(a)}`;
-      const r = await shareLink({ title: '금리노트 대출 조건 결과', text: '내 조건으로 본 대출 한도·금리 결과', url: link });
+      const r = await shareLink({ title: '금리공감 대출 조건 결과', text: '내 조건으로 본 대출 한도·금리 결과', url: link });
       status.textContent = shareMessage(r);
     });
   }

@@ -53,6 +53,6 @@ tool: payment
 sources:
   - title: 대법원 인터넷등기소
     href: https://www.iros.go.kr/
-  - title: 금리노트 정리·계산 예시 (가정값, 실제 기준은 금융회사·보증기관 안내 확인)
+  - title: 금리공감 정리·계산 예시 (가정값, 실제 기준은 금융회사·보증기관 안내 확인)
     date: "2026-12-06"
 ---

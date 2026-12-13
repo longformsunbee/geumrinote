@@ -35,6 +35,6 @@ sources:
   - title: 금융위원회 스트레스 DSR 운영 방향
     href: https://www.fsc.go.kr
     date: "2025-12-10"
-  - title: 금리노트 계산 예시 (소득·대출 금액은 가정값)
+  - title: 금리공감 계산 예시 (소득·대출 금액은 가정값)
     date: "2026-12-07"
 ---
