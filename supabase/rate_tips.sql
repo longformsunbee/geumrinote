@@ -9,7 +9,8 @@
 --
 -- 권한 원칙 (화면이 아니라 DB 가 막는다)
 --  * 읽기: 누구나 '공개(published)' 글만. 작성자는 자기 글, 운영진은 모든 글.
---  * 쓰기: 로그인한 사람이 자기 이름으로만. 검수 대기·수정 요청일 때만 본인이 고치고 지운다.
+--  * 쓰기: 로그인한 사람이 자기 이름으로만. 검수 대기·수정 요청일 때만 본인이 고친다.
+--    지우기는 숨김(신고·운영 원칙) 글만 빼고 본인이 언제든 (2026-12-13 대표님 결정: 개인정보 삭제 요구를 바로 처리).
 --  * 승인·반려·수정 요청·숨김·요약: 운영진(admin)만, admin_review_tip 함수로만.
 
 -- ───────── 꿀팁 글 ─────────
@@ -212,7 +213,7 @@ create policy rate_tips_update_own on public.rate_tips for update to authenticat
   using (author_id = auth.uid() and status in ('pending', 'revise')) with check (author_id = auth.uid());
 drop policy if exists rate_tips_delete_own on public.rate_tips;
 create policy rate_tips_delete_own on public.rate_tips for delete to authenticated
-  using (author_id = auth.uid() and status in ('pending', 'revise', 'rejected'));
+  using (author_id = auth.uid() and status in ('pending', 'revise', 'rejected', 'published'));
 
 -- rate_tip_empathies: 내 공감만 보이고, 공개 글에만 내 이름으로 누르고 취소
 grant select, insert, delete on public.rate_tip_empathies to authenticated;

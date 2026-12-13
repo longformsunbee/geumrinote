@@ -123,11 +123,19 @@ describe('남의 글·공개된 글은 못 고친다', () => {
     await expect(as(BOB, `insert into public.rate_tips (author_id, kind, product, base_month, tags, title, one_liner, body, confirmed)
       values ($1,'refi','mortgage','2026-11-01','{refi}','남의 이름으로 쓰기','남의 이름으로 써 봅니다 테스트', $2, true)`, [ALICE, BODY + ' y'])).rejects.toThrow();
   });
-  it('본인도 공개된 글은 고치거나 지울 수 없다', async () => {
+  it('본인도 공개된 글은 고칠 수 없지만 지울 수는 있다', async () => {
     await age(ALICE);
     const id = await insertTip(ALICE);
     await publish(id);
     expect((await as(ALICE, `update public.rate_tips set title = '공개 뒤에 바꾸기 시도' where id = $1 returning id`, [id])).rows).toEqual([]);
+    expect((await as(BOB, 'delete from public.rate_tips where id = $1 returning id', [id])).rows).toEqual([]);
+    expect((await as(ALICE, 'delete from public.rate_tips where id = $1 returning id', [id])).rows).toEqual([{ id }]);
+  });
+  it('숨겨진 글은 본인도 지울 수 없다(신고된 글의 흔적을 남김)', async () => {
+    await age(ALICE);
+    const id = await insertTip(ALICE);
+    await publish(id);
+    await as(ADMIN, 'select public.admin_review_tip($1, $2, $3, null)', [id, 'hide', '확인 중']);
     expect((await as(ALICE, 'delete from public.rate_tips where id = $1 returning id', [id])).rows).toEqual([]);
   });
   it('수정 요청 받은 글을 고치면 다시 검수 대기로 간다', async () => {
