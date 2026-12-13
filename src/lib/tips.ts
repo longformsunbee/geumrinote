@@ -375,7 +375,7 @@ export const RATES_TIP_PRODUCT: Record<string, string> = { mortgage: 'mortgage',
 
 /** 금리 꿀팁(카카오 로그인)을 실제로 여는 날 'YYYY-MM-DD'. 7단계 배포 때 채운다.
     비어 있으면 개인정보처리방침·이용안내에 '여는 날부터 적용'으로만 적는다(날짜를 지어내지 않음). */
-export const TIPS_OPEN_DATE: string = '';
+export const TIPS_OPEN_DATE: string = '2026-12-13';
 
 /** 공개 글 '신고하기'에서 고르는 사유 */
 export const TIP_REPORT_REASONS = [
