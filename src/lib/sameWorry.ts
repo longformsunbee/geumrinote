@@ -4,7 +4,7 @@
 export const SAME_WORRY_SHOW_MIN = 3;
 
 /** 버튼을 연 날(YYYY-MM-DD). 개인정보처리방침 변경 내역에 쓴다. 배포하는 날 채운다 */
-export const SAME_WORRY_OPEN_DATE: string = '';
+export const SAME_WORRY_OPEN_DATE: string = '2026-12-13';
 
 /** 글 주소 → DB 열쇠. DB 의 형식 검사와 같아야 한다 */
 export const sameWorryKey = (kind: 'qna' | 'guide', id: string) => `${kind}/${id}`;
