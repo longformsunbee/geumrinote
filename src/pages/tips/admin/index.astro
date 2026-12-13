@@ -4,6 +4,11 @@
    화면에서 막는 것은 안내용이고, 권한은 DB 가 막는다(운영진이 아니면 함수가 거절). 검색 제외. */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { url } from '../../../lib/nav';
+import { getCollection } from 'astro:content';
+import { sameWorryKey } from '../../../lib/sameWorry';
+// '같은 고민' 탭: 글 열쇠 → 제목·주소 (공개된 Q&A·가이드)
+const pages = Object.fromEntries((await Promise.all((['qna', 'guide'] as const).map(async (kind) =>
+  (await getCollection(kind)).filter((e) => !e.data.draft).map((e) => [sameWorryKey(kind, e.id), { title: e.data.title, href: url(`${kind}/${e.id}/`), kind: kind === 'qna' ? 'Q&A' : '가이드' }])))).flat());
 ---
 <BaseLayout title="꿀팁 검수" noindex>
   <div class="wrap section ta">
@@ -12,7 +17,7 @@ import { url } from '../../../lib/nav';
     <p class="lead">승인한 글은 1시간 안에 사이트에 올라가요. 숨긴 글도 1시간 안에 사이트에서 빠져요.</p>
     <p class="msg" data-msg role="status" hidden></p>
     <div class="tabs" data-tabs role="tablist" hidden></div>
-    <div data-list></div>
+    <div data-list data-pages={JSON.stringify(pages)}></div>
   </div>
 </BaseLayout>
 
@@ -37,6 +42,8 @@ import { url } from '../../../lib/nav';
   const msg = document.querySelector<HTMLElement>('[data-msg]')!;
   let tips: Tip[] = [];
   let reports: Report[] = [];
+  let worries: { page_key: string; n: number }[] = [];
+  const pages = JSON.parse(list.dataset.pages ?? '{}') as Record<string, { title: string; href: string; kind: string }>;
   let tab = new URLSearchParams(location.search).get('tab') ?? 'pending';
 
   const when = (s: string) => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(s));
@@ -145,12 +152,20 @@ import { url } from '../../../lib/nav';
   }
 
   function draw() {
-    const count = (v: string) => (v === 'reports' ? reports.length : tips.filter((t) => t.status === v).length);
+    const count = (v: string) => (v === 'reports' ? reports.length : v === 'worry' ? worries.length : tips.filter((t) => t.status === v).length);
     tabs.hidden = false;
     tabs.replaceChildren(...ADMIN_TABS.map((x) => h('button', {
       type: 'button', role: 'tab', 'aria-selected': String(tab === x.v), class: count(x.v) && (x.v === 'pending' || x.v === 'reports') ? 'hot' : null,
       onclick: () => { tab = x.v; history.replaceState(null, '', `?tab=${x.v}`); draw(); },
     }, `${x.label} ${count(x.v)}`)));
+    if (tab === 'worry') {
+      list.replaceChildren(h('p', { class: 'hint' }, "Q&A·가이드 글 끝 '나도 같은 고민이에요'가 많이 눌린 순서예요. 다음 Q&A 주제를 고를 때 참고하세요."),
+        worries.length ? h('ol', { class: 'worry' }, ...worries.map((w) => {
+          const p = pages[w.page_key];
+          return h('li', {}, h('span', { class: 'wk' }, p?.kind ?? '지난 글'), p ? h('a', { href: p.href }, p.title) : h('span', {}, w.page_key), h('b', {}, `${w.n.toLocaleString('ko-KR')}명`));
+        })) : h('p', { class: 'empty' }, '아직 눌린 고민이 없어요.'));
+      return;
+    }
     if (tab === 'reports') {
       list.replaceChildren(reports.length ? h('ul', { class: 'cards' }, ...reports.map(reportCard)) : h('p', { class: 'empty' }, '처리할 신고가 없어요.'));
       return;
@@ -161,14 +176,16 @@ import { url } from '../../../lib/nav';
   }
 
   async function load() {
-    const [a, b] = await Promise.all([
+    const [a, b, c] = await Promise.all([
       sb().from('rate_tips').select('id,kind,product,base_month,tags,title,one_liner,body,institution,rate_got,rate_before,status,review_note,summary,is_operator,empathy_count,created_at,updated_at,author:profiles!rate_tips_author_id_fkey(nickname)')
         .order('created_at', { ascending: false }).limit(500),
       sb().from('rate_tip_reports').select('id,tip_id,reason,created_at,tip:rate_tips(id,title,status)').eq('status', 'open').order('created_at', { ascending: false }),
+      sb().from('rate_page_empathy_counts').select('page_key,n').gt('n', 0).order('n', { ascending: false }).limit(100),
     ]);
     if (a.error || b.error) return setMsg(msg, errText(a.error ?? b.error), 'err');
     tips = (a.data ?? []) as unknown as Tip[];
     reports = (b.data ?? []) as unknown as Report[];
+    worries = (c.data ?? []) as { page_key: string; n: number }[]; // 표가 아직 없으면 빈 목록
     draw();
   }
 
@@ -198,6 +215,11 @@ import { url } from '../../../lib/nav';
   .msg { position: sticky; top: 8px; z-index: 2; background: var(--bg, #fff); border-radius: var(--radius-sm); padding: 8px 12px; box-shadow: 0 1px 4px rgb(0 0 0 / .08); }
   .msg[data-tone='ok'] { color: var(--pri); font-weight: 700; }
   .msg[data-tone='err'] { color: var(--up); font-weight: 700; }
+  :global(.ta .hint) { color: var(--sub); font-size: .9375rem; }
+  :global(.ta .worry) { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; }
+  :global(.ta .worry li) { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  :global(.ta .worry .wk) { font-size: .75rem; font-weight: 700; color: var(--pri); background: var(--priSoft); border-radius: 999px; padding: 2px 8px; }
+  :global(.ta .worry b) { margin-left: auto; }
   .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
   :global(.ta .tabs button) { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: none; font: inherit; font-weight: 700; color: var(--sub); cursor: pointer; }
   :global(.ta .tabs button[aria-selected='true']) { background: var(--pri); border-color: var(--pri); color: var(--priInk); }

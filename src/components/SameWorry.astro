@@ -1,0 +1,86 @@
+---
+/* Q&A·가이드 글 끝 '나도 같은 고민이에요' 버튼 (2026-12-13, 공감 아이디어 1번).
+   로그인 없이 누른다. 브라우저마다 임의 번호(localStorage)로 한 글에 한 번만 센다(supabase/rate_page_empathy.sql).
+   숫자는 SAME_WORRY_SHOW_MIN 명 이상일 때만 보인다. Supabase 주소·키가 없으면 아무것도 그리지 않는다.
+   supabase-js 를 싣지 않고 REST 로 직접 부른다(글 화면을 가볍게). */
+import { SAME_WORRY_SHOW_MIN } from '../lib/sameWorry';
+
+interface Props { pageKey: string; kind: 'qna' | 'guide' }
+const { pageKey, kind } = Astro.props;
+const READY = Boolean(import.meta.env.PUBLIC_SUPABASE_URL && import.meta.env.PUBLIC_SUPABASE_ANON_KEY);
+const ask = kind === 'qna' ? '이 질문, 나도 궁금했다면' : '이 고민, 나도 하고 있다면';
+---
+{READY && (
+  <section class="sw" data-sw data-key={pageKey} data-min={SAME_WORRY_SHOW_MIN} aria-label="같은 고민 공감">
+    <p class="ask">{ask}</p>
+    <button type="button" class="btn-sw" aria-pressed="false" data-sw-btn>
+      <span class="heart" aria-hidden="true">♥</span><span data-sw-label>나도 같은 고민이에요</span>
+    </button>
+    <p class="cnt" data-sw-cnt aria-live="polite"></p>
+    <p class="note">많이 눌린 고민은 다음 Q&A 주제로 다룹니다. 로그인 없이 누를 수 있고, 누가 눌렀는지는 남지 않아요.</p>
+  </section>
+)}
+
+<script>
+  import { sameWorryText } from '../lib/sameWorry';
+
+  const URL_ = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
+  const KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
+  const box = document.querySelector<HTMLElement>('[data-sw]');
+  if (box && URL_ && KEY) {
+    const pageKey = box.dataset.key!;
+    const min = Number(box.dataset.min);
+    const btn = box.querySelector<HTMLButtonElement>('[data-sw-btn]')!;
+    const label = box.querySelector<HTMLElement>('[data-sw-label]')!;
+    const cntEl = box.querySelector<HTMLElement>('[data-sw-cnt]')!;
+    const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
+    const store = {
+      get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+      set: (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* 저장 불가 */ } },
+    };
+    let client = store.get('gg-sw-client');
+    if (!client) { client = crypto.randomUUID(); store.set('gg-sw-client', client); }
+    const mineKey = `gg-sw:${pageKey}`;
+    let mine = store.get(mineKey) === '1';
+    let n = 0;
+    let busy = false;
+    const paint = (msg?: string) => {
+      btn.setAttribute('aria-pressed', String(mine));
+      label.textContent = mine ? '나도 같은 고민이에요 (눌렀어요)' : '나도 같은 고민이에요';
+      cntEl.textContent = msg ?? sameWorryText(n, min, mine);
+    };
+    paint();
+    fetch(`${URL_}/rest/v1/rate_page_empathy_counts?select=n&page_key=eq.${encodeURIComponent(pageKey)}`, { headers: H })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: { n: number }[]) => { n = rows[0]?.n ?? 0; paint(); })
+      .catch(() => {});
+    btn.addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      const want = !mine;
+      try {
+        const r = await fetch(`${URL_}/rest/v1/rpc/rate_page_empathize`, { method: 'POST', headers: H, body: JSON.stringify({ p_key: pageKey, p_client: client, p_on: want }) });
+        const body = await r.json().catch(() => null);
+        if (!r.ok) { paint(typeof body?.message === 'string' && /[가-힣]/.test(body.message) ? body.message : '잠시 후 다시 눌러 주세요.'); return; }
+        n = Number(body) || 0;
+        mine = want;
+        store.set(mineKey, mine ? '1' : null);
+        paint();
+      } catch {
+        paint('연결이 불안정해요. 잠시 후 다시 눌러 주세요.');
+      } finally {
+        busy = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .sw { background: var(--card); border-radius: var(--radius); padding: 20px; text-align: center; display: grid; gap: 8px; justify-items: center; }
+  .ask { margin: 0; font-weight: 700; }
+  .btn-sw { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 2px solid var(--pri); background: var(--bg); color: var(--pri); font: 700 1rem var(--font); cursor: pointer; }
+  .btn-sw[aria-pressed='true'] { background: var(--pri); color: var(--priInk); }
+  .heart { font-size: 1.125rem; }
+  .cnt { margin: 0; min-height: 1.5em; color: var(--ink); font-weight: 700; }
+  .note { margin: 0; color: var(--sub); font-size: .8125rem; max-width: 46ch; }
+</style>

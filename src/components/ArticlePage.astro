@@ -7,6 +7,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Accordion from './Accordion.astro';
 import Ph from './loans/Ph.astro';
 import NoticeBlock from './NoticeBlock.astro';
+import SameWorry from './SameWorry.astro';
+import { sameWorryKey } from '../lib/sameWorry';
 import { url } from '../lib/nav';
 import { TOOLS } from '../lib/tools';
 import { dotDate, breadcrumbLd, faqLd, articleLd, OPERATOR_NAME } from '../lib/seo';
@@ -82,6 +84,8 @@ const jsonLd = d.draft ? [] : [
         <Accordion summary={f.q} name="art-faq">{f.a ? <p>{f.a}</p> : <Ph name="답변" />}</Accordion>
       )) : <Ph name="자주 묻는 질문 3개" block />}
     </section>
+
+    <SameWorry pageKey={sameWorryKey(kind, entry.id)} kind={kind} />
 
     {tool && (
       <a class="cta" href={url(`tools/${tool.slug}/`)}>

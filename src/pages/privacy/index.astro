@@ -6,6 +6,9 @@ import { url } from '../../lib/nav';
 import { BUSINESS, PRIVACY_OFFICER } from '../../lib/business';
 import { ANALYTICS } from '../../lib/analytics';
 import { TIPS_OPEN_DATE } from '../../lib/tips';
+import { SAME_WORRY_OPEN_DATE } from '../../lib/sameWorry';
+const krDate = (d: string) => d ? `${Number(d.slice(0, 4))}년 ${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일` : '';
+const worryDate = krDate(SAME_WORRY_OPEN_DATE);
 const tipsDate = TIPS_OPEN_DATE ? `${Number(TIPS_OPEN_DATE.slice(0, 4))}년 ${Number(TIPS_OPEN_DATE.slice(5, 7))}월 ${Number(TIPS_OPEN_DATE.slice(8, 10))}일` : '';
 const name = BUSINESS[0].v;
 const tel = PRIVACY_OFFICER.phone;
@@ -75,8 +78,10 @@ const mail = PRIVACY_OFFICER.email;
     <li>내 조건 입력 중인 답: 브라우저 탭을 닫으면 지워지는 임시 저장소(sessionStorage)</li>
     <li>금리 비교에서 고른 신용점수 구간, 상담신청을 보낸 시각(1분 안 중복 전송 방지): 브라우저 저장소(localStorage)</li>
     <li>금리 꿀팁 로그인 상태(로그인 유지용 정보): 브라우저 저장소(localStorage). 로그아웃하면 지워집니다.</li>
+    <li>Q&amp;A·가이드에서 '나도 같은 고민이에요'를 누른 글, 한 번만 세기 위해 브라우저마다 만든 임의 번호: 브라우저 저장소(localStorage)</li>
   </ul>
-  <p>이 값들은 이용자의 브라우저에만 남고 운영자에게 전송되지 않으며, 브라우저 설정에서 지울 수 있습니다. {ANALYTICS.length === 0 && '금리공감은 방문 분석 도구나 광고 쿠키를 쓰지 않습니다. '}글꼴을 Google Fonts에서 불러오므로 접속 정보(IP 주소 등)가 Google에 전달될 수 있습니다.</p>
+  <p>'나도 같은 고민이에요'를 누르면 그 임의 번호와 누른 글·시각이 금리공감 DB(Supabase)에 저장되어 공감 수를 세는 데만 쓰입니다. 이 번호는 이름·연락처·로그인 계정과 연결되지 않아 누가 눌렀는지 알 수 없고, 다시 눌러 취소하면 기록도 지워집니다.</p>
+  <p>그 밖의 값은 이용자의 브라우저에만 남고 운영자에게 전송되지 않으며, 브라우저 설정에서 지울 수 있습니다. {ANALYTICS.length === 0 && '금리공감은 방문 분석 도구나 광고 쿠키를 쓰지 않습니다. '}글꼴을 Google Fonts에서 불러오므로 접속 정보(IP 주소 등)가 Google에 전달될 수 있습니다.</p>
 
   {ANALYTICS.length > 0 && (
     <>
@@ -125,6 +130,7 @@ const mail = PRIVACY_OFFICER.email;
     <li>2026년 12월 9일: 금리 비교 신청에서 이메일 주소를 필수로 받고, 청약 중도금·재건축·재개발 신청서 항목을 추가했습니다.</li>
     <li>2026년 12월 12일: 시행사 신청의 '구분' 항목, 토지 담보가치 조회와 결과 공유 링크 안내, 보호책임자 이메일을 추가하고 시행일을 날짜로 적었습니다.</li>
     <li>{tipsDate ? `${tipsDate}: ` : ''}금리 꿀팁(카카오 로그인) 회원 정보, 처리 위탁(Supabase·카카오·GitHub), 로그인 상태 저장, 꿀팁 삭제 방법을 추가했습니다.{!tipsDate && ' 이 내용은 금리 꿀팁 쓰기를 여는 날부터 적용합니다.'}</li>
+    <li>{worryDate ? `${worryDate}: ` : ''}Q&amp;A·가이드의 '나도 같은 고민이에요' 버튼(임의 번호로 공감 수 세기)을 추가했습니다.{!worryDate && ' 이 내용은 버튼을 여는 날부터 적용합니다.'}</li>
   </ul>
   <p><a href={url('consult/')}>상담신청으로 돌아가기 →</a></p>
 </DocPage>
