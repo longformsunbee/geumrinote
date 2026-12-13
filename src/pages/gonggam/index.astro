@@ -12,6 +12,7 @@ import { publicTips } from '../../lib/tipsData';
 import { topTips } from '../../lib/tips';
 import { sameWorryKey, SAME_WORRY_SHOW_MIN } from '../../lib/sameWorry';
 import { RECEIVED_PRODUCTS, RECEIVED_SHOW_MIN } from '../../lib/received';
+import { PUSH_LIVE } from '../../lib/push';
 
 const allTips = await publicTips();
 const tips = topTips(allTips, 2);
@@ -56,9 +57,16 @@ const prodLabels = Object.fromEntries(RECEIVED_PRODUCTS.map((p) => [p.v, p.label
       <p class="acts"><a href={url('qna/')}>Q&amp;A 보러 가기</a><a href={url('guide/')}>가이드 보러 가기</a></p>
     </section>
 
-    <section class="box soon" aria-labelledby="gg-wait">
-      <div class="bh"><span class="no">5</span><div><h2 id="gg-wait">같이 기다려요 <em>준비 중</em></h2><p>기다리는 금리가 내려가면 알려 드리는 기능을 준비하고 있어요.</p></div></div>
-    </section>
+    {PUSH_LIVE ? (
+      <section class="box" aria-labelledby="gg-wait">
+        <div class="bh"><span class="no">5</span><div><h2 id="gg-wait">같이 기다려요</h2><p>기준금리 인하·코픽스 하락·은행 금리 목표치, 대출·부동산 규제 소식, 내 지역 청약·재건축 소식, 금융기관 특판상품 알림을 휴대폰·PC 알림으로 받아 보세요. 연락처도 로그인도 필요 없어요.</p></div></div>
+        <p class="acts"><a class="pri" href={url('alerts/')}>🔔 알림 받기</a><a href={url('alerts/')}>최근 소식 보기</a></p>
+      </section>
+    ) : (
+      <section class="box soon" aria-labelledby="gg-wait">
+        <div class="bh"><span class="no">5</span><div><h2 id="gg-wait">같이 기다려요 <em>준비 중</em></h2><p>기다리는 금리가 내려가면 알려 드리는 기능을 준비하고 있어요.</p></div></div>
+      </section>
+    )}
   </div>
 </BaseLayout>
 

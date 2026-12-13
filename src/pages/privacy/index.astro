@@ -10,10 +10,12 @@ import { SAME_WORRY_OPEN_DATE } from '../../lib/sameWorry';
 import { INTRO_ON } from '../../lib/intro';
 import { POLL_OPEN_DATE, POLL_LIVE } from '../../lib/weeklyPoll';
 import { RECEIVED_OPEN_DATE, RECEIVED_LIVE } from '../../lib/received';
+import { PUSH_OPEN_DATE, PUSH_LIVE } from '../../lib/push';
 const krDate = (d: string) => d ? `${Number(d.slice(0, 4))}년 ${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일` : '';
 const worryDate = krDate(SAME_WORRY_OPEN_DATE);
 const pollDate = krDate(POLL_OPEN_DATE);
 const recvDate = krDate(RECEIVED_OPEN_DATE);
+const pushDate = krDate(PUSH_OPEN_DATE);
 const tipsDate = TIPS_OPEN_DATE ? `${Number(TIPS_OPEN_DATE.slice(0, 4))}년 ${Number(TIPS_OPEN_DATE.slice(5, 7))}월 ${Number(TIPS_OPEN_DATE.slice(8, 10))}일` : '';
 const name = BUSINESS[0].v;
 const tel = PRIVACY_OFFICER.phone;
@@ -26,6 +28,7 @@ const mail = PRIVACY_OFFICER.email;
   <h2>1. 처리 목적</h2>
   <p>금리 비교 결과자료 이메일 발송과 공시 금리 비교 정보 안내를 위한 연락에만 이용합니다. 대출 상담·대출 신청 대행·금융회사 연결에는 이용하지 않습니다. 금리 비교와 계산기는 개인정보를 받지 않습니다.</p>
   <p>금리 꿀팁에 카카오로 로그인하면 회원 식별, 꿀팁 쓰기·고치기·공감·신고 기능 제공, 도배·홍보 같은 부정 이용 방지에 이용합니다. 꿀팁 읽기는 로그인 없이 할 수 있습니다.</p>
+  {PUSH_LIVE && <p>'같이 기다려요' 알림을 신청하면 고른 금리·부동산 소식과 금융기관 특판 상품안내장(특판 알림을 고른 경우)을 브라우저 알림으로 보내는 데만 이용합니다.</p>}
 
   <h2>2. 처리 항목</h2>
   <ul>
@@ -35,6 +38,7 @@ const mail = PRIVACY_OFFICER.email;
     <li>재건축·재개발 금리 비교 신청서(조합원·일반분양자·조합 담당자): 구역명, 관심(필요) 대출, 동·주택형(일반분양자), 직책·조합원 수·요청 내용(조합 담당자)</li>
     <li>금리 꿀팁(카카오 로그인, 아파트공감과 같은 계정): 카카오 회원번호, 카카오가 제공하는 닉네임·이메일(동의한 경우), 별명, 작성한 꿀팁(종류·상품·기준 월·상황 태그·제목·한 줄 팁·본문과 선택 입력한 금융회사·금리), 공감·신고 내용, 작성·처리 시각</li>
     {RECEIVED_LIVE && <li>'나도 이 금리 받았어요'(같은 카카오 계정): 대출 상품 종류, 은행, 받은 금리, 받은 달, 남긴 시각</li>}
+    {PUSH_LIVE && <li>'같이 기다려요' 알림(로그인 없음): 브라우저가 만든 알림 주소와 암호 키, 고른 알림 종류·지역·목표 금리, 신청·변경 시각, 마지막으로 보낸 시각. 이름·연락처는 받지 않습니다.</li>}
   </ul>
   <p>금리 꿀팁 화면에 공개되는 것은 별명과 꿀팁 내용뿐입니다. 카카오 회원번호와 이메일은 공개되지 않습니다.{RECEIVED_LIVE && " '나도 이 금리 받았어요'로 남긴 금리는 본인만 볼 수 있고, 사이트에는 같은 상품·은행에 5명 이상 모였을 때 여러 명을 모은 범위와 인원수만 별명 없이 보입니다."} 주민등록번호, 소득 자료, 대출 계좌 정보는 받지 않습니다.</p>
 
@@ -42,6 +46,7 @@ const mail = PRIVACY_OFFICER.email;
   <ul>
     <li>상담 종료 후 6개월 이내에 파기합니다. 관련 법령에 따라 보관이 필요한 경우에는 그 기간까지 보관합니다.</li>
     <li>금리 꿀팁: 회원 탈퇴 때까지 보관합니다. 탈퇴하면 계정과 작성한 꿀팁·공감·신고{RECEIVED_LIVE && "·남긴 받은 금리"}가 지체 없이 함께 삭제됩니다. 탈퇴는 아파트공감 '내 정보 → 회원 탈퇴'에서 할 수 있습니다(두 사이트가 같은 계정을 씁니다).</li>
+    {PUSH_LIVE && <li>'같이 기다려요' 알림: 알림을 끄면 바로 삭제합니다. 브라우저가 알림 주소가 만료되었다고 알려 오면 삭제하고, 마지막으로 설정을 저장한 뒤 12개월이 지나면 자동으로 삭제합니다.</li>}
     <li>파기할 때는 저장된 행을 복구할 수 없도록 삭제합니다.</li>
   </ul>
 
@@ -89,6 +94,7 @@ const mail = PRIVACY_OFFICER.email;
     {POLL_LIVE && <li>주간 금리 브리핑 체감 투표에서 고른 답: 브라우저 저장소(localStorage). 임의 번호는 '나도 같은 고민이에요'와 같은 번호를 씁니다.</li>}
   </ul>
   <p>'나도 같은 고민이에요'를 누르면 그 임의 번호와 누른 글·시각이 금리공감 DB(Supabase)에 저장되어 공감 수를 세는 데만 쓰입니다. 이 번호는 이름·연락처·로그인 계정과 연결되지 않아 누가 눌렀는지 알 수 없고, 다시 눌러 취소하면 기록도 지워집니다.</p>
+  {PUSH_LIVE && <p>'같이 기다려요' 알림은 이용자의 브라우저 회사(구글·애플·마이크로소프트·모질라 등)가 운영하는 알림 서버를 거쳐 전달되며, 알림 내용은 암호화되어 전달됩니다. 발송은 GitHub Actions(GitHub, Inc.)에서 실행되는 프로그램이 금리공감 DB(Supabase)의 신청 정보를 읽어 처리합니다.</p>}
   {POLL_LIVE && <p>주간 금리 브리핑의 '이번 주 대출 금리, 체감은?' 투표도 같은 방식입니다. 그 임의 번호와 고른 답(올랐다·비슷하다·내렸다)·시각이 금리공감 DB(Supabase)에 저장되어 결과를 세는 데만 쓰이고, 누가 골랐는지는 알 수 없습니다. 고른 답을 다시 누르면 기록이 지워집니다.</p>}
   <p>그 밖의 값은 이용자의 브라우저에만 남고 운영자에게 전송되지 않으며, 브라우저 설정에서 지울 수 있습니다. {ANALYTICS.length === 0 && '금리공감은 방문 분석 도구나 광고 쿠키를 쓰지 않습니다. '}글꼴을 Google Fonts에서 불러오므로 접속 정보(IP 주소 등)가 Google에 전달될 수 있습니다.</p>
 
@@ -141,6 +147,7 @@ const mail = PRIVACY_OFFICER.email;
     <li>{tipsDate ? `${tipsDate}: ` : ''}금리 꿀팁(카카오 로그인) 회원 정보, 처리 위탁(Supabase·카카오·GitHub), 로그인 상태 저장, 꿀팁 삭제 방법을 추가했습니다.{!tipsDate && ' 이 내용은 금리 꿀팁 쓰기를 여는 날부터 적용합니다.'}</li>
     <li>{worryDate ? `${worryDate}: ` : ''}Q&amp;A·가이드의 '나도 같은 고민이에요' 버튼(임의 번호로 공감 수 세기)을 추가했습니다.{!worryDate && ' 이 내용은 버튼을 여는 날부터 적용합니다.'}</li>
     {POLL_LIVE && <li>{pollDate ? `${pollDate}: ` : ''}주간 금리 브리핑의 체감 투표(임의 번호로 한 주에 한 표 세기)를 추가했습니다.</li>}
+    {PUSH_LIVE && <li>{pushDate ? `${pushDate}: ` : ''}'같이 기다려요' 브라우저 알림(연락처 없이 금리·부동산 소식과 금융기관 특판 상품안내장 받기)을 추가했습니다.</li>}
     {RECEIVED_LIVE && <li>{recvDate ? `${recvDate}: ` : ''}'나도 이 금리 받았어요'(카카오 로그인 회원이 받은 금리를 남기고, 5명 이상일 때 범위로만 공개)를 추가했습니다.</li>}
   </ul>
   <p><a href={url('consult/')}>상담신청으로 돌아가기 →</a></p>

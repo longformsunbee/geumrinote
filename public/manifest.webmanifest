@@ -1,0 +1,14 @@
+{
+  "name": "금리공감",
+  "short_name": "금리공감",
+  "description": "은행별 대출금리 비교와 금리·부동산 소식 알림",
+  "start_url": "/?from=home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0e7a55",
+  "lang": "ko",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}

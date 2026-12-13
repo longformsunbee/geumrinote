@@ -1,0 +1,299 @@
+---
+/* /alerts/ '같이 기다려요' 알림 받기 (2026-12-13 대표님 결정, 공감 아이디어 3번).
+   연락처·로그인 없이 브라우저 알림으로 받는다. 받을 종류·지역·목표 금리를 고르고, 언제든 바꾸거나 끈다.
+   아래에는 최근에 나간 공개 소식(rate_push_log)을 보여 준다(특판 안내장은 신청한 사람에게만 가므로 목록에 없음). */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { url } from '../../lib/nav';
+import { bankRates } from '../../lib/data';
+import { PUSH_TOPICS, PUSH_REGIONS, PUSH_LIVE, PUSH_MAX_TARGETS, PUSH_SHOW_MIN, VAPID_PUBLIC } from '../../lib/push';
+const PRODUCTS = [{ v: 'mortgage', label: '주택담보대출' }, { v: 'jeonse', label: '전세자금대출' }, { v: 'credit', label: '신용대출' }];
+const banks = Object.fromEntries(bankRates.products.map((p) => [p.key, p.banks.map((b) => ({ name: b.name, avg: b.rates.avg }))]));
+const groups = [
+  { g: 'rate', title: '금리를 기다려요' },
+  { g: 'news', title: '소식을 받아요' },
+  { g: 'region', title: '내 지역 소식을 받아요' },
+];
+---
+<BaseLayout title="같이 기다려요 · 금리·부동산 소식 알림 | 금리공감"
+  description="기준금리 인하, 코픽스 하락, 은행 금리 목표치, 대출·부동산 규제 소식, 청약·재건축 소식을 브라우저 알림으로 받아 보세요. 연락처나 로그인 없이 신청하고 언제든 끌 수 있어요." noindex={!PUSH_LIVE}>
+  <div class="wrap section al">
+    <nav aria-label="이동 경로" class="crumb"><a href={url('gonggam/')}>공감</a><span aria-hidden="true"> › </span><span aria-current="page">같이 기다려요</span></nav>
+    <h1>같이 기다려요</h1>
+    <p class="lead">금리가 내려가기를, 규제가 풀리기를, 우리 동네 청약을 기다리고 계신가요? 기다리던 소식이 생기면 <b>휴대폰·PC 알림</b>으로 알려 드려요.</p>
+    <ul class="rules">
+      <li>연락처도 로그인도 필요 없어요. 이 브라우저에 알림을 보낼 주소만 저장돼요.</li>
+      <li>자동 알림은 자료가 바뀐 날 한 번에 묶어서, 아침 8시부터 밤 10시 사이에만 보내요.</li>
+      <li>언제든 이 화면에서 바꾸거나 끌 수 있고, 끄면 바로 지워져요.</li>
+    </ul>
+
+    {!PUSH_LIVE ? <p class="empty">준비하고 있어요. 조금만 기다려 주세요.</p> : (
+      <>
+        <p class="ios" data-ios hidden>
+          <b>아이폰·아이패드는 홈 화면에 추가한 뒤에 알림을 받을 수 있어요.</b><br />
+          사파리 아래쪽 <b>공유 버튼(□↑) → 홈 화면에 추가</b>를 누른 뒤, 홈 화면의 금리공감 아이콘으로 이 화면을 열어 신청해 주세요.
+        </p>
+        <p class="ios" data-nosupport hidden>이 브라우저는 알림을 받을 수 없어요. 크롬·엣지·사파리(최신)에서 열어 주세요.</p>
+        <p class="msg" data-msg role="status" hidden></p>
+
+        <form class="form" data-form data-banks={JSON.stringify(banks)} data-vapid={VAPID_PUBLIC} data-min={PUSH_SHOW_MIN} data-max={PUSH_MAX_TARGETS} novalidate>
+          {groups.map((grp) => (
+            <fieldset>
+              <legend>{grp.title}</legend>
+              {PUSH_TOPICS.filter((t) => t.group === grp.g).map((t) => (
+                <div class="tp">
+                  <label class="ck"><input type="checkbox" name="topic" value={t.v} /> <b>{t.label}</b> <span class="with" data-with={t.v}></span></label>
+                  <p class="desc">{t.desc}</p>
+                  {t.v === 'special' && <p class="desc sp">신청하시면 금융기관이 보내온 상품안내장을 요청하신 것으로 보고 그대로 전해 드려요. 금리공감은 상담·판매·중개를 하지 않으며, 상품 문의와 가입은 해당 금융기관에 하시면 돼요.</p>}
+                  {t.v === 'target' && (
+                    <div class="targets" data-targets hidden>
+                      <div data-trows></div>
+                      <button type="button" class="ghost" data-tadd>+ 목표 더하기</button>
+                      <p class="desc">은행연합회 공시 평균 금리 기준이에요(매달 갱신). 도달하면 한 번 알려 드려요.</p>
+                    </div>
+                  )}
+                </div>
+              ))}
+              {grp.g === 'region' && (
+                <div class="regions" data-regions hidden>
+                  <p class="rl">지역 고르기</p>
+                  <div class="rg">{PUSH_REGIONS.map((r) => <label class="chip"><input type="checkbox" name="region" value={r.v} /> {r.label}</label>)}</div>
+                </div>
+              )}
+            </fieldset>
+          ))}
+          <div class="btns">
+            <button type="submit" class="pri" data-go>알림 받기</button>
+            <button type="button" class="ghost" data-off hidden>알림 끄기</button>
+          </div>
+        </form>
+
+        <section class="feed" aria-labelledby="al-feed">
+          <h2 id="al-feed">최근 소식</h2>
+          <ul data-feed><li class="muted">불러오는 중…</li></ul>
+        </section>
+      </>
+    )}
+    <p class="note muted small">금리 알림은 한국은행·은행연합회 공시 자료를 바탕으로 하며, 실제 대출 금리는 금융회사 심사 결과에 따라 달라집니다. 금리공감은 대출 상품을 판매·중개하지 않습니다. 보관하는 정보와 기간은 <a href={url('privacy/')}>개인정보처리방침</a>에 적어 두었어요.</p>
+  </div>
+</BaseLayout>
+
+<script>
+  import { checkPush, vapidBytes, pushSupport, PUSH_REGIONS, type PushTarget } from '../../lib/push';
+  import { h, setMsg } from '../../lib/dom';
+  const SB = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
+  const KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
+  const H: Record<string, string> = KEY ? { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' } : {};
+  const rpc = async (fn: string, body: unknown) => {
+    const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: H, body: JSON.stringify(body) });
+    const txt = await r.text();
+    const data = txt ? JSON.parse(txt) : null;
+    if (!r.ok) throw new Error(data?.message ?? '잠시 뒤에 다시 시도해 주세요.');
+    return data;
+  };
+
+  const form = document.querySelector<HTMLFormElement>('[data-form]');
+  const msg = document.querySelector<HTMLElement>('[data-msg]');
+  if (form && SB && KEY) {
+    const banks = JSON.parse(form.dataset.banks ?? '{}') as Record<string, { name: string; avg: number }[]>;
+    const MAX = Number(form.dataset.max);
+    const trows = form.querySelector<HTMLElement>('[data-trows]')!;
+    const tbox = form.querySelector<HTMLElement>('[data-targets]')!;
+    const rbox = form.querySelector<HTMLElement>('[data-regions]')!;
+    const go = form.querySelector<HTMLButtonElement>('[data-go]')!;
+    const off = form.querySelector<HTMLButtonElement>('[data-off]')!;
+    const topicBoxes = [...form.querySelectorAll<HTMLInputElement>('input[name=topic]')];
+    const regionBoxes = [...form.querySelectorAll<HTMLInputElement>('input[name=region]')];
+    const PRODUCTS: [string, string][] = [['mortgage', '주담대'], ['jeonse', '전세'], ['credit', '신용']];
+
+    const addRow = (t?: Partial<PushTarget>) => {
+      if (trows.children.length >= MAX) return;
+      const prod = h('select', { 'aria-label': '상품' }, ...PRODUCTS.map(([v, l]) => h('option', { value: v }, l))) as HTMLSelectElement;
+      const bank = h('select', { 'aria-label': '은행' }) as HTMLSelectElement;
+      const rate = h('input', { inputmode: 'decimal', placeholder: '목표 %', 'aria-label': '목표 금리(연 %)', autocomplete: 'off' }) as HTMLInputElement;
+      const hint = h('small', {});
+      const fillBanks = () => {
+        const list = banks[prod.value] ?? [];
+        bank.replaceChildren(...list.map((b) => h('option', { value: b.name }, b.name)));
+      };
+      const showHint = () => {
+        const b = (banks[prod.value] ?? []).find((x) => x.name === bank.value);
+        hint.textContent = b ? `지금 공시 평균 ${b.avg.toFixed(2)}%` : '';
+      };
+      prod.addEventListener('change', () => { fillBanks(); showHint(); });
+      bank.addEventListener('change', showHint);
+      if (t?.product) prod.value = t.product;
+      fillBanks();
+      if (t?.bank) bank.value = t.bank;
+      if (t?.rate) rate.value = String(t.rate);
+      showHint();
+      const row = h('div', { class: 'trow' + (t?.hit ? ' hit' : '') }, prod, bank, rate,
+        h('button', { type: 'button', class: 'x', 'aria-label': '이 목표 지우기', onclick: () => { row.remove(); sync(); } }, '×'),
+        hint, t?.hit ? h('small', { class: 'hitm' }, `${t.hit} 공시에서 도달해 알려 드렸어요. 다시 기다리려면 저장해 주세요.`) : null);
+      trows.append(row);
+      sync();
+    };
+    form.querySelector('[data-tadd]')!.addEventListener('click', () => addRow());
+
+    const read = () => ({
+      topics: topicBoxes.filter((b) => b.checked).map((b) => b.value),
+      regions: regionBoxes.filter((b) => b.checked).map((b) => b.value),
+      targets: [...trows.querySelectorAll<HTMLElement>('.trow')].map((r) => {
+        const [p, b] = r.querySelectorAll('select');
+        return { product: (p as HTMLSelectElement).value as PushTarget['product'], bank: (b as HTMLSelectElement).value, rate: Number((r.querySelector('input') as HTMLInputElement).value.replace(',', '.')) };
+      }),
+    });
+    function sync() {
+      const { topics } = read();
+      tbox.hidden = !topics.includes('target');
+      if (!tbox.hidden && trows.children.length === 0) addRow();
+      rbox.hidden = !topics.some((t) => t === 'apply' || t === 'redev');
+      form!.querySelector<HTMLButtonElement>('[data-tadd]')!.hidden = trows.children.length >= MAX;
+    }
+    topicBoxes.forEach((b) => b.addEventListener('change', sync));
+
+    // 함께 기다리는 수 (5명부터)
+    rpc('rate_push_counts', {}).then((rows: { topic: string; n: number }[]) => {
+      for (const r of rows) {
+        const el = form.querySelector<HTMLElement>(`[data-with="${r.topic}"]`);
+        if (el && r.n > 0) el.textContent = `♥ ${r.n}명이 함께 기다려요`;
+      }
+    }).catch(() => {});
+
+    // 이 브라우저가 이미 신청했으면 설정을 불러온다
+    let sub: PushSubscription | null = null;
+    const support = pushSupport();
+    if (support === 'ios-home') { document.querySelector<HTMLElement>('[data-ios]')!.hidden = false; go.disabled = true; }
+    if (support === 'no') { document.querySelector<HTMLElement>('[data-nosupport]')!.hidden = false; go.disabled = true; }
+    const ready = support === 'ok' ? navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready) : null;
+    ready?.then(async (reg) => {
+      sub = await reg.pushManager.getSubscription();
+      if (!sub) return;
+      const s = await rpc('rate_push_get', { p_endpoint: sub.endpoint }).catch(() => null);
+      if (!s) return;
+      topicBoxes.forEach((b) => { b.checked = s.topics.includes(b.value); });
+      regionBoxes.forEach((b) => { b.checked = s.regions.includes(b.value); });
+      for (const t of s.targets as PushTarget[]) addRow(t);
+      go.textContent = '설정 저장';
+      off.hidden = false;
+      sync();
+      setMsg(msg, '이 브라우저는 알림을 받고 있어요. 바꾸고 싶으면 고른 뒤 저장해 주세요.', 'ok');
+    }).catch(() => {});
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = read();
+      const err = checkPush(v.topics, v.regions, v.targets);
+      if (err) return setMsg(msg, err, 'err');
+      if (!ready) return;
+      go.disabled = true;
+      try {
+        const reg = await ready;
+        if (!sub) {
+          const perm = await Notification.requestPermission();
+          if (perm !== 'granted') throw new Error('알림 허용을 눌러야 받을 수 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요.');
+          sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidBytes(form.dataset.vapid!) as BufferSource });
+        }
+        const j = sub.toJSON();
+        await rpc('rate_push_save', { p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_topics: v.topics, p_regions: v.regions, p_targets: v.targets });
+        const names = v.regions.map((r) => PUSH_REGIONS.find((x) => x.v === r)?.label).join('·');
+        setMsg(msg, `알림을 신청했어요.${names ? ` 지역: ${names}.` : ''} 소식이 생기면 알려 드릴게요.`, 'ok');
+        trows.querySelectorAll('.hitm').forEach((x) => x.remove());
+        go.textContent = '설정 저장';
+        off.hidden = false;
+      } catch (x) {
+        setMsg(msg, (x as Error).message || '잠시 뒤에 다시 시도해 주세요.', 'err');
+      } finally {
+        go.disabled = false;
+      }
+    });
+
+    off.addEventListener('click', async () => {
+      if (!sub) return;
+      try {
+        await rpc('rate_push_delete', { p_endpoint: sub.endpoint });
+        await sub.unsubscribe();
+        sub = null;
+        topicBoxes.forEach((b) => { b.checked = false; });
+        regionBoxes.forEach((b) => { b.checked = false; });
+        trows.replaceChildren();
+        sync();
+        go.textContent = '알림 받기';
+        off.hidden = true;
+        setMsg(msg, '알림을 껐어요. 저장된 알림 주소와 설정도 지웠어요.', 'ok');
+      } catch (x) {
+        setMsg(msg, (x as Error).message, 'err');
+      }
+    });
+  }
+
+  // 최근 소식
+  const feed = document.querySelector<HTMLElement>('[data-feed]');
+  if (feed) {
+    const empty = () => feed.replaceChildren(h('li', { class: 'muted' }, '아직 나간 소식이 없어요.'));
+    if (!SB || !KEY) empty();
+    else fetch(`${SB}/rest/v1/rate_push_log?select=topic,title,body,url,created_at&order=created_at.desc&limit=20`, { headers: H })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: { title: string; body: string; url: string | null; created_at: string }[]) => {
+        if (!rows.length) return empty();
+        const day = (s: string) => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }).format(new Date(s));
+        feed.replaceChildren(...rows.map((r) => h('li', {},
+          h('span', { class: 'd' }, day(r.created_at)),
+          r.url ? h('a', { href: r.url }, r.title) : h('b', {}, r.title),
+          r.body ? h('small', {}, r.body) : null)));
+      })
+      .catch(empty);
+  }
+</script>
+
+<style>
+  .al { max-width: var(--narrow); }
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
+  .crumb a { color: var(--sub); }
+  .lead { color: var(--sub); }
+  .lead b { color: var(--ink); }
+  .rules { color: var(--sub); font-size: .9375rem; padding-left: 1.2em; display: grid; gap: 4px; }
+  .ios { background: #fff7e6; border: 1px solid #f3d9a4; border-radius: var(--radius); padding: 14px 16px; }
+  .ios[hidden] { display: none; }
+  .msg[data-tone='ok'] { color: var(--pri); font-weight: 700; }
+  .msg[data-tone='err'] { color: var(--up); font-weight: 700; }
+  .form { display: grid; gap: 18px; }
+  fieldset { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px 18px; background: var(--card); box-shadow: var(--shadow); margin: 0; display: grid; gap: 12px; }
+  legend { font-weight: 800; font-size: 1.0625rem; padding: 0 6px; }
+  .tp { display: grid; gap: 2px; }
+  .ck { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; min-height: 44px; font-size: 1rem; cursor: pointer; }
+  .ck input { width: 22px; height: 22px; accent-color: var(--pri); }
+  .with { font-size: .8125rem; font-weight: 700; color: #d6455d; }
+  .desc { margin: 0 0 0 30px; color: var(--sub); font-size: .875rem; }
+  .desc.sp { background: var(--muted); border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
+  .targets, .regions { margin: 8px 0 0 30px; display: grid; gap: 8px; }
+  @media (max-width: 480px) { .targets, .regions { margin-left: 0; } .desc { margin-left: 0; } }
+  .targets[hidden], .regions[hidden] { display: none; }
+  :global(.al .trow) { display: grid; grid-template-columns: 92px minmax(0, 1fr) 44px; grid-template-areas: "p b b" "r h x" "m m m"; gap: 6px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  :global(.al .trow select), :global(.al .trow input) { min-height: 44px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font-size: .9375rem; min-width: 0; width: 100%; }
+  :global(.al .trow select:first-child) { grid-area: p; }
+  :global(.al .trow select:nth-child(2)) { grid-area: b; }
+  :global(.al .trow input) { grid-area: r; }
+  :global(.al .trow small) { grid-area: h; color: var(--sub); font-size: .8125rem; }
+  :global(.al .trow .hitm) { grid-area: m; color: var(--pri); font-weight: 700; }
+  :global(.al .trow .x) { grid-area: x; min-height: 44px; background: none; border: 0; font-size: 1.25rem; color: var(--sub); cursor: pointer; }
+  .rl { margin: 0; font-weight: 700; font-size: .9375rem; }
+  .rg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); cursor: pointer; font-size: .9375rem; }
+  .chip:has(input:checked) { border-color: var(--pri); background: var(--priSoft); color: var(--pri); font-weight: 700; }
+  .chip input { accent-color: var(--pri); }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
+  .pri { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--pri); color: var(--priInk); font: 700 1.0625rem var(--font); border: 0; cursor: pointer; }
+  .pri:disabled { opacity: .5; cursor: default; }
+  .ghost { min-height: 44px; background: none; border: 0; color: var(--sub); font: inherit; text-decoration: underline; cursor: pointer; justify-self: start; }
+  .ghost[hidden] { display: none; }
+  .feed { margin-top: 32px; }
+  .feed h2 { font-size: 1.125rem; }
+  .feed ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  :global(.al .feed li) { display: grid; grid-template-columns: 52px 1fr; gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  :global(.al .feed .d) { color: var(--sub); font-size: .8125rem; grid-row: span 2; padding-top: 2px; }
+  :global(.al .feed a), :global(.al .feed b) { font-weight: 700; }
+  :global(.al .feed small) { color: var(--sub); font-size: .875rem; grid-column: 2; }
+  :global(.al .feed li.muted) { display: block; color: var(--sub); border: 0; }
+  .empty { background: var(--muted); border-radius: var(--radius); padding: 20px 22px; }
+  .note { margin-top: 28px; }
+</style>

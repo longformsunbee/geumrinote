@@ -6,11 +6,12 @@ import { getCollection } from 'astro:content';
 import { url } from '../lib/nav';
 import { meta } from '../lib/data';
 import { publicTips } from '../lib/tipsData';
+import { PUSH_OPEN_DATE } from '../lib/push';
 
 const STATIC = [
   '', 'rates/', 'rates/indicators/', 'apt/', 'jeonse/', 'refi/', 'rates/weekly/', 'apply/', 'apply/join/', 'apply/partner/', 'redev/', 'redev/member/', 'redev/buyer/', 'redev/union/', 'find/', 'check/', 'tools/',
   'tools/payment/', 'tools/limit/', 'tools/refinance/', 'tools/biz-refinance/', 'tools/prepayment/', 'tools/timeline/', 'tools/land/',
-  'guide/', 'qna/', 'faq/', 'about/', 'gonggam/',
+  'guide/', 'qna/', 'faq/', 'about/', 'gonggam/', ...(PUSH_OPEN_DATE ? ['alerts/'] : []),
 ];
 /** 공시 금리를 보여 주는 페이지: 자료 확인일을 lastmod로 */
 const DATA_PAGES = new Set(['', 'rates/', 'rates/indicators/', 'rates/weekly/']);

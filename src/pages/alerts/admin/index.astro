@@ -1,0 +1,184 @@
+---
+/* /alerts/admin/ 운영자 알림 보내기 (같이 기다려요, 2026-12-13). 운영진(아파트공감 profiles.role = admin)만.
+   - 금융기관 특판 상품안내장: 파일을 올리고 '특판 알림'을 신청한 사람에게만 보낸다(공개 목록에 안 나옴).
+   - 부동산 규제 소식·대출 규제 발표: 원문을 확인한 뒤 보낸다. 최근 소식 목록에도 올라간다.
+   넣은 알림은 1시간 안에(08~21시) 발송 스크립트가 보낸다. 보내기 전에는 취소할 수 있다. 권한은 DB 가 막는다. 검색 제외. */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { url } from '../../../lib/nav';
+import { PUSH_INSTITUTIONS, PUSH_TOPICS, PUSH_REGIONS } from '../../../lib/push';
+const topicLabels = Object.fromEntries(PUSH_TOPICS.map((t) => [t.v, t.label]));
+const regionLabels = Object.fromEntries(PUSH_REGIONS.map((r) => [r.v, r.label]));
+---
+<BaseLayout title="알림 보내기" noindex>
+  <div class="wrap section aa" data-labels={JSON.stringify({ topics: topicLabels, regions: regionLabels })}>
+    <nav aria-label="이동 경로" class="crumb"><a href={url('alerts/')}>같이 기다려요</a><span aria-hidden="true"> › </span><span aria-current="page">알림 보내기</span></nav>
+    <h1>알림 보내기</h1>
+    <p class="lead">보내기를 누르면 1시간 안에(아침 8시~밤 9시) 나가요. 나가기 전에는 아래 목록에서 취소할 수 있어요. 금리·청약·재건축 자동 알림은 자료가 바뀌면 저절로 나가요.</p>
+    <p class="msg" data-msg role="status" hidden></p>
+    <div data-gate><p class="muted">확인하는 중…</p></div>
+
+    <div data-admin hidden>
+      <section class="box">
+        <h2>신청한 사람</h2>
+        <div data-stats class="stats"></div>
+      </section>
+
+      <form class="box" data-special novalidate>
+        <h2>금융기관 특판상품 알림</h2>
+        <p class="muted small">'특판 알림'을 신청한 사람에게만 가요. 알림 제목은 <b>금융기관 특판상품 알림</b>, 내용은 <b>[금융기관] 상품 이름</b>으로 보여요. 누르면 올린 안내장을 그대로 보여 줘요.</p>
+        <div class="f"><label for="sp-inst">금융기관</label>
+          <select id="sp-inst" name="inst">{PUSH_INSTITUTIONS.map((i) => <option value={i}>{i}</option>)}</select></div>
+        <div class="f"><label for="sp-title">상품 이름 (60자까지)</label>
+          <input id="sp-title" name="title" maxlength="60" placeholder="예: 12개월 정기예금 특판" /></div>
+        <div class="f"><label for="sp-body">덧붙일 말 (선택, 300자까지)</label>
+          <textarea id="sp-body" name="body" rows="3" maxlength="300" placeholder="안내장에 적힌 내용만 적어 주세요(판매 기간·대상 등)."></textarea></div>
+        <div class="f"><label for="sp-exp">보여 줄 마지막 날 (선택)</label>
+          <input id="sp-exp" name="exp" type="date" /><small>이날이 지나면 안내장 화면이 닫혀요. 판매 기한에 맞춰 주세요.</small></div>
+        <div class="f"><label for="sp-file">상품안내장 파일</label>
+          <input id="sp-file" name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" /><small>사진(jpg·png·webp) 또는 PDF, 5MB까지</small></div>
+        <label class="ck"><input type="checkbox" name="ok" /> 금융기관이 보내온 안내장 그대로예요(금리·조건을 고치거나 덧붙이지 않았어요).</label>
+        <button class="pri" type="submit">특판 알림 보내기</button>
+      </form>
+
+      <form class="box" data-news novalidate>
+        <h2>규제 소식 보내기</h2>
+        <p class="muted small">원문(국토교통부·금융위원회 보도자료)을 확인한 뒤 보내 주세요. 최근 소식 목록에도 올라가요.</p>
+        <div class="f"><label for="nw-kind">종류</label>
+          <select id="nw-kind" name="kind"><option value="realreg">부동산 규제 소식 (규제지역 지정·해제 등)</option><option value="loanreg">대출 규제 발표 (LTV·DSR 등)</option></select></div>
+        <div class="f"><label for="nw-title">제목 (60자까지)</label>
+          <input id="nw-title" name="title" maxlength="60" placeholder="예: 인천 연수구 조정대상지역 해제 (12.20부터)" /></div>
+        <div class="f"><label for="nw-body">내용 (300자까지)</label>
+          <textarea id="nw-body" name="body" rows="3" maxlength="300"></textarea></div>
+        <div class="f"><label for="nw-url">누르면 열 주소 (선택)</label>
+          <input id="nw-url" name="url" maxlength="500" placeholder="예: /guide/... 또는 블로그 글 주소(https://)" /></div>
+        <button class="pri" type="submit">규제 소식 보내기</button>
+      </form>
+
+      <section class="box">
+        <h2>보낸 알림</h2>
+        <ul class="ob" data-outbox></ul>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { READY, sb, myProfile, errText } from '../../../lib/sb';
+  import { h, setMsg } from '../../../lib/dom';
+  const msg = document.querySelector<HTMLElement>('[data-msg]')!;
+  const gate = document.querySelector<HTMLElement>('[data-gate]')!;
+  const admin = document.querySelector<HTMLElement>('[data-admin]')!;
+  const labels = JSON.parse(document.querySelector<HTMLElement>('.aa')!.dataset.labels!) as { topics: Record<string, string>; regions: Record<string, string> };
+  const KIND: Record<string, string> = { special: '특판', realreg: '부동산 규제', loanreg: '대출 규제' };
+  const STATUS: Record<string, string> = { pending: '보낼 예정', sent: '보냄', canceled: '취소' };
+  const when = (s: string) => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(s));
+
+  async function load() {
+    const [{ data: stats }, { data: ob }] = await Promise.all([
+      sb().rpc('admin_push_stats'),
+      sb().from('rate_push_outbox').select('id,kind,title,institution,status,created_at,sent_at,sent_n').order('created_at', { ascending: false }).limit(30),
+    ]);
+    const s = (stats ?? []) as { what: string; key: string; n: number }[];
+    const all = s.find((x) => x.what === 'all')?.n ?? 0;
+    const line = (what: string, lab: Record<string, string>) => s.filter((x) => x.what === what).sort((a, b) => b.n - a.n).map((x) => `${lab[x.key] ?? x.key} ${x.n}`).join(' · ') || '없음';
+    document.querySelector('[data-stats]')!.replaceChildren(
+      h('p', {}, h('b', {}, `모두 ${all}명`)),
+      h('p', {}, '종류: ', line('topic', labels.topics)),
+      h('p', {}, '지역: ', line('region', labels.regions)));
+    const list = document.querySelector<HTMLElement>('[data-outbox]')!;
+    const rows = (ob ?? []) as { id: string; kind: string; title: string; institution: string | null; status: string; created_at: string; sent_at: string | null; sent_n: number | null }[];
+    list.replaceChildren(...(rows.length ? rows.map((o) => h('li', {},
+      h('span', { class: `st ${o.status}` }, STATUS[o.status] ?? o.status),
+      h('b', {}, `[${KIND[o.kind]}] ${o.institution ? `${o.institution} ` : ''}${o.title}`),
+      h('small', {}, o.status === 'sent' ? `${when(o.sent_at!)} · ${o.sent_n ?? 0}명` : when(o.created_at)),
+      o.status === 'pending' ? h('button', { type: 'button', class: 'cx', onclick: async () => {
+        const { error } = await sb().rpc('admin_push_cancel', { p_id: o.id });
+        if (error) return setMsg(msg, errText(error), 'err');
+        setMsg(msg, `'${o.title}' 알림을 취소했어요.`, 'ok');
+        await load();
+      } }, '취소') : null)) : [h('li', { class: 'muted' }, '아직 없어요.')]));
+  }
+
+  async function enqueue(args: Record<string, unknown>, done: string, form: HTMLFormElement) {
+    const { error } = await sb().rpc('admin_push_enqueue', args);
+    if (error) return setMsg(msg, errText(error), 'err');
+    form.reset();
+    setMsg(msg, done, 'ok');
+    await load();
+  }
+
+  (async () => {
+    const me = READY ? await myProfile() : null;
+    if (!me || me.role !== 'admin') {
+      gate.replaceChildren(h('p', {}, '운영진만 볼 수 있어요. ', h('a', { href: `/login/?next=${encodeURIComponent(location.pathname)}` }, '카카오로 로그인')));
+      return;
+    }
+    gate.hidden = true;
+    admin.hidden = false;
+    await load();
+
+    const sp = document.querySelector<HTMLFormElement>('[data-special]')!;
+    sp.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(sp);
+      const file = fd.get('file') as File | null;
+      const title = String(fd.get('title') ?? '').trim();
+      if (title.length < 2) return setMsg(msg, '상품 이름을 적어 주세요.', 'err');
+      if (!file || !file.size) return setMsg(msg, '상품안내장 파일을 골라 주세요.', 'err');
+      if (file.size > 5 * 1024 * 1024) return setMsg(msg, '파일은 5MB까지 올릴 수 있어요.', 'err');
+      const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' } as Record<string, string>)[file.type];
+      if (!ext) return setMsg(msg, '사진(jpg·png·webp)이나 PDF만 올릴 수 있어요.', 'err');
+      if (!fd.get('ok')) return setMsg(msg, '안내장 그대로인지 확인해 주세요.', 'err');
+      const inst = String(fd.get('inst'));
+      if (!confirm(`'특판 알림' 신청자에게 보냅니다.\n\n금융기관 특판상품 알림\n[${inst}] ${title}\n\n보낼까요?`)) return;
+      const path = `${new Date().getFullYear()}/${crypto.randomUUID()}.${ext}`;
+      const up = await sb().storage.from('rate-special').upload(path, file, { contentType: file.type, upsert: false });
+      if (up.error) return setMsg(msg, `파일을 올리지 못했어요: ${up.error.message}`, 'err');
+      await enqueue({ p_kind: 'special', p_title: title, p_body: String(fd.get('body') ?? ''), p_url: null, p_institution: inst, p_file: path, p_expires: fd.get('exp') || null },
+        `특판 알림을 넣었어요. 1시간 안에 나가요.`, sp);
+    });
+
+    const nw = document.querySelector<HTMLFormElement>('[data-news]')!;
+    nw.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(nw);
+      const title = String(fd.get('title') ?? '').trim();
+      const u = String(fd.get('url') ?? '').trim();
+      if (title.length < 2) return setMsg(msg, '제목을 적어 주세요.', 'err');
+      if (u && !/^(\/|https:\/\/)/.test(u)) return setMsg(msg, '주소는 /로 시작하거나 https:// 로 시작해야 해요.', 'err');
+      const kind = String(fd.get('kind'));
+      if (!confirm(`'${labels.topics[kind]}' 신청자에게 보냅니다.\n\n${title}\n\n보낼까요?`)) return;
+      await enqueue({ p_kind: kind, p_title: title, p_body: String(fd.get('body') ?? ''), p_url: u || null, p_institution: null, p_file: null, p_expires: null },
+        '규제 소식을 넣었어요. 1시간 안에 나가요.', nw);
+    });
+  })();
+</script>
+
+<style>
+  .aa { max-width: var(--narrow); }
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
+  .crumb a { color: var(--sub); }
+  .lead { color: var(--sub); }
+  .msg[data-tone='ok'] { color: var(--pri); font-weight: 700; }
+  .msg[data-tone='err'] { color: var(--up); font-weight: 700; }
+  [data-admin] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .box > *, .f > * { min-width: 0; max-width: 100%; }
+  [data-admin][hidden] { display: none; }
+  .box { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px 20px; background: var(--card); box-shadow: var(--shadow); display: grid; gap: 12px; }
+  .box h2 { margin: 0; font-size: 1.125rem; }
+  :global(.aa .stats p) { margin: 0; }
+  .f { display: grid; gap: 6px; }
+  .f label { font-weight: 700; font-size: .9375rem; }
+  .f small { color: var(--sub); font-size: .8125rem; }
+  .f select, .f input, .f textarea { min-height: 46px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit; }
+  .ck { display: flex; gap: 8px; align-items: flex-start; font-size: .9375rem; }
+  .ck input { width: 20px; height: 20px; margin-top: 2px; }
+  .pri { justify-self: start; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--pri); color: var(--priInk); font: 700 1rem var(--font); border: 0; cursor: pointer; }
+  .ob { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  :global(.aa .ob li) { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  :global(.aa .ob .st) { font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--muted); }
+  :global(.aa .ob .st.pending) { background: #fff1d6; }
+  :global(.aa .ob .st.sent) { background: var(--priSoft); color: var(--pri); }
+  :global(.aa .ob small) { color: var(--sub); }
+  :global(.aa .ob .cx) { margin-left: auto; min-height: 36px; background: none; border: 0; color: var(--up); font-weight: 700; cursor: pointer; }
+</style>

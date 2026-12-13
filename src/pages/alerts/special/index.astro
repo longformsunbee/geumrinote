@@ -1,0 +1,61 @@
+---
+/* /alerts/special/?id= 금융기관 특판 상품안내장 보기 (특판 알림을 신청한 사람이 알림을 눌러 들어오는 곳).
+   대표님 결정(2026-12-13): 금융기관이 보내온 상품안내장을 요청한 사람에게 그대로 전한다. 상담·권유 문구를 넣지 않는다.
+   목록·검색에 올리지 않는다(noindex, 사이트맵 제외). 기한이 지나면 DB 가 내용을 주지 않는다. */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { url } from '../../../lib/nav';
+---
+<BaseLayout title="금융기관 특판상품 알림" noindex>
+  <div class="wrap section sp">
+    <nav aria-label="이동 경로" class="crumb"><a href={url('alerts/')}>같이 기다려요</a><span aria-hidden="true"> › </span><span aria-current="page">특판상품 알림</span></nav>
+    <p class="tag">금융기관 특판상품 알림</p>
+    <h1 data-title>불러오는 중…</h1>
+    <p class="meta" data-meta></p>
+    <p class="body" data-body hidden></p>
+    <div class="doc" data-doc></div>
+    <p class="fine">신청하신 알림에 따라 금융기관이 보내온 상품안내장을 그대로 전해 드립니다. 금리·한도·가입 조건과 판매 기간은 금융기관 사정에 따라 바뀌거나 일찍 끝날 수 있으니, 가입 전에 해당 금융기관에 확인해 주세요. 금리공감은 상품을 판매·중개하거나 상담하지 않습니다.</p>
+    <p><a href={url('alerts/')}>알림 설정 보기</a></p>
+  </div>
+</BaseLayout>
+
+<script>
+  import { h } from '../../../lib/dom';
+  const SB = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
+  const KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
+  const title = document.querySelector<HTMLElement>('[data-title]')!;
+  const meta = document.querySelector<HTMLElement>('[data-meta]')!;
+  const body = document.querySelector<HTMLElement>('[data-body]')!;
+  const doc = document.querySelector<HTMLElement>('[data-doc]')!;
+  const id = new URLSearchParams(location.search).get('id') ?? '';
+  const gone = () => { title.textContent = '볼 수 없는 안내장이에요'; meta.textContent = '판매 기간이 끝났거나 주소가 잘못되었어요.'; };
+  if (!SB || !KEY || !/^[0-9a-f-]{36}$/i.test(id)) gone();
+  else fetch(`${SB}/rest/v1/rpc/rate_push_special`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id }) })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((s: { title: string; body: string; institution: string; file_path: string; expires_on: string | null; sent_at: string } | null) => {
+      if (!s) return gone();
+      document.title = `${s.institution} ${s.title} | 금리공감`;
+      title.textContent = s.title;
+      const day = (d: string) => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(d));
+      meta.textContent = `${s.institution} · ${day(s.sent_at)} 전달${s.expires_on ? ` · ${day(s.expires_on)}까지` : ''}`;
+      if (s.body) { body.textContent = s.body; body.hidden = false; }
+      const file = `${SB}/storage/v1/object/public/rate-special/${s.file_path}`;
+      doc.replaceChildren(/\.pdf$/i.test(s.file_path)
+        ? h('a', { class: 'pdf', href: file, target: '_blank', rel: 'noopener' }, '상품안내장(PDF) 열기')
+        : h('img', { src: file, alt: `${s.institution} ${s.title} 상품안내장`, loading: 'eager' }));
+    })
+    .catch(gone);
+</script>
+
+<style>
+  .sp { max-width: var(--narrow); }
+  .crumb { font-size: .875rem; color: var(--sub); margin-bottom: 10px; }
+  .crumb a { color: var(--sub); }
+  .tag { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 999px; background: var(--priSoft); color: var(--pri); font-weight: 800; font-size: .8125rem; }
+  h1 { margin: 10px 0 4px; }
+  .meta { color: var(--sub); margin: 0 0 12px; }
+  .body { white-space: pre-line; }
+  .body[hidden] { display: none; }
+  :global(.sp .doc img) { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  :global(.sp .doc .pdf) { display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 999px; background: var(--pri); color: var(--priInk); font-weight: 700; text-decoration: none; }
+  .fine { color: var(--sub); font-size: .875rem; background: var(--muted); border-radius: var(--radius); padding: 14px 16px; margin-top: 20px; }
+</style>
