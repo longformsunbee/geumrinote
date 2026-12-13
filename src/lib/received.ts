@@ -4,7 +4,7 @@
 /** 범위는 이만큼 모여야 보인다(DB rate_received_ranges 의 having count(*) >= 5 와 같아야 한다) */
 export const RECEIVED_SHOW_MIN = 5;
 /** 사이트에 연 날. 개인정보처리방침 변경 내역에 쓴다. 열기 전에는 ''. */
-export const RECEIVED_OPEN_DATE: string = '';
+export const RECEIVED_OPEN_DATE: string = '2026-12-13';
 /** 화면에 그릴지: 연 날이 정해졌거나 내 컴퓨터 미리보기(dev)일 때만. 실수로 먼저 올라가지 않게 */
 export const RECEIVED_LIVE = RECEIVED_OPEN_DATE !== '' || import.meta.env.DEV;
 
