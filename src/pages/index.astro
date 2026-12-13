@@ -13,6 +13,7 @@ import { websiteLd, organizationLd } from '../lib/seo';
 import ratesJson from '../data/interim-rates.json';
 import TipCard from '../components/tips/TipCard.astro';
 import WhyIntro from '../components/home/WhyIntro.astro';
+import { INTRO_ON } from '../lib/intro';
 import { publicTips } from '../lib/tipsData';
 import { topTips, HOME_STRIP_MIN } from '../lib/tips';
 /* '내 금리, 이렇게 받았다' 띠: 공개 꿀팁이 3건 이상일 때만, 공감 많은 3개 (설계안 1번) */
@@ -36,7 +37,7 @@ const EXTRA = [
 const address = BUSINESS.find((b) => b.k === '주소')!.v;
 ---
 <BaseLayout title="금리공감 | 은행별 대출금리 비교·월 상환액·한도·잔금 일정 계산" jsonLd={[websiteLd(), organizationLd({ address })]}>
-  <WhyIntro slot="top" />
+  {INTRO_ON && <WhyIntro slot="top" />}
   <section class="hero">
     <div class="wrap grid">
       <div class="copy">

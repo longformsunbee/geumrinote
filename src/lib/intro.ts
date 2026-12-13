@@ -12,5 +12,9 @@ export const INTRO_FEATURES: IntroFeature[] = [
   { id: 'rate-share', name: '나도 이 금리 받았어요', desc: '사람들이 실제로 받은 금리 범위를 보여 드려요.', ready: false },
 ];
 
+/** 소개 화면을 켤지. 2026-12-13 대표님 결정: 공감 기능(체감 투표·익명 금리 공유·알림)을 다 만든 뒤에 켠다.
+ *  켤 때는 true 로 바꾸고 INTRO_FEATURES 의 ready 를 맞춘다. 끄면 홈과 개인정보처리방침에서 모두 빠진다. */
+export const INTRO_ON = false;
+
 /** 소개 화면 단계 수(왜 → 많죠 → 그래서 → 이렇게 공감 → 시작) */
 export const INTRO_STEPS = 5;
