@@ -18,3 +18,6 @@ design/codex-icons/last-message.txt
 # 로컬 키 (커밋 금지)
 .env
 .env.*
+
+# 아파트 가격 원본(공개 금지, Supabase 로만 보냄)
+.apt-prices/

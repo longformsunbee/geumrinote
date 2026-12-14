@@ -38,6 +38,7 @@ export const CATEGORIES: Category[] = [
       { label: '사장님 아파트담보대출', href: 'check/?p=biz', desc: '사업자금 예상 한도·이자 바로 조회' },
     ],
     tools: [
+      { label: '아파트 단지별 최대 한도', href: 'tools/apt-limit/', desc: '단지·타입만 고르면 계산' },
       { label: '대출 한도 계산', href: 'tools/limit/', desc: 'LTV·스트레스 DSR 기준' },
       { label: '월 상환액 계산', href: 'tools/payment/', desc: '상환 방식별 비교' },
       { label: '잔금 일정 계산', href: 'tools/timeline/', desc: '잔금 D-day 준비 단계' },

@@ -1,0 +1,287 @@
+---
+/* /tools/apt-limit/ 아파트 단지·타입만 고르면 최대 한도 (2026-12-14 대표님 결정으로 공개).
+   - 목적: 잔금(매매) · 세입자 보증금 반환. 다른 목적은 /check/ 로 보낸다.
+   - 단지·타입 목록: public/apt/<시도>.json (가격 없음). 만들기: scripts/apt-db.py
+   - 가격: Supabase rate_apt_price_of 로 고른 타입 1개만 받는다(supabase/rate_apt_price.sql). 화면에 시세 금액·출처 표기를 보여주지 않는다.
+   - 추정 시세 타입은 '참고용 추정'으로 표시한다. 가격이 없는 타입은 고를 수 없다.
+   - 규제 값: src/data/regulation.json, 계산: src/lib/calc.ts */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/check.css';
+import { url } from '../../lib/nav';
+---
+<BaseLayout title="아파트 단지별 최대 대출 한도 | 단지·타입만 고르면 LTV·DSR 자동 계산" description="아파트 단지와 타입만 고르면 규제지역·LTV·스트레스 DSR·주택가격별 한도를 적용한 최대 한도를 계산합니다. 잔금대출과 세입자 보증금 반환 대출을 볼 수 있어요.">
+  <div class="wrap section ck">
+    <p class="al-lead">아파트 단지와 타입만 고르면 지금 규제 기준으로 받을 수 있는 최대 한도를 계산해요. 단지 자료는 지역별로 차례로 늘려 가고 있어요.</p>
+    <div class="ck-top">
+      <button type="button" class="ck-back" data-back>‹ 뒤로</button>
+      <div class="ck-bar" role="progressbar" aria-label="진행" data-bar><span style="width:0%"></span></div>
+      <span class="ck-count" data-count></span>
+    </div>
+    <div data-stage>
+      <noscript><p class="ck-help">한도 계산은 자바스크립트가 필요합니다. 대신 <a href={url('tools/limit/')}>대출 한도 계산기</a>를 이용해 주세요.</p></noscript>
+    </div>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  .al-lead { color: var(--sub); margin: 0 0 14px; max-width: 46em; }
+  .ck .pv-search { margin-top: 22px; }
+  .ck .pv-list { display: grid; gap: 8px; margin-top: 12px; }
+  .ck .pv-cx { text-align: left; padding: 14px 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); cursor: pointer; box-shadow: var(--shadow); font: inherit; color: var(--ink); }
+  .ck .pv-cx:hover { border-color: var(--pri); }
+  .ck .pv-cx b { display: block; font-size: 1.0625rem; }
+  .ck .pv-cx small { color: var(--sub); }
+  .ck .pv-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 22px; }
+  .ck .pv-type { text-align: left; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); cursor: pointer; box-shadow: var(--shadow); font: inherit; color: var(--ink); }
+  .ck .pv-type:hover, .ck .pv-type[aria-pressed="true"] { border-color: var(--pri); background: var(--priSoft); }
+  .ck .pv-type[disabled] { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .ck .pv-type .t { font-weight: 800; font-size: 1.125rem; }
+  .ck .pv-type .a { color: var(--sub); font-size: .8125rem; margin-top: 2px; }
+  .ck .pv-type .k { margin-top: 10px; font-size: .75rem; color: var(--sub); }
+  .ck .pv-res { margin-top: 24px; padding: 22px; border-radius: var(--radius-lg); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .ck .pv-res .lbl { color: var(--sub); font-weight: 700; font-size: .875rem; margin: 0; }
+  .ck .pv-res .big { font-size: clamp(2rem, 7vw, 2.6rem); font-weight: 800; color: var(--pri); margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .ck .pv-res .sub { color: var(--sub); margin: 0; font-size: .9375rem; }
+  .ck .pv-rows { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .ck .pv-rows li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px 14px; border-radius: 14px; background: var(--muted); }
+  .ck .pv-rows li.bind { outline: 2px solid var(--pri); background: var(--priSoft); }
+  .ck .pv-rows .n { font-weight: 700; }
+  .ck .pv-rows .v { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+  .ck .pv-rows .w { grid-column: 1 / -1; color: var(--sub); font-size: .8125rem; }
+  .ck .pv-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; background: var(--pri); color: var(--priInk); font-size: .75rem; }
+  .ck .pv-est { vertical-align: middle; font-size: .8125rem; background: light-dark(#fff4d6, #3a2f12); color: light-dark(#8a5a00, #f3c96b); }
+  .ck .pv-gap { margin-top: 14px; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--line); font-weight: 700; }
+  .ck .pv-note { margin-top: 16px; color: var(--sub); font-size: .8125rem; line-height: 1.6; }
+  .ck .pv-note li { margin: 2px 0; }
+  .ck .pv-sel { margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: var(--muted); font-size: .9375rem; }
+  .ck .pv-other { margin-top: 18px; font-size: .9375rem; }
+</style>
+
+<script>
+  import regJson from '../../data/regulation.json';
+  import { limitRule, calcLimit, pmt, manwon, koreanAmount, type Regulation, type Holding } from '../../lib/calc';
+  import { SIDO, GG_REG, avgStats } from '../../lib/check';
+  import { bankRates } from '../../lib/data';
+  import { todayStr } from '../../lib/timeline';
+  import { url } from '../../lib/nav';
+  import { READY, sb } from '../../lib/sb';
+
+  // 타입: [이름, 공급㎡, 전용㎡(0=모름), 평(0=모름), 가격 자료(0 없음 · 1 정식 · 2 추정)]
+  type Ty = [string, number, number, number, 0 | 1 | 2];
+  // 단지: [id, 이름, 시군구, 지번주소, 세대수, 사용승인 연도, 타입들]
+  type Cx = [string, string, string, string, number, number, Ty[]];
+  const reg = regJson as unknown as Regulation;
+  const lists: Record<string, Cx[] | null> = {};
+  let ready: string[] | null = null;
+
+  // 경기 시·군·구 → 규제지역 여부 (check.ts GG_REG 표기 '성남시 분당구·수정구·중원구'를 풀어서 비교)
+  const ggReg = (sgg: string) => GG_REG.some((g) => { const [city, gus] = g.label.split(' '); return gus ? gus.split('·').some((gu) => sgg === `${city} ${gu}`) : sgg === city; });
+
+  const stage = document.querySelector<HTMLElement>('[data-stage]')!;
+  const bar = document.querySelector<HTMLElement>('[data-bar] > span')!;
+  const count = document.querySelector<HTMLElement>('[data-count]')!;
+  document.querySelector('[data-back]')!.addEventListener('click', () => { if (hist.length) { step = hist.pop()!; draw(); } else location.href = url('tools/'); });
+
+  const A: Record<string, string> = {};
+  const P: { price: number; src: string } = { price: 0, src: '' };
+  let step = 'p';
+  const hist: string[] = [];
+  const go = (next: string) => { hist.push(step); step = next; draw(); };
+
+  const PURP = [
+    { v: 'buy', label: '집을 사려고 해요 (잔금)' },
+    { v: 'tenant', label: '세입자 보증금을 돌려줘야 해요', desc: '지금 가진 집을 담보로' },
+  ];
+  const ORDER: Record<string, string[]> = {
+    buy: ['p', 'sido', 'cx', 'ty', 'price', 'hold', 'inc', 'debt', 'res'],
+    tenant: ['p', 'sido', 'cx', 'ty', 'dep', 'own', 'inc', 'debt', 'res'],
+  };
+  const order = () => ORDER[A.p] ?? ORDER.buy;
+  const nextOf = (s: string) => order()[order().indexOf(s) + 1];
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const opts = (list: { v: string; label: string; desc?: string }[], key: string, grid = false) =>
+    `<div class="ck-opts${grid ? ' grid' : ''}">${list.map((o) => `<button type="button" class="ck-opt" data-k="${key}" data-v="${o.v}" aria-pressed="${A[key] === o.v}">${esc(o.label)}${o.desc ? `<small>${esc(o.desc)}</small>` : ''}</button>`).join('')}</div>`;
+  const head = (t: string, help = '') => `<div class="ck-q"><h1 tabindex="-1">${t}</h1>${help ? `<p class="ck-help">${help}</p>` : ''}`;
+  const money = (key: string, def: number, alt?: string) => `<div class="ck-input"><label class="ck-box"><input inputmode="numeric" data-money="${key}" value="${A[key] ?? def}"><span class="unit">원</span></label><p class="ck-ko" data-ko></p>
+    <div class="ck-actions">${alt ? `<button type="button" class="ck-alt" data-alt="${key}">${alt}</button>` : ''}<button type="button" class="ck-next" data-next>다음</button></div></div>`;
+
+  const cx = () => lists[A.sido]?.find((c) => c[0] === A.cx);
+  const ty = () => cx()?.[6].find((t) => t[0] === A.ty);
+  const area = (t: Ty) => `${t[2] ? `전용 ${t[2]}㎡ · ` : ''}공급 ${t[1]}㎡${t[3] ? ` · ${t[3]}평` : ''}`;
+  const selBox = () => { const c = cx(), t = ty(); return c && t ? `<div class="pv-sel">${esc(c[1])} · ${esc(t[0])} (${area(t)})</div>` : ''; };
+  const cxInfo = (c: Cx) => `${esc(c[3])}${c[4] ? ` · ${c[4].toLocaleString('ko-KR')}세대` : ''}${c[5] ? ` · ${c[5]}년` : ''}`;
+
+  async function loadList(sido: string): Promise<Cx[] | null> {
+    if (sido in lists) return lists[sido];
+    try {
+      ready ??= ((await (await fetch(url('apt/index.json'))).json()) as { sidos: string[] }).sidos;
+      if (!ready.includes(sido)) return (lists[sido] = null);
+      const r = await fetch(url(`apt/${sido}.json`));
+      lists[sido] = r.ok ? ((await r.json()) as { list: Cx[] }).list : null;
+    } catch { lists[sido] = null; }
+    return lists[sido];
+  }
+
+  async function loadPrice(cid: string, type: string): Promise<boolean> {
+    P.price = 0; P.src = '';
+    if (!READY) return false;
+    try {
+      const { data, error } = await sb().rpc('rate_apt_price_of', { p_cid: cid, p_type: type });
+      const row = !error && Array.isArray(data) ? data[0] : null;
+      if (!row?.price) return false;
+      P.price = Number(row.price); P.src = String(row.src);
+      return true;
+    } catch { return false; }
+  }
+
+  function draw() {
+    const ord = order();
+    const i = Math.max(0, ord.indexOf(step));
+    bar.style.width = `${Math.round((i / Math.max(1, ord.length - 1)) * 100)}%`;
+    count.textContent = step === 'res' ? '결과' : `${i + 1} / ${ord.length - 1}`;
+    let h = '';
+    switch (step) {
+      case 'p': h = head('어떤 자금이 필요하세요?') + opts(PURP, 'p') + `<p class="pv-other">생활자금·갈아타기·전세·사업자금은 <a href="${url('check/')}">내 조건으로 대출 찾기</a>에서 계산할 수 있어요.</p></div>`; break;
+      case 'sido': h = head('아파트가 있는 지역은 어디인가요?', '지역만 고르면 규제지역·비규제 수도권·지방을 자동으로 나눠 계산해요.') + opts(SIDO.map((s) => ({ v: s.v, label: s.label })), 'sido', true) + '</div>'; break;
+      case 'cx': {
+        const list = lists[A.sido];
+        h = list
+          ? head('아파트 단지를 검색해 주세요', '단지 이름이나 동 이름으로 찾을 수 있어요.') +
+            `<div class="pv-search"><label class="ck-box"><input class="txt" data-q placeholder="예: 은마, 대치동" autocomplete="off"></label></div><div class="pv-list" data-list></div></div>`
+          : head('이 지역 단지는 준비 중이에요', '단지 자료를 지역별로 차례로 넣고 있어요.') +
+            `<p class="pv-other">지금은 <a href="${url('tools/limit/')}">대출 한도 계산기</a>에서 집값을 직접 넣어 계산할 수 있어요.</p></div>`;
+        break;
+      }
+      case 'ty': {
+        const c = cx()!;
+        h = head(`${esc(c[1])}, 어떤 타입인가요?`, cxInfo(c)) +
+          `<div class="pv-types">${c[6].map((t) => `<button type="button" class="pv-type" data-ty="${esc(t[0])}" aria-pressed="${A.ty === t[0]}"${t[4] ? '' : ' disabled'}>
+            <div class="t">${esc(t[0])}</div><div class="a">${area(t)}</div>${!t[4] ? '<div class="k">계산 자료 없음</div>' : t[4] === 2 ? '<div class="k">참고용 추정</div>' : ''}</button>`).join('')}</div><p class="ck-help" data-msg></p></div>`;
+        break;
+      }
+      case 'price': h = head('매매가는 얼마인가요?', '계약했거나 생각 중인 금액을 넣어 주세요. 은행은 매매가와 시세 중 낮은 값으로 봐요.') + selBox() + money('price', 600_000_000) + '</div>'; break;
+      case 'dep': h = head('돌려줘야 할 세입자 보증금은 얼마인가요?', '새 세입자 보증금으로 일부를 메우는 경우엔 부족한 금액만 넣어도 돼요.') + selBox() + money('dep', 300_000_000) + '</div>'; break;
+      case 'hold': h = head('지금 집을 가지고 있나요?') + opts([{ v: 'none', label: '무주택' }, { v: 'first', label: '무주택 · 생애 처음 구입' }, { v: 'cond', label: '1주택 (처분 예정)' }, { v: 'one', label: '1주택 (계속 보유)' }, { v: 'multi', label: '2주택 이상' }], 'hold') + '</div>'; break;
+      case 'own': h = head('이 집을 포함해 집이 몇 채인가요?', '부부 합산 기준이에요.') + opts([{ v: 'one', label: '이 집 1채' }, { v: 'multi', label: '2채 이상' }], 'own') + '</div>'; break;
+      case 'inc': h = head('세전 연소득은 얼마인가요?', '부부 합산이 아니라 대출받을 사람 기준이에요.') + money('inc', 70_000_000) + '</div>'; break;
+      case 'debt': h = head('기존 대출의 1년 치 원금+이자는 얼마인가요?', '이 집에 있는 기존 대출도 포함해 주세요.') + money('debt', 0, '대출 없음') + '</div>'; break;
+      case 'res': h = result(); break;
+    }
+    stage.innerHTML = h;
+    bind();
+    stage.querySelector<HTMLElement>('h1')?.focus();
+  }
+
+  function bind() {
+    stage.querySelectorAll<HTMLButtonElement>('.ck-opt').forEach((b) => b.addEventListener('click', async () => {
+      const k = b.dataset.k!, v = b.dataset.v!;
+      A[k] = v;
+      if (k === 'sido') { delete A.cx; delete A.ty; b.disabled = true; await loadList(v); b.disabled = false; }
+      go(nextOf(step));
+    }));
+    const q = stage.querySelector<HTMLInputElement>('[data-q]');
+    if (q) {
+      const list = stage.querySelector<HTMLElement>('[data-list]')!;
+      const show = () => {
+        const s = q.value.trim();
+        if (s.length < 2) { list.innerHTML = `<p class="ck-help">단지 이름이나 동 이름을 두 글자 이상 넣어 주세요.</p>`; return; }
+        const all = (lists[A.sido] ?? []).filter((c) => c[1].includes(s) || c[3].includes(s));
+        all.sort((a, b) => Number(!a[1].startsWith(s)) - Number(!b[1].startsWith(s)) || Number(!a[1].includes(s)) - Number(!b[1].includes(s)) || b[4] - a[4]);
+        const rows = all.slice(0, 30);
+        list.innerHTML = rows.length
+          ? rows.map((c) => `<button type="button" class="pv-cx" data-cx="${c[0]}"><b>${esc(c[1])}</b><small>${cxInfo(c)}</small></button>`).join('') + (all.length > 30 ? `<p class="ck-help">${all.length}개 중 30개만 보여요. 조금 더 자세히 입력해 주세요.</p>` : '')
+          : `<p class="ck-help">찾는 단지가 없어요. 이름을 줄이거나 동 이름으로 찾아보세요. 아직 넣지 못한 단지일 수도 있어요.</p>`;
+        list.querySelectorAll<HTMLButtonElement>('[data-cx]').forEach((b) => b.addEventListener('click', () => { A.cx = b.dataset.cx!; delete A.ty; go('ty'); }));
+      };
+      q.addEventListener('input', show); show(); q.focus();
+    }
+    stage.querySelectorAll<HTMLButtonElement>('[data-ty]:not([disabled])').forEach((b) => b.addEventListener('click', async () => {
+      const msg = stage.querySelector<HTMLElement>('[data-msg]')!;
+      msg.textContent = '계산 자료를 불러오는 중이에요…';
+      if (!(await loadPrice(A.cx, b.dataset.ty!))) { msg.textContent = '계산 자료를 불러오지 못했어요. 잠시 후 다시 눌러 주세요.'; return; }
+      A.ty = b.dataset.ty!;
+      go(nextOf('ty'));
+    }));
+    const m = stage.querySelector<HTMLInputElement>('[data-money]');
+    if (m) {
+      const ko = stage.querySelector<HTMLElement>('[data-ko]')!;
+      const upd = () => { m.value = m.value.replace(/\D/g, ''); ko.textContent = m.value ? koreanAmount(Number(m.value)) : ''; };
+      m.addEventListener('input', upd); upd();
+      const next = () => { if (!m.value) return; A[m.dataset.money!] = m.value; go(nextOf(step)); };
+      stage.querySelector('[data-next]')!.addEventListener('click', next);
+      m.addEventListener('keydown', (e) => { if (e.key === 'Enter') next(); });
+      stage.querySelector<HTMLButtonElement>('[data-alt]')?.addEventListener('click', () => { A[m.dataset.money!] = '0'; go(nextOf(step)); });
+    }
+    stage.querySelector('[data-restart]')?.addEventListener('click', () => { for (const k of Object.keys(A)) delete A[k]; hist.length = 0; step = 'p'; draw(); });
+  }
+
+  function zoneOf(): 'reg' | 'non' {
+    if (A.sido === 'seoul') return 'reg';
+    if (A.sido === 'gyeonggi') return ggReg(cx()![2]) ? 'reg' : 'non';
+    return 'non';
+  }
+
+  function result(): string {
+    const c = cx()!, t = ty()!;
+    const kb = P.price, est = P.src === 'ai';
+    const today = todayStr();
+    const zone = zoneOf();
+    const area_ = SIDO.find((s) => s.v === A.sido)?.cap ? 'cap' : 'loc';
+    const stats = avgStats(bankRates.products.find((p) => p.key === 'mortgage')!);
+    const rate = stats?.mean ?? 4;
+    const years = 30;
+    const inc = Number(A.inc), debt = Number(A.debt);
+    const zoneTxt = zone === 'reg' ? '규제지역' : area_ === 'cap' ? '비규제 수도권' : '지방(비규제)';
+    const rows: { n: string; v: number | null; w: string; key: string }[] = [];
+    let limit = 0, binding = '', head2 = '';
+
+    if (A.p === 'buy') {
+      const price = Number(A.price);
+      const value = Math.min(price, kb);
+      const rule = limitRule(reg, { zone, area: area_, holding: A.hold as Holding, sector: 'bank', price: kb }, today);
+      const r = calcLimit(rule, { price: value, income: inc, existingAnnual: debt, ratePct: rate, years });
+      if (!r.ok) return head('계산할 수 없어요') + `<p class="ck-help">확인 중인 규제 값: ${r.missing.join(', ')}</p></div>`;
+      limit = r.limit; binding = r.binding;
+      rows.push({ key: 'LTV', n: `LTV ${rule.ltv}% 한도`, v: r.ltvAmount, w: `매매가와 시세 중 낮은 값 × ${rule.ltv}% · ${rule.why}` });
+      if (rule.cap !== null) rows.push({ key: '주택가격별 한도', n: '주택가격별 한도', v: rule.cap, w: rule.capTxt });
+      rows.push({ key: 'DSR', n: `DSR ${rule.dsr}% 한도`, v: r.byDsr, w: `연소득 ${manwon(inc)} · 금리 ${rate}% + 스트레스 ${r.stress}%p · ${r.years}년 원리금균등` });
+      head2 = `${zoneTxt} · ${({ none: '무주택', first: '생애최초', cond: '1주택 처분조건', one: '1주택 추가', multi: '다주택' } as Record<string, string>)[A.hold]}`;
+    } else {
+      // 세입자 보증금 반환: 생활안정자금 성격 → 10.15 주택가격별 한도 미적용(금융위 FAQ 3-1). LTV는 지역 기준, 다주택 규제지역은 확인 중
+      const ltv = A.own === 'multi' && zone === 'reg' ? null : zone === 'reg' ? reg.ltv.noHome.regulated : reg.ltv.noHome.other;
+      const st = area_ === 'cap' || zone === 'reg' ? reg.stress.strict.value : reg.stress.local.value;
+      const dsr = reg.dsrCap.bank;
+      if (ltv === null || st === null || dsr === null) return head('이 조건은 아직 계산하지 않아요') + `<p class="ck-help">규제지역 다주택자의 세입자 보증금 반환 대출 기준은 확인 중이에요.</p>` + selBox() + `<div class="ck-actions"><button type="button" class="ck-alt" data-restart>처음부터 다시</button></div></div>`;
+      const byLtv = (kb * ltv) / 100;
+      const room = (inc * dsr) / 100 - debt;
+      const byDsr = room > 0 ? room / (pmt(1, rate + st, years * 12) * 12) : 0;
+      limit = Math.max(0, Math.min(byLtv, byDsr));
+      binding = byLtv <= byDsr ? 'LTV' : 'DSR';
+      rows.push({ key: 'LTV', n: `LTV ${ltv}% 한도`, v: byLtv, w: `이 타입 시세 × ${ltv}% (${zoneTxt})` });
+      rows.push({ key: 'DSR', n: `DSR ${dsr}% 한도`, v: byDsr, w: `연소득 ${manwon(inc)} · 금리 ${rate}% + 스트레스 ${st}%p · ${years}년 원리금균등` });
+      head2 = `${zoneTxt} · ${A.own === 'multi' ? '2주택 이상' : '1주택'} · 세입자 보증금 반환`;
+    }
+
+    const dep = Number(A.dep ?? 0);
+    const gap = A.p === 'tenant' ? `<div class="pv-gap">돌려줄 보증금 ${manwon(dep)} 중 ${limit >= dep ? '<span style="color:var(--pri)">대출로 모두 마련할 수 있어요</span>' : `대출로 ${manwon(limit)}, <span style="color:var(--up)">${manwon(dep - limit)} 부족</span>`}</div>` : '';
+    return `<div class="ck-q"><h1 tabindex="-1">예상 최대 한도</h1></div>
+      <div class="pv-res">
+        <p class="lbl">${esc(c[1])} ${esc(t[0])}${t[2] ? ` (전용 ${t[2]}㎡)` : ''} · ${head2}</p>
+        <p class="big">${manwon(limit)}${est ? '<span class="pv-tag pv-est">참고용 추정</span>' : ''}</p>
+        <p class="sub">월 상환 약 ${manwon(pmt(limit, rate, years * 12))} (금리 ${rate}% · ${years}년 원리금균등 가정)</p>
+        <ul class="pv-rows">${rows.map((r) => `<li class="${r.key === binding ? 'bind' : ''}"><span class="n">${r.n}${r.key === binding ? '<span class="pv-tag">이 값으로 정해져요</span>' : ''}</span><span class="v">${r.v === null ? '확인 중' : manwon(r.v)}</span><span class="w">${r.w}</span></li>`).join('')}</ul>
+        ${gap}
+        <ul class="pv-note">
+          ${est ? '<li><b>이 타입은 정식 시세가 나오지 않아 추정 시세로 계산했어요.</b> 은행은 감정평가 등으로 담보가치를 따로 정할 수 있어서 실제 한도와 차이가 클 수 있어요. 참고용으로만 봐 주세요.</li>' : ''}
+          <li>단지·타입별 시세를 바탕으로 계산했고, 시세 금액은 따로 보여 드리지 않아요. 실제 담보가치는 은행이 대출 신청일에 다시 정해요.</li>
+          <li>금리는 이번 달 공시된 은행 주담대 평균(${rate}%)으로 계산했어요. 실제 한도는 신용·소득 증빙·은행 심사에 따라 달라요.</li>
+          ${A.p === 'tenant' ? '<li>세입자 보증금 반환 대출은 생활안정자금 성격이라 주택가격별 한도(6억·4억·2억)는 적용하지 않았어요 (금융위 2025.10.15 FAQ 3-1). 수도권·규제지역 생활안정자금 연 1억 한도 적용 여부는 확인 중이에요.</li>' : ''}
+          <li>규제 기준: ${esc(reg.sources.map((s) => s.date).join(' · '))} 발표 · ${reg.checkedAt} 확인</li>
+        </ul>
+        <div class="ck-actions"><button type="button" class="ck-alt" data-restart>처음부터 다시</button></div>
+      </div>`;
+  }
+
+  draw();
+</script>
