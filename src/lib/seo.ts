@@ -19,8 +19,8 @@ export const SAME_AS = ['https://gonggam.bankapt.co.kr/'];
 
 /** 웹마스터 도구 소유 확인 메타태그 값. 비어 있으면 넣지 않는다(DNS 방식은 쓰지 않음). */
 export const SITE_VERIFICATION = {
-  google: 'nlf_IO3BYB6pYJjpOaY19L04AtEzlJxmBYzQeEdnPio',   // Google Search Console (2026-12-13 URL 접두어 속성) → google-site-verification
-  naver: '4f6f26109bcef0666a9a194ed7e22c9e11a5fbd9',    // 네이버 서치어드바이저 (2026-12-13) → naver-site-verification
+  google: 'BfbZf38Q_2QvIbz5i6zrEq04UJOG9ZWatu03JG7_g4E',   // Google Search Console (2026-12-14 www.geumrigonggam.co.kr URL 접두어 속성; 옛 rate.bankapt.co.kr 값은 nlf_IO3B…) → google-site-verification
+  naver: '9e3ec7f713e696c322f3d0a19b1f835d7f7abf91',    // 네이버 서치어드바이저 (2026-12-14 www.geumrigonggam.co.kr; 옛 rate.bankapt.co.kr 값은 4f6f2610…) → naver-site-verification
   bing: '',     // Bing 웹마스터도구 → msvalidate.01
 };
 
