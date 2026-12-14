@@ -20,8 +20,9 @@ describe('왜 금리공감인가 소개', () => {
     expect(users).toEqual(['/src/pages/index.astro']);
     expect(home).toContain('{INTRO_ON && <WhyIntro slot="top" />}');
   });
-  it('알림(같이 기다려요)만 준비 중이다', () => {
-    expect(INTRO_FEATURES.filter((f) => !f.ready).map((f) => f.id)).toEqual(['wait-alert']);
+  it('공감 기능 다섯 개가 모두 열려 있다 (2026-12-14 같이 기다려요 공개)', () => {
+    expect(INTRO_FEATURES.filter((f) => !f.ready).map((f) => f.id)).toEqual([]);
+    expect(INTRO_FEATURES).toHaveLength(5);
   });
 });
 
