@@ -6,12 +6,13 @@
    - 주소에 ?intro=1 을 붙이면 본 적이 있어도 다시 보인다(확인용).
    - '건너뛰기'는 늘 보인다. Esc 도 건너뛰기. 움직임 효과 없음(GUIDE: 애니메이션 금지).
    - 아직 없는 기능은 '준비 중'으로 적는다. 기능을 열면 INTRO_FEATURES 의 ready 를 바꾼다. */
+import { url } from '../../lib/nav';
 import { INTRO_FEATURES, INTRO_STEPS } from '../../lib/intro';
 ---
 <div class="wi" id="why-intro" role="dialog" aria-modal="true" aria-labelledby="wi-h1" hidden data-wi>
   <div class="box">
     <div class="top">
-      <span class="logo"><span class="mark" aria-hidden="true">%</span>금리공감</span>
+      <span class="logo"><img class="mark" src={url('favicon.svg')} alt="" width="34" height="34" />금리공감</span>
       <button type="button" class="wi-skip" data-wi-skip>건너뛰기</button>
     </div>
 
@@ -125,7 +126,7 @@ import { INTRO_FEATURES, INTRO_STEPS } from '../../lib/intro';
   .box { width: 100%; max-width: 560px; min-height: min(640px, 100%); display: grid; grid-template-rows: auto 1fr auto; gap: 24px; }
   .top { display: flex; justify-content: space-between; align-items: center; }
   .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 900; font-size: 1.25rem; }
-  .mark { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #fff; color: #0e5a4a; font-weight: 900; }
+  .mark { display: inline-block; width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 0 0 2px rgb(255 255 255 / .9); }
   .wi-skip { min-height: 44px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px; background: none; color: #fff; font: 700 .9375rem var(--font); cursor: pointer; }
   .step { align-self: center; display: grid; gap: 14px; }
   .step[hidden] { display: none; }

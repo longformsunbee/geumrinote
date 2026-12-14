@@ -8,8 +8,8 @@ self.addEventListener('push', (e) => {
   const url = typeof d.url === 'string' && d.url.startsWith('/') ? d.url : '/alerts/';
   e.waitUntil(self.registration.showNotification(d.title || '금리공감', {
     body: d.body || '',
-    icon: '/apple-touch-icon.png',
-    badge: '/apple-touch-icon.png',
+    icon: '/icon-192.png',
+    badge: '/badge-72.png',
     tag: d.tag || url,
     data: { url },
   }));
