@@ -12,4 +12,4 @@ User-agent: PerplexityBot
 Allow: /
 
 Sitemap: https://www.geumrigonggam.co.kr/sitemap.xml
-#DaumWebMasterTool:898aa3bbe040af1a72a1dd73be86716b2087e179b053e83bceaa8b14a8893cc4:h+rRsvmyQ8w7MS4gL3m1Cw==
+#DaumWebMasterTool:ab54835033187f11fcc3f16e8b13b491364f579fa3a050adee14fc291884b825:1A5u7eMXIdHic+ydal5Maw==
