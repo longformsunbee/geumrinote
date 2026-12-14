@@ -249,14 +249,15 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     if (isSub && sub!.estimated) warns.push(`채권최고액을 모르는 대출은 잔액의 120%로 계산했어요. 등기부등본의 채권최고액을 넣으면 더 정확합니다.`);
     if (isSub) warns.push(sub!.deposit > room.amount ? `세입자 보증금 ${manwon(sub!.deposit)}이 최우선변제금 ${manwon(room.amount)}보다 커서 보증금을 뺐어요.` : `${sub!.deposit ? `세입자 보증금 ${manwon(sub!.deposit)}이 최우선변제금보다 작아` : '세입자가 없어'} 방 1개 최우선변제금 ${manwon(room.amount)}을 뺐어요.`);
     if (assumed) warns.push(`세부 지역을 몰라 방 1개 공제액을 ${manwon(room.amount)}(과밀억제권역 기준)으로 계산했어요. 지역에 따라 공제액이 더 작을 수 있습니다.`);
-    if (a.zone !== 'non') warns.push('규제지역 주택을 담보로 하면 별도 한도 규제가 적용돼 실제 한도가 더 낮을 수 있습니다.');
+    // 사업자대출 LTV는 규제지역·비규제지역 같다 (가계대출 한도 규제 미적용, 대표님 확인 2026-12-14)
     if (a.age === 'lt1') warns.push('업력 1년 미만은 금융사마다 취급 기준이 달라 심사에서 확인이 필요합니다.');
     const best = Math.max(...rows.map((r) => r.available));
     return `<h2>협력 금융사 기준 예상 ${isSub ? '후순위 ' : ''}한도</h2>
       <p class="note" style="margin-top:0">시세 ${manwon(price)} · ${a.biz === 'corp' ? '법인' : '개인사업자'} · ${isSub ? '기존 대출 유지(후순위)' : existing ? '기존 대출 대환(선순위)' : '선순위'} · 최우선변제금 ${manwon(room.amount)} (${esc(room.label)}, ${PRIORITY_BASIS} 소액임차인 최우선변제금)</p>
       <div class="cards">${rows.map(card).join('')}</div>
       ${warns.map((w) => `<div class="why warn">${esc(w)}</div>`).join('')}
-      <p class="note">뱅크아파트와 협력하는 금융사의 안내 기준으로 계산한 참고값입니다. 실제 한도는 감정가, 신용, 상환능력, 자금 용도 심사로 정해집니다.</p>
+      <p class="note">뱅크아파트와 협력하는 금융사의 안내 기준으로 계산한 참고값입니다. 사업자대출은 가계대출 한도 규제(주택가격별 한도 등)가 적용되지 않고, 규제지역·비규제지역 모두 같은 사업자대출 LTV로 계산합니다.</p>
+      <div class="why warn"><b>심사에서 한도가 줄거나 거절될 수 있어요.</b> 사업자대출은 업종, 대표자 신용등급, 현금흐름, 자금 용도 증빙에 따라 심사 때 한도가 줄어들거나 거절될 수 있어요. 한 번 거절되면 같은 금융기관에서는 다시 심사받을 수 없으니, 진행할 때는 전문가와 협의하면 실수를 줄일 수 있어요.</div>
       ${interestBlock(need > 0 ? need : best, need > 0, BIZ_RATES)}`;
   }
 
