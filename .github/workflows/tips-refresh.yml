@@ -5,8 +5,8 @@
 name: Tips refresh
 
 on:
-  schedule:
-    - cron: '23 * * * *'   # 매시간 23분
+  # 예약은 Supabase pg_cron 이 '23 * * * *' (UTC) 에 workflow_dispatch 로 부른다(supabase/rate_cron.sql).
+  # GitHub schedule 은 이 저장소에서 12시간씩 늦거나 건너뛰어서 2026-12-14 뺐다.
   workflow_dispatch:
 
 permissions:

@@ -9,8 +9,8 @@
 name: Daily data update
 
 on:
-  schedule:
-    - cron: '0 21 * * *'   # 매일 06:00 (한국 시간)
+  # 예약은 Supabase pg_cron 이 '0 21 * * *' (UTC) 에 workflow_dispatch 로 부른다(supabase/rate_cron.sql).
+  # GitHub schedule 은 이 저장소에서 12시간씩 늦거나 건너뛰어서 2026-12-14 뺐다.
   workflow_dispatch:
 
 permissions:
