@@ -6,37 +6,18 @@
 값을 못 받거나 범위를 벗어나면 파일을 건드리지 않고 실패(1)로 끝난다.
 """
 import json
-import re
 import sys
-import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from rate_sources import BOND_COL, kofia_day
+
 OUT = Path(__file__).resolve().parent.parent / "src" / "data" / "indicators.json"
-URL = "https://www.kofiabond.or.kr/proframeWeb/XMLSERVICES/"
-ROW = "5030110"   # 금융채 I(은행채) 무보증 AAA
-COL = "val10"     # 잔존 5년 (getHeadList: val1=3m … val10=5y)
-EVALUATORS = ["A10002", "A10003", "A10004", "A10005", "A10006"]  # 나이스·한국·KIS·에프앤·이지
 
 
 def fetch_day(day: str) -> float | None:
-    vals = "".join(f"<val{i}>{c}</val{i}>" for i, c in enumerate(EVALUATORS, 1))
-    body = (
-        '<?xml version="1.0" encoding="utf-8"?><message><proframeHeader>'
-        "<pfmAppName>BIS-KOFIABOND</pfmAppName><pfmSvcName>BISBndSrtPrcSrchSO</pfmSvcName>"
-        "<pfmFnName>selectDay</pfmFnName></proframeHeader><systemHeader></systemHeader>"
-        f"<BISBndSrtPrcDayDTO><standardDt>{day}</standardDt><reportCompCd>A20000</reportCompCd>"
-        f"<applyGbCd>C00</applyGbCd>{vals}</BISBndSrtPrcDayDTO></message>"
-    )
-    req = urllib.request.Request(URL, data=body.encode(), headers={
-        "Content-Type": "text/xml; charset=UTF-8", "User-Agent": "Mozilla/5.0",
-        "Referer": "https://www.kofiabond.or.kr/"})
-    xml = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
-    for block in re.findall(r"<BISBndSrtPrcDayDTO>(.*?)</BISBndSrtPrcDayDTO>", xml, re.S):
-        if f"<sigaBrnCd>{ROW}<" in block:
-            m = re.search(rf"<{COL}>([\d.]+)</{COL}>", block)
-            return float(m.group(1)) if m else None
-    return None
+    row = kofia_day(day)
+    return row.get(BOND_COL["bankbond5"]) if row else None
 
 
 def main() -> int:
@@ -67,6 +48,8 @@ def main() -> int:
     if item.get("announcedAt") and item["announcedAt"] > day:
         print("저장된 값이 더 최근입니다", item["announcedAt"], day)
         return 0
+    # 공시 원본을 읽어 대조했으므로 확인일(checkedAt)도 오늘로 둔다
+    data["checkedAt"] = today.isoformat()
     item["value"] = val
     item["change"] = round(val - prev, 3)
     item["announcedAt"] = day

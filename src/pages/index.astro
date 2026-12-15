@@ -4,7 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import GonggamStories from '../components/GonggamStories.astro';
 import IndicatorBoard from '../components/IndicatorBoard.astro';
 import BalanceWidget from '../components/loans/BalanceWidget.astro';
-import { meta, fmtDateKo } from '../lib/data';
+import { indicators, bankRates, fmtDateKo } from '../lib/data';
 import { url } from '../lib/nav';
 import { CATEGORIES, type CategoryId } from '../lib/categories';
 import { keyNumber } from '../lib/key-numbers';
@@ -54,7 +54,7 @@ const address = BUSINESS.find((b) => b.k === '주소')!.v;
     </nav>
     <div class="wrap grid">
       <div class="copy">
-        <span class="pill">공시 금리 기준 · {fmtDateKo(meta.checkedAt)} 확인</span>
+        <span class="pill">은행별 금리 {Number(bankRates.disclosedAt.slice(5, 7))}월 공시 · 기준 지표 {fmtDateKo(indicators.checkedAt)} 확인</span>
         <h1>내 상황에 맞는 대출금리,<br />한 화면에서 비교하세요</h1>
         <p class="lead">은행연합회·한국은행·한국주택금융공사가 공시한 금리를 모아 은행별로 비교하고, 내 조건에 맞는 월 상환액과 한도까지 계산해 보세요.</p>
         <h2 class="ask">어떤 상황이세요?</h2>
