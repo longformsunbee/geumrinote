@@ -353,7 +353,9 @@ import { url } from '../../lib/nav';
   }
   function bizResult(c: Cx, t: Ty, kb: number, est: boolean, zone: 'reg' | 'non'): string {
     const need = Number(A.amt), mbal = Number(A.mbal);
-    const { region, assumed } = pzRegion(A.sido, ppSub());
+    // 광역시의 군 지역(부산 기장군·대구 군위군 등)은 '그 밖의 지역' 공제액
+    const gun = !['seoul', 'gyeonggi', 'incheon'].includes(A.sido) && cx()![2].split(' ')[0].endsWith('군');
+    const { region, assumed } = gun ? { region: 'other' as const, assumed: false } : pzRegion(A.sido, ppSub());
     const room = PRIORITY[region];
     const isSub = A.rank === 'sub';
     const sub = isSub ? subInput({ ...A, ln: '1' }) : null;
