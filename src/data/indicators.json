@@ -24,40 +24,40 @@
     {
       "id": "cofix_new",
       "name": "코픽스 신규취급액",
-      "value": 3.62,
-      "change": 0.19,
-      "announcedAt": "2026-11-16",
-      "label": "11.16 공시",
+      "value": 3.74,
+      "change": 0.12,
+      "announcedAt": "2026-12-15",
+      "label": "12.15 공시",
       "source": "은행연합회 COFIX 공시",
       "sourceUrl": "https://portal.kfb.or.kr/compare/cofix.php"
     },
     {
       "id": "cofix_balance",
       "name": "코픽스 잔액",
-      "value": 3.26,
-      "change": 0.11,
-      "announcedAt": "2026-11-16",
-      "label": "11.16 공시",
+      "value": 3.38,
+      "change": 0.12,
+      "announcedAt": "2026-12-15",
+      "label": "12.15 공시",
       "source": "은행연합회 COFIX 공시",
       "sourceUrl": "https://portal.kfb.or.kr/compare/cofix.php"
     },
     {
       "id": "cofix_new_balance",
       "name": "신 잔액 코픽스",
-      "value": 2.93,
-      "change": 0.14,
-      "announcedAt": "2026-11-16",
-      "label": "11.16 공시",
+      "value": 3.02,
+      "change": 0.09,
+      "announcedAt": "2026-12-15",
+      "label": "12.15 공시",
       "source": "은행연합회 COFIX 공시",
       "sourceUrl": "https://portal.kfb.or.kr/compare/cofix.php"
     },
     {
       "id": "cofix_short",
       "name": "단기 코픽스",
-      "value": 3.6,
-      "change": 0.2,
-      "announcedAt": "2026-12-02",
-      "label": "12.02 공시",
+      "value": 3.58,
+      "change": -0.02,
+      "announcedAt": "2026-12-09",
+      "label": "12.09 공시",
       "source": "은행연합회 COFIX 공시",
       "sourceUrl": "https://portal.kfb.or.kr/compare/cofix.php"
     }
@@ -118,6 +118,11 @@
       "month": "2026-10",
       "new": 3.62,
       "balance": 3.26
+    },
+    {
+      "month": "2026-11",
+      "new": 3.74,
+      "balance": 3.38
     }
   ]
 }
