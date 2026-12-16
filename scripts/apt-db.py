@@ -28,6 +28,7 @@ SIDO = {
     '전북특별자치도': 'jeonbuk', '전라북도': 'jeonbuk', '전라남도': 'jeonnam', '경상북도': 'gyeongbuk',
     '경상남도': 'gyeongnam', '제주특별자치도': 'jeju',
 }
+GWANGJU_GU = {'동구', '서구', '남구', '북구', '광산구'}
 OFFICIAL = ('KB시세', 'KB시세(일반가만,상·하위 미수집)')
 COLS = ['시도', '시군구', '지번주소', '단지명', '타입(평)', '전용면적(㎡)', '공급면적(㎡)', '단지총세대수', '사용승인일',
         '매매 일반가(만원)', '매매 시세기준일', '시세구분']
@@ -57,6 +58,8 @@ def main(src: str) -> None:
         g = lambda c: r[ix[c]]  # noqa: E731
         sido_ko, sgg, jibun, name, sup = g('시도'), g('시군구'), g('지번주소'), g('단지명'), num(g('공급면적(㎡)'))
         sido = SIDO.get(sido_ko or '')
+        if sido_ko == '전남광주통합특별시':  # 수집 표기: 광주 5개 구는 광주, 나머지 시·군은 전남으로 나눈다
+            sido = 'gwangju' if (sgg or '').strip() in GWANGJU_GU else 'jeonnam'
         if not sido or not name or not sup:
             skipped['빈 줄·지역 미상'] += 1
             continue
