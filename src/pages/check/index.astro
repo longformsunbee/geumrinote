@@ -23,6 +23,7 @@ import { url } from '../../lib/nav';
 <script>
   import { flow, parseAnswers, isComplete, missing, toQuery, displayValue, validValue, QUESTIONS, aptPicked, ggOfSgg, autoPriceKey, type Answers, type Question } from '../../lib/check';
   import { loadAptPrice } from '../../lib/apt-price';
+  import { pzOfAddr } from '../../lib/bizloan';
   import { koreanAmount } from '../../lib/calc';
   import { todayStr } from '../../lib/timeline';
   import { url } from '../../lib/nav';
@@ -94,7 +95,7 @@ import { url } from '../../lib/nav';
     if (q.id === 'p' && v === 'tenant') { location.href = url('tools/apt-limit/?p=tenant'); return; }
     if (q.id === 'p' && answers.p !== v) answers = { p: v };   // 목적이 바뀌면 처음부터
     // 지역·주택 유형을 바꾸면 고른 단지와 자동 반영한 값은 지운다
-    if ((q.id === 'sido' || q.id === 'ht') && answers[q.id] !== v && answers.cx) for (const k of ['cx', 'ty', 'cxn', 'kb', 'gg', ...(answers.p !== 'buy' ? ['price'] : [])]) delete answers[k];
+    if ((q.id === 'sido' || q.id === 'ht') && answers[q.id] !== v && answers.cx) for (const k of ['cx', 'ty', 'cxn', 'kb', 'gg', 'pzg', 'pzi', ...(answers.p !== 'buy' ? ['price'] : [])]) delete answers[k];
     else { answers[q.id] = v; answers = parseAnswers(answers); }
     save();
     const next = nextOf(q.id);
@@ -169,7 +170,7 @@ import { url } from '../../lib/nav';
     const list = el('div', { class: 'ck-cxlist' });
     const actions = el('div', { class: 'ck-actions' });
     const none = el('button', { type: 'button', class: 'ck-alt' }, q.alt!.label);
-    none.addEventListener('click', () => { delete answers.cxn; delete answers.ty; delete answers.gg; delete answers.kb; if (answers.p !== 'buy') delete answers.price; answer(q, 'none'); });
+    none.addEventListener('click', () => { delete answers.cxn; delete answers.ty; delete answers.gg; delete answers.pzg; delete answers.pzi; delete answers.kb; if (answers.p !== 'buy') delete answers.price; answer(q, 'none'); });
     actions.append(none);
     wrap.append(sbox, list, actions);
     box.append(wrap);
@@ -177,6 +178,11 @@ import { url } from '../../lib/nav';
       if (answers.cx !== c[0]) { delete answers.ty; delete answers.kb; if (answers.p !== 'buy') delete answers.price; }
       answers.cxn = c[1];
       if (answers.sido === 'gyeonggi') answers.gg = ggOfSgg(c[2]);
+      // 사업자금 최우선변제금 세부 지역: 주소로 정해지면 채우고, 아니면 질문으로 남긴다
+      delete answers.pzg; delete answers.pzi;
+      const pz = pzOfAddr(answers.sido!, c[2], c[3]);
+      if (pz && answers.sido === 'gyeonggi') answers.pzg = pz;
+      if (pz && answers.sido === 'incheon') answers.pzi = pz;
       answer(q, c[0]);
     };
     const show = () => {
@@ -233,7 +239,7 @@ import { url } from '../../lib/nav';
       const actions = el('div', { class: 'ck-actions' });
       const self = el('button', { type: 'button', class: 'ck-alt' }, '찾는 타입이 없어요 (직접 입력)');
       self.addEventListener('click', () => {
-        for (const k of ['cxn', 'ty', 'gg', 'kb', ...(answers.p !== 'buy' ? ['price'] : [])]) delete answers[k];
+        for (const k of ['cxn', 'ty', 'gg', 'pzg', 'pzi', 'kb', ...(answers.p !== 'buy' ? ['price'] : [])]) delete answers[k];
         answer(QUESTIONS.cx, 'none');
       });
       actions.append(self);

@@ -246,3 +246,24 @@ describe('주소에 자동 시세를 넣지 않는다 (2026-12-17)', () => {
     expect(manual).toContain('price=250000000');
   });
 });
+
+describe('사업자금 세부 지역 자동 (2026-12-17)', () => {
+  it('단지 주소로 최우선변제금 지역을 정하고, 애매하면 묻는다', async () => {
+    const { pzOfAddr } = await import('../src/lib/bizloan');
+    expect(pzOfAddr('incheon', '연수구', '연수구 송도동 23-1')).toBe('metro');
+    expect(pzOfAddr('incheon', '연수구', '연수구 연수동 600')).toBe('dense');
+    expect(pzOfAddr('incheon', '검단구', '검단구 마전동 1')).toBe('metro');
+    expect(pzOfAddr('incheon', '서해구', '서해구 청라동 155-12')).toBe('metro');
+    expect(pzOfAddr('incheon', '서해구', '서해구 경서동 1')).toBeNull();
+    expect(pzOfAddr('incheon', '강화군', '강화군 선원면 창리 619')).toBe('other');
+    expect(pzOfAddr('gyeonggi', '수원시 영통구', '수원시 영통구 매탄동 1')).toBe('dense');
+    expect(pzOfAddr('gyeonggi', '화성시 동탄구', '화성시 동탄구 오산동 1')).toBe('dense');
+    expect(pzOfAddr('gyeonggi', '평택시', '평택시 비전동 1')).toBe('metro');
+    expect(pzOfAddr('gyeonggi', '가평군', '가평군 가평읍 읍내리 299-3')).toBe('other');
+    expect(pzOfAddr('gyeonggi', '남양주시', '남양주시 호평동 1')).toBe('dense');
+    expect(pzOfAddr('gyeonggi', '남양주시', '남양주시 별내동 1')).toBe('other');
+    expect(pzOfAddr('gyeonggi', '남양주시', '남양주시 다산동 1')).toBeNull();
+    expect(pzOfAddr('gyeonggi', '시흥시', '시흥시 정왕동 1')).toBeNull();
+    expect(pzOfAddr('gyeonggi', '시흥시', '시흥시 목감동 1')).toBe('dense');
+  });
+});

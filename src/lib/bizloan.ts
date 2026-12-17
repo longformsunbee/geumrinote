@@ -19,6 +19,37 @@ export const PRIORITY_BASIS = '주택임대차보호법 시행령 2023년 2월 2
 
 const METRO = ['busan', 'daegu', 'gwangju', 'daejeon', 'ulsan'];
 
+/** 아파트 단지 주소(시군구 + 지번주소)로 경기·인천 최우선변제금 지역을 정한다. 확실하지 않으면 null(화면에서 묻는다). 2026-12-17
+   근거: 주택임대차보호법 시행령 제10조·제11조(2023.2.21 시행) 지역 구분 + 수도권정비계획법 시행령 별표1 과밀억제권역
+   - 인천: 강화군·옹진군, 서구 대곡·불로·마전·금곡·오류·왕길·당하·원당동, 인천경제자유구역(해제지역 포함), 남동국가산업단지는 과밀억제권역 아님
+   - 경기 과밀억제권역: 의정부·구리·남양주(호평·평내·금곡·일패·이패·삼패·가운·수석·지금·도농동)·하남·고양·수원·성남·안양·부천·광명·과천·의왕·군포·시흥(반월특수지역 제외)
+   - 시행령: 과밀억제권역 + 세종·용인·화성·김포 = dense / 광역시(과밀·군 제외)·안산·광주·파주·이천·평택 = metro / 그 밖 = other */
+const GG_DENSE = ['의정부시', '구리시', '하남시', '고양시', '수원시', '성남시', '안양시', '부천시', '광명시', '과천시', '의왕시', '군포시', '용인시', '화성시', '김포시'];
+const GG_METRO = ['안산시', '광주시', '파주시', '이천시', '평택시'];
+const GG_OTHER = ['가평군', '동두천시', '안성시', '양주시', '양평군', '여주시', '연천군', '오산시', '포천시'];
+const NYJ_DENSE = ['호평동', '평내동', '금곡동', '일패동', '이패동', '삼패동', '가운동', '수석동', '지금동', '도농동'];
+const IC_NONDENSE_DONG = ['대곡동', '불로동', '마전동', '금곡동', '오류동', '왕길동', '당하동', '원당동', '송도동', '청라동', '운서동', '중산동'];
+export function pzOfAddr(sido: string, sgg: string, addr: string): Exclude<PzRegion, 'seoul'> | null {
+  const city = sgg.split(' ')[0];
+  const dong = addr.split(' ').find((w, i) => i > 0 && /[동읍면]$/.test(w)) ?? '';
+  if (sido === 'incheon') {
+    if (city === '강화군' || city === '옹진군') return 'other';
+    if (IC_NONDENSE_DONG.includes(dong)) return 'metro';
+    // 경제자유구역 경계가 걸친 동(청라 주변 경서·연희, 영종 운남 등)은 묻는다
+    if (['경서동', '연희동', '운남동', '운북동', '을왕동', '남북동', '덕교동', '무의동'].includes(dong) || city === '영종구') return null;
+    return 'dense';
+  }
+  if (sido === 'gyeonggi') {
+    if (GG_DENSE.includes(city)) return 'dense';
+    if (GG_METRO.includes(city)) return 'metro';
+    if (GG_OTHER.includes(city)) return 'other';
+    if (city === '시흥시') return dong === '정왕동' || dong === '배곧동' ? null : 'dense';   // 반월특수지역 걸침
+    if (city === '남양주시') return NYJ_DENSE.includes(dong) ? 'dense' : dong === '다산동' ? null : 'other';
+    return null;
+  }
+  return null;
+}
+
 /** 시도(+경기·인천 세부 구분) → 최우선변제금 지역. 경기·인천에서 모르면 공제액이 큰 쪽(과밀억제권역)으로 계산한다. */
 export function pzRegion(sido: string, sub?: string): { region: PzRegion; assumed: boolean } {
   if (sido === 'seoul') return { region: 'seoul', assumed: false };
