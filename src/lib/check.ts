@@ -1,7 +1,7 @@
 // 조건 입력 위저드 · 결과 화면 공통 로직 (GUIDE 10장). 화면과 분리해 테스트한다.
 // 원칙: 개인 식별 정보는 묻지 않는다 · 결과는 쿼리스트링만으로 복원 · 근거 데이터가 없는 숫자는 만들지 않는다.
 import policyJson from '../data/policy-loans.json';
-import { schedule, limitRule, calcLimit, refinance, collateral, KB_LAND_URL, type Collateral, type Method, type Holding, type Zone, type Area, type Exemption, type Regulation, type LimitResult, type Rule } from './calc';
+import { schedule, pmt, limitRule, calcLimit, refinance, collateral, KB_LAND_URL, type Collateral, type Method, type Holding, type Zone, type Area, type Exemption, type Regulation, type LimitResult, type Rule } from './calc';
 import { TIER_IDS, type TierId, type Product } from './data';
 import { isDateStr, diffDays } from './timeline';
 import { OTHER_TYPES, OTHER_DETAILS, ALL_DETAILS, hasDetail, REG_ASK } from './bizloan';
@@ -58,7 +58,7 @@ export function zoneText(a: Answers): string {
 }
 
 /* ---------------- 질문 정의 (10-2) ---------------- */
-export type Kind = 'choice' | 'money' | 'date' | 'rate' | 'int' | 'text';
+export type Kind = 'choice' | 'money' | 'date' | 'rate' | 'int' | 'text' | 'apt' | 'aty';
 export interface Option { v: string; label: string; desc?: string }
 export interface Question {
   id: string;
@@ -66,6 +66,7 @@ export interface Question {
   /** 목적·답에 따라 제목을 바꿀 때 */
   titleBy?: (a: Answers) => string;
   label: string;           // 요약 화면 항목 이름
+  labelBy?: (a: Answers) => string;
   help?: string;
   kind: Kind;
   options?: Option[];
@@ -82,27 +83,56 @@ export interface Question {
   /** 결과에 꼭 필요하지 않아 건너뛸 수 있는 질문 */
   optional?: boolean;
   when?: (a: Answers) => boolean;
+  /** 앞의 답으로 화면이 알아서 채우는 질문 (값이 있으면 묻지 않고 넘어간다) */
+  auto?: (a: Answers) => boolean;
+  /** 답이 없어도 완료로 보는 조건 (예: 단지 선택 이전에 만든 결과 링크는 KB시세를 직접 넣었으니 단지가 없어도 된다) */
+  skipIf?: (a: Answers) => boolean;
 }
 
+/** 아파트 단지를 목록에서 골랐는지 (2026-12-17: 고르면 단지·타입 시세를 자동 반영하고 KB시세·경기 시·구는 묻지 않는다) */
+export const aptPicked = (a: Answers) => a.ht === 'apt' && !!a.cx && a.cx !== 'none';
+/** 단지의 시·군·구('성남시 분당구', '과천시') → 경기 규제지역 보기 값. 목록에 없으면 'other' */
+export function ggOfSgg(sgg: string): string {
+  const hit = GG_REG.find((g) => {
+    const [city, gus] = g.label.split(' ');
+    return gus ? gus.split('·').some((gu) => sgg === `${city} ${gu}`) : sgg === city || sgg.startsWith(`${city} `);
+  });
+  return hit?.v ?? 'other';
+}
+
+/** 단지 고르기(2026-12-17) 이전에 만든 결과 링크: 갈아타기·사업자금은 주택 유형·지역 없이 가격만 있었다 */
+const oldLink = (a: Answers) => a.ht === undefined && a.price !== undefined && (a.p === 'refi' || a.p === 'biz');
+const P_DESC: Partial<Record<Purpose, string>> = { refi: '지금 대출을 다른 은행으로 옮기기' };
 const YN: Option[] = [{ v: 'y', label: '예' }, { v: 'n', label: '아니오' }];
 const MONEY_MAX = 50_000_000_000;
 
 const Q: Record<string, Question> = {
-  p: { id: 'p', title: '어떤 자금이 필요하세요?', label: '목적', kind: 'choice', options: PURPOSES.map((p) => ({ v: p.id, label: p.label })) },
-  ht: { id: 'ht', title: '어떤 주택인가요?', label: '주택 유형', kind: 'choice', options: [
+  // 세입자 보증금 반환(tenant)은 아직 이 흐름에 없어 고르면 /tools/apt-limit/ 로 보낸다 (화면에서 처리)
+  p: { id: 'p', title: '어떤 자금이 필요하세요?', label: '목적', kind: 'choice', options: [
+    ...PURPOSES.map((p) => ({ v: p.id, label: p.label, desc: P_DESC[p.id] })),
+    { v: 'tenant', label: '세입자 보증금을 돌려줘야 해요', desc: '지금 가진 아파트를 담보로' }] },
+  ht: { id: 'ht', title: '어떤 주택인가요?', label: '주택 유형', kind: 'choice', skipIf: oldLink, options: [
     { v: 'apt', label: '아파트' }, { v: 'villa', label: '빌라·연립' }, { v: 'off', label: '오피스텔', desc: '주택이 아닌 담보로 보는 경우가 있어요' }, { v: 'house', label: '단독주택' }] },
   sido: { id: 'sido', title: '주택이 있는 지역은 어디인가요?', label: '지역', kind: 'choice', titleBy: (a) => (a.col === 'other' ? '부동산이 있는 지역은 어디인가요?' : '주택이 있는 지역은 어디인가요?'),
     options: SIDO.map((s) => ({ v: s.v, label: s.label })),
-    help: '지역만 고르면 규제지역·비규제 수도권·지방을 자동으로 나눠 계산해요.' },
-  gg: { id: 'gg', title: '경기도 어느 시·구인가요?', label: '경기 시·구', kind: 'choice', when: (a) => a.sido === 'gyeonggi',
+    help: '지역만 고르면 규제지역·비규제 수도권·지방을 자동으로 나눠 계산해요.', skipIf: (a) => a.p === 'refi' && oldLink(a) },
+  cx: { id: 'cx', title: '아파트 단지를 골라 주세요', label: '단지', kind: 'apt', when: (a) => a.ht === 'apt',
+    help: '단지 이름이나 동 이름으로 찾아 주세요. 단지와 타입을 고르면 시세를 따로 찾지 않아도 자동으로 반영해요.',
+    alt: { v: 'none', label: '찾는 단지가 없어요 (직접 입력)' }, skipIf: (a) => a.cx === undefined && (a.kb !== undefined || (a.p !== 'buy' && a.price !== undefined)) },
+  ty: { id: 'ty', title: '어떤 타입인가요?', label: '타입', kind: 'aty', when: aptPicked },
+  cxn: { id: 'cxn', title: '단지 이름', label: '단지 이름', kind: 'text', max: 60, when: aptPicked, auto: () => true },
+  gg: { id: 'gg', title: '경기도 어느 시·구인가요?', label: '경기 시·구', kind: 'choice', when: (a) => a.sido === 'gyeonggi', auto: aptPicked,
     help: '규제지역(투기과열지구·조정대상지역)인지 지역으로 자동 판단해요.',
     options: [...GG_REG.map((g) => ({ v: g.v, label: g.label, desc: '규제지역' })),
       { v: 'other', label: '그 밖의 경기 지역', desc: '비규제 수도권' }, { v: 'unk', label: '잘 모르겠어요', desc: '두 경우를 함께 보여 드려요' }] },
+  // 매매(잔금)는 '매입가격'. 그 밖의 목적은 단지를 고르면 시세를 자동으로 넣고 묻지 않는다 (2026-12-17 대표님)
   price: { id: 'price', title: '주택 가격은 얼마인가요?', label: '주택 가격', kind: 'money', unit: '원', max: MONEY_MAX, def: 600_000_000,
-    help: '사려는 집은 매매가·분양가, 가지고 있는 집은 지금 시세를 넣어 주세요.' },
+    titleBy: (a) => (a.p === 'buy' ? '매입가격은 얼마인가요?' : '주택 가격은 얼마인가요?'),
+    labelBy: (a) => (a.p === 'buy' ? '매입가격' : '주택 가격'),
+    help: '사려는 집은 매매가·분양가, 가지고 있는 집은 지금 시세를 넣어 주세요.', auto: (a) => aptPicked(a) && a.p !== 'buy' },
   kb: { id: 'kb', title: 'KB시세(일반평균가)는 얼마인가요?', label: 'KB시세', kind: 'money', unit: '원', max: MONEY_MAX,
     help: '은행은 매매가와 KB시세 중 낮은 값으로 한도를 계산합니다. KB부동산에서 단지와 면적을 고르면 일반평균가를 볼 수 있어요.',
-    link: { href: KB_LAND_URL, label: 'KB부동산에서 시세 확인' }, alt: { v: 'unk', label: '잘 모르겠어요 (주택 가격으로 계산)' } },
+    link: { href: KB_LAND_URL, label: 'KB부동산에서 시세 확인' }, alt: { v: 'unk', label: '잘 모르겠어요 (주택 가격으로 계산)' }, auto: aptPicked },
   date: { id: 'date', title: '잔금일은 언제인가요?', label: '잔금일', kind: 'date', alt: { v: 'none', label: '아직 몰라요' }, optional: true },
   hold: { id: 'hold', title: '지금 집을 가지고 있나요?', label: '주택 보유', kind: 'choice', options: [
     { v: 'none', label: '무주택' }, { v: 'cond', label: '1주택 (처분 예정)', desc: '새 집을 사고 기존 집을 팔 계획' },
@@ -129,6 +159,13 @@ const Q: Record<string, Question> = {
   kids: { id: 'kids', title: '미성년 자녀는 몇 명인가요?', label: '자녀 수', kind: 'choice', options: [
     { v: '0', label: '없음' }, { v: '1', label: '1명' }, { v: '2', label: '2명' }, { v: '3', label: '3명 이상' }] },
   // 갈아타기
+  own: { id: 'own', title: '이 집을 포함해 집이 몇 채인가요?', label: '보유 주택 수', kind: 'choice', help: '부부 합산 기준이에요. 규제지역에 2채 이상이면 담보인정비율이 달라져요.',
+    options: [{ v: 'one', label: '이 집 1채' }, { v: 'multi', label: '2채 이상' }],
+    // 한도 계산 이전에 만든 결과 링크는 이 답 없이도 열린다
+    skipIf: (a) => a.own === undefined && ((a.p === 'refi' && a.ht === undefined) || (a.p === 'living' && a.amt !== undefined)) },
+  odebt: { id: 'odebt', title: '갈아탈 대출을 뺀 다른 대출의 1년 치 원금+이자는 얼마인가요?', label: '다른 대출 연 원리금', kind: 'money', unit: '원', max: 10_000_000_000, def: 0,
+    help: '신용대출·자동차 할부 등 다른 대출이 있으면 넣어 주세요. 소득 기준(DSR) 한도를 계산할 때 씁니다.', alt: { v: '0', label: '다른 대출 없음' },
+    skipIf: (a) => a.odebt === undefined && a.ht === undefined },
   bal: { id: 'bal', title: '지금 대출의 남은 원금은 얼마인가요?', label: '남은 원금', kind: 'money', unit: '원', max: MONEY_MAX, def: 250_000_000 },
   rate: { id: 'rate', title: '지금 대출 금리는 몇 %인가요?', label: '지금 금리', kind: 'rate', unit: '%', max: 30, def: 5.6 },
   rem: { id: 'rem', title: '남은 기간은 몇 년인가요?', label: '남은 기간', kind: 'int', unit: '년', min: 1, max: 50, def: 25 },
@@ -213,12 +250,12 @@ const isPolicyOn = (a: Answers) => a.pol === 'y';
 const isHouse = (a: Answers) => a.col === 'house';
 const isOther = (a: Answers) => a.col === 'other';
 const FLOW: Record<Purpose, (string | [string, (a: Answers) => boolean])[]> = {
-  buy: ['ht', 'sido', 'gg', 'price', 'kb', 'date', 'hold', 'first', 'job', 'inc', 'joint', 'debt', 'need', 'yrs', 'm', 'pol',
+  buy: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'price', 'kb', 'date', 'hold', 'first', 'job', 'inc', 'joint', 'debt', 'need', 'yrs', 'm', 'pol',
     ['mar', isPolicyOn], ['birth', isPolicyOn], ['kids', isPolicyOn]],
-  refi: ['bal', 'rate', 'rem', 'rm', 'ld', 'fee', 'ex', 'price', 'inc'],
-  living: ['ht', 'sido', 'gg', 'price', 'mbal', 'inc', 'debt', 'amt'],
+  refi: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'bal', 'rate', 'rem', 'rm', 'ld', 'fee', 'ex', 'price', 'own', 'inc', 'odebt'],
+  living: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'price', 'mbal', 'own', 'inc', 'debt', 'amt'],
   // 담보가 아파트·주택이면 기존 흐름, 그 밖의 부동산이면 종류·등기·소재지·시세·감정가를 묻는다
-  biz: ['biz', 'age', 'col', ['ct', isOther], ['cd', isOther], ['cte', isOther], ['reg', isOther], 'sido', ['sgg', isOther], ['gg', isHouse], ['pzg', isHouse], ['czg', isOther], 'pzi',
+  biz: ['biz', 'age', 'col', ['ht', isHouse], ['ct', isOther], ['cd', isOther], ['cte', isOther], ['reg', isOther], 'sido', ['cx', isHouse], ['ty', isHouse], ['cxn', isHouse], ['sgg', isOther], ['gg', isHouse], ['pzg', isHouse], ['czg', isOther], 'pzi',
     ['addr', isOther], ['price', isHouse], ['mv', isOther], ['ap', isOther], 'mbal', 'rank', 'ln', 'cm1', 'lb1', 'cm2', 'lb2', 'cm3', 'lb3',
     ['ten', isHouse], ['tdep', isHouse], 'amt', 'use'],
   jeonse: ['dep', 'sido', 'nh', 'inc', 'joint', 'amt', 'mar', 'birth', 'kids'],
@@ -247,6 +284,8 @@ export function validValue(q: Question, v: string | undefined | null): boolean {
       const n = Number(v);
       return n >= (q.min ?? 0) && n <= (q.max ?? Infinity);
     }
+    case 'apt': return /^[0-9a-f]{6,32}$/.test(v);
+    case 'aty': return v.length <= 30 && /^[0-9A-Za-z가-힣㎡.\- ]+$/.test(v);
     case 'text': {
       const t = v.trim();
       return t.length >= 2 && t.length <= (q.max ?? 60) && !/[<>{}\\]/.test(t);
@@ -283,12 +322,15 @@ export function parseAnswers(src: URLSearchParams | Answers): Answers {
   return out;
 }
 
-export const missing = (a: Answers) => flow(a).filter((q) => !validValue(q, a[q.id]) || !fitsAnswers(q, a, a[q.id]));
+export const missing = (a: Answers) => flow(a).filter((q) => !q.skipIf?.(a) && (!validValue(q, a[q.id]) || !fitsAnswers(q, a, a[q.id])));
 export const isComplete = (a: Answers) => !!purposeOf(a.p ?? '') && missing(a).length === 0;
 
+/** 단지를 고르면 자동으로 채운 시세가 들어가는 답(매매=kb, 그 밖=price). 주소에는 넣지 않는다 (2026-12-17) */
+export const autoPriceKey = (a: Answers): 'kb' | 'price' | null => (aptPicked(a) ? (a.p === 'buy' ? 'kb' : 'price') : null);
 export function toQuery(a: Answers): string {
   const q = new URLSearchParams();
-  for (const qq of flow(a)) if (a[qq.id] !== undefined) q.set(qq.id, a[qq.id]);
+  const skip = autoPriceKey(a);
+  for (const qq of flow(a)) if (a[qq.id] !== undefined && qq.id !== skip) q.set(qq.id, a[qq.id]);
   return q.toString();
 }
 
@@ -300,7 +342,7 @@ export function displayValue(q: Question, v: string | undefined): string {
   if (q.kind === 'money') return `${Number(v).toLocaleString('ko-KR')}원`;
   if (q.kind === 'rate') return `${v}%`;
   if (q.kind === 'int') return `${v}${q.unit ?? ''}`;
-  if (q.kind === 'text') return v;
+  if (q.kind === 'text' || q.kind === 'aty' || q.kind === 'apt') return v;
   return v.replaceAll('-', '.');
 }
 
@@ -345,6 +387,42 @@ export function buyLimits(reg: Regulation, a: Answers, ratePct: number, today: s
     return { zone, rule, result, col };
   });
 }
+
+/* ---------------- 한도 (갈아타기·생활자금: 가지고 있는 집을 담보로) ----------------
+   2026-12-17 대표님: 대환·생활자금도 규제 기준 최종 한도를 보여준다. /tools/apt-limit/ 와 같은 기준.
+   - LTV: 지역 기준(규제지역 / 그 밖), 규제지역 2주택 이상은 확인 중
+   - 생활자금: 생활안정자금 성격 → 주택가격별 한도 미적용(금융위 2025.10.15 FAQ 3-1), 기존 담보대출 잔액을 뺀다
+   - 갈아타기: 새 대출이라 가계대출 규제 모두 적용(주택가격별 한도 포함, 대표님 확인 2026-12-14)
+   - DSR: 은행 한도, 스트레스 금리 가산, 30년 원리금균등 가정 */
+export interface OwnCase { zone: Zone; ok: boolean; ltv: number | null; byLtv: number; byDsr: number; cap: number | null; capTxt: string;
+  limit: number; binding: 'LTV' | 'DSR' | '주택가격별 한도'; stress: number | null; dsr: number | null; years: number; mbal: number }
+export const OWN_YEARS = 30;
+export function ownLimits(reg: Regulation, a: Answers, ratePct: number, today: string): OwnCase[] | null {
+  if ((a.p !== 'refi' && a.p !== 'living') || !a.own || !a.price || !a.inc) return null;
+  const zones: Zone[] = a.zone === 'reg' ? ['reg'] : a.zone === 'non' ? ['non'] : ['reg', 'non'];
+  const area: Area = isCapital(a.sido) ? 'cap' : 'loc';
+  const price = Number(a.price), years = OWN_YEARS;
+  const mbal = a.p === 'living' ? Number(a.mbal) || 0 : 0;
+  const debt = Number(a.p === 'refi' ? a.odebt : a.debt) || 0;
+  return zones.map((zone) => {
+    const rule = limitRule(reg, { zone, area, holding: 'none', sector: 'bank', price }, today);
+    const ltv = a.own === 'multi' && zone === 'reg' ? null : zone === 'reg' ? reg.ltv.noHome.regulated : reg.ltv.noHome.other;
+    const cap = a.p === 'refi' ? rule.cap : null;
+    const base = { zone, ltv, cap, capTxt: a.p === 'refi' ? rule.capTxt : '', stress: rule.stress, dsr: rule.dsr, years, mbal };
+    if (ltv === null || rule.stress === null || rule.dsr === null) return { ...base, ok: false, byLtv: 0, byDsr: 0, limit: 0, binding: 'LTV' as const };
+    const byLtv = Math.max(0, (price * ltv) / 100 - mbal);
+    const room = (Number(a.inc) * rule.dsr) / 100 - debt;
+    const byDsr = room > 0 ? room / (pmt(1, ratePct + rule.stress, years * 12) * 12) : 0;
+    const limit = Math.max(0, Math.min(byLtv, byDsr, cap ?? Infinity));
+    const binding = cap !== null && cap <= byLtv && cap <= byDsr ? '주택가격별 한도' as const : byLtv <= byDsr ? 'LTV' as const : 'DSR' as const;
+    return { ...base, ok: true, byLtv, byDsr, limit, binding };
+  });
+}
+
+/* ---------------- 한도 (전세) ----------------
+   2026-12-17 대표님: 전세자금대출은 보증금의 최대 80%까지로 계산해 보여준다. */
+export const JEONSE_RATIO = 80;
+export const jeonseLimit = (a: Answers) => (a.p === 'jeonse' && a.dep ? Math.floor((Number(a.dep) * JEONSE_RATIO) / 100) : null);
 
 /* ---------------- 갈아타기 ---------------- */
 export const DEFAULT_FEE = 1.2;          // 수수료율을 모를 때 쓰는 예시값(경고와 함께 표시)

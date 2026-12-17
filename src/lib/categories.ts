@@ -21,7 +21,7 @@ export interface Category {
   tools: CatLink[];
   guides: GuideCategory[];
   /** 머리말 바로 아래 '내 조건으로 대출 찾기' 배너 (check/ 로 이동, p 로 목적 미리 선택) */
-  finder?: { href: string; desc: string };
+  finder?: { href: string; desc: string; /** 제목 뒤 작은 글씨 */ sub?: string };
 }
 
 export const CATEGORIES: Category[] = [
@@ -44,7 +44,8 @@ export const CATEGORIES: Category[] = [
       { label: '잔금 일정 계산', href: 'tools/timeline/', desc: '잔금 D-day 준비 단계' },
     ],
     guides: ['주택담보대출', '잔금대출', '정책대출'],
-    finder: { href: 'check/', desc: '집값·소득 몇 가지만 답하면 예상 한도, 월 상환액, 정책대출 해당 여부를 바로 보여 드려요.' },
+    // 2026-12-17 대표님: 카드는 그대로, 제목에 목적을 괄호로 덧붙인다. 아파트는 대출찾기 안에서 단지만 고르면 시세가 자동 반영된다.
+    finder: { href: 'check/', sub: '(아파트 구입, 대환, 전세보증금 반환, 사업자금대출, 생활자금 등)', desc: '집값·소득 몇 가지만 답하면 예상 한도, 월 상환액, 정책대출 해당 여부를 바로 보여 드려요.' },
   },
   {
     id: 'apply', href: 'apply/', label: '청약', situation: '청약 당첨됐어요', icon: 'calculator.png',

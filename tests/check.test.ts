@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { zoneOf, zoneText, flow, parseAnswers, isComplete, missing, toQuery, judgePolicy, policyCondOf, buyLimits, elapsedMonths, rateRows, avgStats, refiFor, type Answers } from '../src/lib/check';
+import { zoneOf, zoneText, flow, parseAnswers, isComplete, missing, toQuery, judgePolicy, policyCondOf, buyLimits, elapsedMonths, rateRows, avgStats, refiFor, ggOfSgg, ownLimits, jeonseLimit, type Answers } from '../src/lib/check';
 import { bankRates } from '../src/lib/data';
 import type { Regulation } from '../src/lib/calc';
 import regJson from '../src/data/regulation.json';
@@ -147,5 +147,102 @@ describe('기타', () => {
     // 계산기 기본값(경과 14개월, 기타비용 15만원)에서 기타비용만 0
     expect(r.fee).toBeGreaterThan(0);
     expect(r.cost).toBe(r.fee);
+  });
+});
+
+describe('아파트 단지 고르기 (2026-12-17)', () => {
+  const PICK: Answers = { p: 'buy', ht: 'apt', sido: 'gyeonggi', cx: '7bd5d7e064', ty: '108㎡-2', cxn: '테스트단지', gg: 'dongtan', price: '900000000', kb: '880000000' };
+  it('단지를 고르면 단지·타입이 흐름에 들어가고 KB시세·경기 시·구는 자동 질문이 된다', () => {
+    const qs = flow(PICK);
+    expect(qs.map((q) => q.id).slice(0, 8)).toEqual(['p', 'ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'price']);
+    expect(qs.find((q) => q.id === 'kb')!.auto!(PICK)).toBe(true);
+    expect(qs.find((q) => q.id === 'gg')!.auto!(PICK)).toBe(true);
+    const a = parseAnswers(new URLSearchParams(toQuery(PICK)));
+    expect(a.cx).toBe('7bd5d7e064');
+    expect(a.ty).toBe('108㎡-2');
+    expect(a.kb).toBeUndefined();   // 시세는 주소에 넣지 않고 결과 화면이 다시 불러온다
+    expect(a.zone).toBe('reg');
+  });
+  it('단지 없음을 고르면 단지 질문만 남고 KB시세를 직접 묻는다', () => {
+    const a = parseAnswers({ p: 'buy', ht: 'apt', sido: 'seoul', cx: 'none', ty: 'x', cxn: 'y' });
+    expect(a.ty).toBeUndefined();
+    expect(a.cxn).toBeUndefined();
+    expect(flow(a).find((q) => q.id === 'kb')!.auto!(a)).toBe(false);
+  });
+  it('단지 선택 이전에 만든 결과 링크(KB시세 직접 입력)는 그대로 완료로 본다', () => {
+    const a = parseAnswers(new URLSearchParams('p=buy&ht=apt&sido=seoul&price=1400000000&kb=1395000000&date=2027-01-28&hold=cond&job=emp&inc=150000000&joint=n&debt=1500000&need=500000000&yrs=30&m=eq&pol=n'));
+    expect(isComplete(a)).toBe(true);
+  });
+  it('매매가 아닌 목적은 단지를 고르면 주택 가격을 묻지 않는다 (자동)', () => {
+    for (const p of ['refi', 'living']) {
+      const a: Answers = { p, ht: 'apt', sido: 'busan', cx: 'abcdef1234', ty: '84㎡', cxn: '테스트', price: '500000000' };
+      expect(flow(a).find((q) => q.id === 'price')!.auto!(a)).toBe(true);
+    }
+    const b: Answers = { p: 'biz', biz: 'ind', age: 'gt3', col: 'house', ht: 'apt', sido: 'busan', cx: 'abcdef1234', ty: '84㎡', cxn: '테스트', price: '500000000' };
+    expect(flow(b).map((q) => q.id)).toContain('cx');
+    expect(flow(b).find((q) => q.id === 'price')!.auto!(b)).toBe(true);
+    expect(flow({ ...b, p: 'buy' }).find((q) => q.id === 'price')!.auto!({ ...b, p: 'buy' })).toBe(false);
+  });
+  it('단지 고르기 이전의 갈아타기 결과 링크도 완료로 본다', () => {
+    const a = parseAnswers(new URLSearchParams('p=refi&bal=250000000&rate=5.6&rem=25&rm=eq&ld=2025-10-01&fee=1.2&ex=none&price=600000000&inc=70000000'));
+    expect(isComplete(a)).toBe(true);
+  });
+  it('아파트가 아니면 단지를 묻지 않는다', () => {
+    expect(flow({ p: 'buy', ht: 'villa', sido: 'seoul' }).some((q) => q.id === 'cx')).toBe(false);
+  });
+  it('단지 시·군·구로 경기 규제지역을 정한다', () => {
+    expect(ggOfSgg('성남시 분당구')).toBe('seongnam');
+    expect(ggOfSgg('과천시')).toBe('gwacheon');
+    expect(ggOfSgg('화성시 동탄구')).toBe('dongtan');
+    expect(ggOfSgg('화성시')).toBe('other');
+    expect(ggOfSgg('수원시 권선구')).toBe('other');
+  });
+});
+
+describe('갈아타기·생활자금 최종 한도 (2026-12-17)', () => {
+  const reg = regJson as unknown as Regulation;
+  const today = '2026-12-17';
+  it('생활자금: 기존 담보대출을 빼고, 주택가격별 한도는 적용하지 않는다', () => {
+    const a = parseAnswers({ p: 'living', ht: 'apt', sido: 'busan', price: '500000000', mbal: '50000000', own: 'one', inc: '60000000', debt: '0', amt: '50000000' });
+    const [c] = ownLimits(reg, a, 5, today)!;
+    expect(c.ok).toBe(true);
+    expect(c.cap).toBeNull();
+    expect(c.byLtv).toBe(500000000 * c.ltv! / 100 - 50000000);
+    expect(c.limit).toBe(Math.min(c.byLtv, c.byDsr));
+  });
+  it('갈아타기: 서울 20억 초과 집은 주택가격별 한도가 걸린다', () => {
+    const a = parseAnswers({ p: 'refi', ht: 'apt', sido: 'seoul', bal: '400000000', rate: '5.2', rem: '27', rm: 'eq', ld: '2025-03-10', fee: '1.2', ex: 'none', price: '2575000000', own: 'one', inc: '300000000', odebt: '0' });
+    expect(isComplete(a)).toBe(true);
+    const [c] = ownLimits(reg, a, 5, today)!;
+    expect(c.cap).not.toBeNull();
+    expect(c.limit).toBeLessThanOrEqual(c.cap!);
+  });
+  it('규제지역 2채 이상은 확인 중', () => {
+    const a = parseAnswers({ p: 'living', ht: 'apt', sido: 'seoul', price: '900000000', mbal: '0', own: 'multi', inc: '60000000', debt: '0', amt: '50000000' });
+    expect(ownLimits(reg, a, 5, today)![0].ok).toBe(false);
+  });
+  it('보유 주택 수가 없는 예전 링크는 한도를 계산하지 않는다', () => {
+    const a = parseAnswers({ p: 'living', ht: 'apt', sido: 'busan', zone: 'non', price: '500000000', mbal: '0', inc: '60000000', debt: '0', amt: '50000000' });
+    expect(isComplete(a)).toBe(true);
+    expect(ownLimits(reg, a, 5, today)).toBeNull();
+  });
+});
+
+describe('전세 한도 (2026-12-17)', () => {
+  it('보증금의 80%', () => {
+    expect(jeonseLimit({ p: 'jeonse', dep: '250000000' })).toBe(200000000);
+    expect(jeonseLimit({ p: 'buy', dep: '250000000' })).toBeNull();
+  });
+});
+
+describe('주소에 자동 시세를 넣지 않는다 (2026-12-17)', () => {
+  it('매매는 kb 빼고 매입가격은 남김, 그 밖은 price 뺌', () => {
+    const buy = toQuery({ p: 'buy', ht: 'apt', sido: 'seoul', cx: '24452feff6', ty: '108㎡', cxn: '헬리오시티', price: '2000000000', kb: '2350000000' });
+    expect(buy).toContain('price=2000000000');
+    expect(buy).not.toContain('kb=');
+    const living = toQuery({ p: 'living', ht: 'apt', sido: 'busan', cx: '569bc1ecc9', ty: '76㎡', cxn: '센텀', price: '250000000' });
+    expect(living).not.toContain('price=');
+    const manual = toQuery({ p: 'living', ht: 'apt', sido: 'busan', cx: 'none', price: '250000000' });
+    expect(manual).toContain('price=250000000');
   });
 });

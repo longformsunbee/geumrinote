@@ -42,7 +42,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
 
 <script>
   import { parseAnswers, isComplete, toQuery, purposeOf, SIDO, rateRows, avgStats, monthly, isTier,
-    buyLimits, zoneText, refiFor, judgePolicy, policyCondOf, dday, elapsedMonths, DEFAULT_FEE, FEE_PERIOD, type Answers, type PolicyVerdict } from '../../../lib/check';
+    buyLimits, ownLimits, autoPriceKey, jeonseLimit, JEONSE_RATIO, aptPicked, zoneText, refiFor, judgePolicy, policyCondOf, dday, elapsedMonths, DEFAULT_FEE, FEE_PERIOD, type Answers, type PolicyVerdict } from '../../../lib/check';
   import { shortTermCost, won, manwon, KB_LAND_URL, METHOD_LABEL, EXEMPTION_LABEL, type Method, type Exemption, type Regulation } from '../../../lib/calc';
   import { bankRates, TIER_IDS, TIER_LABEL, type TierId } from '../../../lib/data';
   import { diffDays, todayStr, dLabel, type DatedStage } from '../../../lib/timeline';
@@ -52,6 +52,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   import { shareLink, shareMessage } from '../../../scripts/share';
   import { pzRegion, partnerLimits, interestOnly, PRIORITY, PRIORITY_BASIS, BIZ_RATES, BIZ_YEARS, subInput, type BizType,
     otherLimits, appraisalBasis, unitDeduct, czRegion, otherTypeLabel, COMMERCIAL_PRIORITY, COMMERCIAL_BASIS, OTHER_RATES, OTHER_RATE_RANGE, APPRAISAL_EST } from '../../../lib/bizloan';
+  import { loadAptPrice } from '../../../lib/apt-price';
   import regJson from '../../../data/regulation.json';
   import { auctionRateFor, nearRatio, auction } from '../../../lib/auction';
   import { tableRatio, auctionPick, itemOf, limitAt } from '../../../lib/coop-ltv';
@@ -68,13 +69,21 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   const REPORT = new URLSearchParams(location.search).get('view') === 'report';
   const P = purposeOf(a.p ?? '');
 
-  if (!P || !isComplete(a)) {
-    root.innerHTML = `<p class="empty">조건이 모두 들어 있지 않아 결과를 보여 드릴 수 없어요.
-      <a href="${url(`check/?${toQuery(a)}`)}">조건 입력으로 가기</a></p>`;
-  } else {
-    try { sessionStorage.setItem('gn-check', JSON.stringify(a)); } catch { /* 무시 */ }
-    render();
-  }
+  // 단지를 고른 경우 주소에는 시세가 없다 → 단지·타입으로 다시 불러온다 (2026-12-17)
+  const needKey = autoPriceKey(a);
+  const ready: Promise<void> = needKey && a[needKey] === undefined && a.cx && a.ty
+    ? loadAptPrice(a.cx, a.ty).then((v) => { if (v > 0) a[needKey] = String(v); })
+    : Promise.resolve();
+  ready.then(() => {
+    if (!P || !isComplete(a)) {
+      const noPrice = needKey && a[needKey] === undefined;
+      root.innerHTML = `<p class="empty">${noPrice ? '단지·타입 시세를 불러오지 못해 결과를 보여 드릴 수 없어요. 잠시 뒤 다시 열거나, 조건 입력에서 가격을 직접 넣어 주세요.' : '조건이 모두 들어 있지 않아 결과를 보여 드릴 수 없어요.'}
+        <a href="${url(`check/?${toQuery(a)}`)}">조건 입력으로 가기</a></p>`;
+    } else {
+      try { sessionStorage.setItem('gn-check', JSON.stringify(a)); } catch { /* 무시 */ }
+      render();
+    }
+  });
 
   function render() {
     const product = bankRates.products.find((p) => p.key === P!.product)!;
@@ -89,7 +98,9 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     const sido = SIDO.find((s) => s.v === a.sido)?.label;
     if (sido) bits.push(esc(a.sgg && a.sgg !== SGG_UNK ? `${sido} ${a.sgg}` : sido));
     if (a.p === 'biz' && a.col === 'other') bits.push(esc(otherTypeLabel(a.ct, a.cte, a.cd)));
-    if (a.price) bits.push(`${a.p === 'buy' ? '주택 가격' : '시세'} ${manwon(Number(a.price))}`);
+    if (a.cxn && a.ty) bits.push(esc(`${a.cxn} ${a.ty}`));
+    // 단지를 고른 매매 외 목적은 시세를 자동으로 넣었으므로 금액을 보이지 않는다
+    if (a.price && !(aptPicked(a) && a.p !== 'buy')) bits.push(`${a.p === 'buy' ? '매입가격' : '시세'} ${manwon(Number(a.price))}`);
     if (a.mv) bits.push(a.ap && a.ap !== 'none' ? `감정가 ${manwon(Number(a.ap))}` : `시세 ${manwon(Number(a.mv))}`);
     if (a.dep) bits.push(`보증금 ${manwon(Number(a.dep))}`);
     if (a.bal) bits.push(`남은 원금 ${manwon(Number(a.bal))} · ${a.rate}%`);
@@ -109,6 +120,18 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       else { amount = Number(a.need); amountNote = '필요한 대출금 기준'; }
     } else if (a.p === 'refi') amount = Number(a.bal);
     else { amount = Number(a.amt); amountNote = '필요한 대출금 기준'; }
+    // 갈아타기·생활자금: 가지고 있는 집 담보 최종 한도 (보유 주택 수를 답한 경우)
+    const own = ownLimits(reg, a, stats?.mean ?? 0, today);
+    if (own) limitHtml = ownBlock(own, stats?.mean ?? null);
+    const jl = jeonseLimit(a);
+    if (jl !== null) {
+      const need = Number(a.amt), fit = jl >= need;
+      limitHtml = `<h2>예상 최대 한도</h2><div class="cards"><div class="card"><h3>전세보증금의 ${JEONSE_RATIO}%</h3>
+        <p class="big good">${manwon(jl)}</p>
+        <dl><div><dt>전세보증금</dt><dd>${manwon(Number(a.dep))}</dd></div><div><dt>보증금 × ${JEONSE_RATIO}%</dt><dd>${manwon(jl)}</dd></div>
+        <div><dt>필요한 대출금 ${manwon(need)}</dt><dd class="${fit ? 'good' : 'bad'}">${fit ? '예상 한도 안' : `${manwon(need - jl)} 부족`}</dd></div></dl></div></div>
+        <div class="why">전세자금대출은 보증금의 최대 ${JEONSE_RATIO}%까지 받을 수 있어요. 실제 한도는 보증기관(주택도시보증공사·한국주택금융공사·서울보증)별 최대 금액, 소득·기존 대출, 집주인 동의 여부에 따라 이보다 줄어들 수 있어요.</div>`;
+    }
 
     if (limitHtml) html.push(limitHtml);
     if (a.p === 'biz') html.push(a.col === 'other' ? otherBlock() : bizBlock());
@@ -124,7 +147,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
         <table class="pay"><thead><tr><th scope="col">은행 평균금리</th><th scope="col">금리</th><th scope="col">${method === 'bl' ? '매달 이자' : '첫 달 상환액'}</th></tr></thead><tbody>
         ${row('가장 낮은 은행', stats.low)}${row(`${stats.n}개 은행 평균`, stats.mean)}${row('가장 높은 은행', stats.high)}
         </tbody></table>
-        ${a.p === 'living' || a.p === 'jeonse' ? `<div class="why">한도는 담보·소득·기존 대출과 상품 규정에 따라 금융회사 심사에서 정해집니다. 이 화면은 한도를 계산하지 않습니다.</div>` : ''}
+        ${a.p === 'living' && !own ? `<div class="why">한도는 담보·소득·기존 대출과 상품 규정에 따라 금융회사 심사에서 정해집니다. 이 화면은 한도를 계산하지 않습니다.</div>` : ''}
         </div>`);
     } else if (a.p === 'buy' && amount === null) {
       html.push(`<h2>월 상환액</h2><p class="empty">예상 한도를 계산할 수 없어 월 상환액도 보여 드리지 못했어요. 필요한 대출금을 직접 넣으면 계산할 수 있어요.</p>`);
@@ -213,7 +236,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       const ban = c.rule.ltv === 0;
       return `<div class="card"><h3>${cases.length > 1 ? `${zoneLabel} 예상 한도` : 'LTV·DSR 중 작은 값'}</h3>
         <p class="big ${ban ? 'bad' : 'good'}">${ban ? '대출 불가' : manwon(r.limit)}</p>
-        <dl><div><dt>담보 기준 가격</dt><dd>${manwon(c.col.value)} (${c.col.basis === 'kb' ? 'KB시세' : '주택 가격'})</dd></div><div><dt>LTV 기준</dt><dd>${manwon(r.byLtv)}</dd></div><div><dt>DSR 기준</dt><dd>${manwon(r.byDsr)}</dd></div><div><dt>한도를 정한 규제</dt><dd>${r.binding}</dd></div></dl>
+        <dl><div><dt>담보 기준 가격</dt><dd>${aptPicked(a) && c.col.basis === 'kb' ? '단지·타입 시세 반영' : `${manwon(c.col.value)} (${c.col.basis === 'kb' ? 'KB시세' : '매입가격'})`}</dd></div><div><dt>LTV 기준</dt><dd>${manwon(r.byLtv)}</dd></div><div><dt>DSR 기준</dt><dd>${manwon(r.byDsr)}</dd></div><div><dt>한도를 정한 규제</dt><dd>${r.binding}</dd></div></dl>
         <div class="why"><p>${esc(c.rule.why)}${c.rule.capTxt ? ` · ${esc(c.rule.capTxt)}` : ''}</p><p>DSR ${c.rule.dsr}% · 스트레스 금리 ${r.stress}%p 가산 · 만기 ${r.years}년</p></div></div>`;
     };
     const houseNote = a.ht === 'off' ? '<div class="why warn">오피스텔은 주택이 아닌 담보로 보는 경우가 많아 다른 기준이 적용될 수 있습니다. 아래 한도는 주택 기준 참고값입니다.</div>' : '';
@@ -226,9 +249,38 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       ${a.zone === 'unk' ? (same ? '이 조건에서는 규제지역 여부와 관계없이 결과가 같습니다.' : '') : ''} <a href="${url('tools/limit/')}">한도 계산기에서 자세히</a></p>`;
   }
 
+  /** 갈아타기·생활자금 최종 한도 (src/lib/check.ts ownLimits) */
+  function ownBlock(all: NonNullable<ReturnType<typeof ownLimits>>, rate: number | null): string {
+    const same = all.length === 2 && JSON.stringify({ ...all[0], zone: 0 }) === JSON.stringify({ ...all[1], zone: 0 });
+    const cases = same ? [all[0]] : all;
+    const want = a.p === 'refi' ? Number(a.bal) : Number(a.amt);
+    const wantLabel = a.p === 'refi' ? '갈아탈 대출 잔액' : '필요한 대출금';
+    const one = (c: (typeof cases)[number]) => {
+      const zoneLabel = c.zone === 'reg' ? '규제지역이면' : '비규제지역이면';
+      const h = cases.length > 1 ? `${zoneLabel} 예상 한도` : 'LTV·DSR 중 작은 값';
+      if (!c.ok) return `<div class="card"><h3>${h}</h3><p class="big">확인 중</p><p>${c.ltv === null && a.own === 'multi' ? '규제지역에 집이 2채 이상일 때의 기준은 확인 중이에요.' : '규제 수치를 확인하고 있어 계산하지 않았어요.'}</p></div>`;
+      const fit = c.limit >= want;
+      return `<div class="card"><h3>${h}</h3>
+        <p class="big ${c.limit > 0 ? 'good' : 'bad'}">${manwon(c.limit)}</p>
+        <dl><div><dt>LTV ${c.ltv}% 기준${c.mbal ? ` (기존 담보대출 ${manwon(c.mbal)} 차감)` : ''}</dt><dd>${manwon(c.byLtv)}</dd></div>
+        ${c.cap !== null ? `<div><dt>주택가격별 한도</dt><dd>${manwon(c.cap)}</dd></div>` : ''}
+        <div><dt>DSR 기준</dt><dd>${manwon(c.byDsr)}</dd></div><div><dt>한도를 정한 규제</dt><dd>${c.binding}</dd></div>
+        <div><dt>${wantLabel} ${manwon(want)}</dt><dd class="${fit ? 'good' : 'bad'}">${fit ? '예상 한도 안' : `${manwon(want - c.limit)} 부족`}</dd></div></dl>
+        <div class="why"><p>DSR ${c.dsr}% · 스트레스 금리 ${c.stress}%p 가산 · ${c.years}년 원리금균등 가정${c.capTxt ? ` · ${esc(c.capTxt)}` : ''}</p></div></div>`;
+    };
+    const notes = a.p === 'living'
+      ? '생활자금 대출은 생활안정자금 성격이라 주택가격별 한도(6억·4억·2억)는 적용하지 않았어요 (금융위 2025.10.15 FAQ 3-1). 수도권·규제지역 생활안정자금 연 1억 한도 적용 여부는 확인 중이에요.'
+      : '갈아타기도 새 대출이라 LTV·DSR·주택가격별 한도 같은 가계대출 규제가 모두 적용돼요.';
+    return `<h2>예상 최대 한도</h2><div class="cards">${cases.map(one).join('')}</div>
+      <div class="why">${notes}</div>
+      <p class="note">${rate !== null ? `은행 평균금리 평균 ${pct(rate)}` : '금리 확인 중'} · 은행(1금융) 기준 · 연소득 ${manwon(Number(a.inc))}, ${a.p === 'refi' ? `다른 대출 연 원리금 ${manwon(Number(a.odebt) || 0)}` : `기존 대출 연 원리금 ${manwon(Number(a.debt))}`}.
+      지역 판정: ${esc(zoneText(a))}. ${aptPicked(a) ? '단지·타입별 시세를 바탕으로 계산했어요. 실제 담보가치는 은행이 대출 신청일에 다시 정해요.' : ''}</p>`;
+  }
+
   /** 사업자금: 협력 금융사 기준 예상 한도 + 만기일시상환 이자 + 금리 상담 안내 */
   function bizBlock(): string {
     const price = Number(a.price), existing = Number(a.mbal), need = Number(a.amt);
+    const picked = aptPicked(a);   // 단지를 고르면 시세·시세×비율 금액은 보여주지 않는다
     const { region, assumed } = pzRegion(a.sido, a.pzg ?? a.pzi);
     const room = PRIORITY[region];
     const isSub = a.rank === 'sub';
@@ -239,7 +291,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       return `<div class="card"><h3>${esc(r.partner.name)}</h3>
         <p class="big amt ${r.available > 0 ? 'good' : 'bad'}">${r.available > 0 ? `약 ${manwon(r.available)}` : '추가 한도 없음'}</p>
         <p>${isSub ? `후순위: 시세의 ${r.partner.ratio}% − 기존 채권최고액 − 보증금·최우선변제금 중 큰 값` : esc(r.partner.formula)}</p>
-        <dl><div><dt>시세 × ${r.partner.ratio}%</dt><dd>${manwon(r.gross)}</dd></div>
+        <dl>${picked ? '' : `<div><dt>시세 × ${r.partner.ratio}%</dt><dd>${manwon(r.gross)}</dd></div>`}
         ${r.existing ? `<div><dt>${r.existingLabel}${isSub && sub!.estimated ? ' (추정 포함)' : ''}</dt><dd>−${manwon(r.existing)}</dd></div>` : ''}
         <div><dt>${r.deductLabel}</dt><dd>${r.deduct ? `−${manwon(r.deduct)}` : '없음'}</dd></div>
         <div><dt>필요한 대출금 ${manwon(need)}</dt><dd class="${fit ? 'good' : 'bad'}">${fit ? '예상 한도 안' : `${manwon(need - r.available)} 부족`}</dd></div></dl>
@@ -253,7 +305,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     if (a.age === 'lt1') warns.push('업력 1년 미만은 금융사마다 취급 기준이 달라 심사에서 확인이 필요합니다.');
     const best = Math.max(...rows.map((r) => r.available));
     return `<h2>협력 금융사 기준 예상 ${isSub ? '후순위 ' : ''}한도</h2>
-      <p class="note" style="margin-top:0">시세 ${manwon(price)} · ${a.biz === 'corp' ? '법인' : '개인사업자'} · ${isSub ? '기존 대출 유지(후순위)' : existing ? '기존 대출 대환(선순위)' : '선순위'} · 최우선변제금 ${manwon(room.amount)} (${esc(room.label)}, ${PRIORITY_BASIS} 소액임차인 최우선변제금)</p>
+      <p class="note" style="margin-top:0">${picked ? esc(`${a.cxn} ${a.ty}`) : `시세 ${manwon(price)}`} · ${a.biz === 'corp' ? '법인' : '개인사업자'} · ${isSub ? '기존 대출 유지(후순위)' : existing ? '기존 대출 대환(선순위)' : '선순위'} · 최우선변제금 ${manwon(room.amount)} (${esc(room.label)}, ${PRIORITY_BASIS} 소액임차인 최우선변제금)</p>
       <div class="cards">${rows.map(card).join('')}</div>
       ${warns.map((w) => `<div class="why warn">${esc(w)}</div>`).join('')}
       <p class="note">뱅크아파트와 협력하는 금융사의 안내 기준으로 계산한 참고값입니다. 사업자대출은 가계대출 한도 규제(주택가격별 한도 등)가 적용되지 않고, 규제지역·비규제지역 모두 같은 사업자대출 LTV로 계산합니다.</p>
@@ -464,6 +516,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     const parts: string[] = [P!.short];
     if (a.p === 'refi') parts.push(`잔액 ${manwon(Number(a.bal))}`, `${a.rate}%`);
     else if (a.p === 'jeonse') parts.push(`보증금 ${manwon(Number(a.dep))}`);
+    else if (aptPicked(a) && a.p !== 'buy') parts.push(`${a.cxn} ${a.ty}`);
     else if (a.price) parts.push(`${a.p === 'buy' ? '' : '시세 '}${manwon(Number(a.price))}`);
     if (a.p === 'biz') parts.push(a.biz === 'corp' ? '법인' : '개인사업자');
     if (a.p === 'biz' && a.col === 'other') parts.push(`${otherTypeLabel(a.ct, a.cte, a.cd)}${a.addr ? ` ${a.addr}` : ''}`, a.ap && a.ap !== 'none' ? `감정가 ${manwon(Number(a.ap))}` : `시세 ${manwon(Number(a.mv))}`);

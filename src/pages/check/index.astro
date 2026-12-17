@@ -21,7 +21,8 @@ import { url } from '../../lib/nav';
 </BaseLayout>
 
 <script>
-  import { flow, parseAnswers, isComplete, missing, toQuery, displayValue, validValue, QUESTIONS, type Answers, type Question } from '../../lib/check';
+  import { flow, parseAnswers, isComplete, missing, toQuery, displayValue, validValue, QUESTIONS, aptPicked, ggOfSgg, autoPriceKey, type Answers, type Question } from '../../lib/check';
+  import { loadAptPrice } from '../../lib/apt-price';
   import { koreanAmount } from '../../lib/calc';
   import { todayStr } from '../../lib/timeline';
   import { url } from '../../lib/nav';
@@ -70,23 +71,30 @@ import { url } from '../../lib/nav';
     render();
   });
 
+  /** 화면이 알아서 채운 질문(단지를 고르면 KB시세·경기 시·구·단지 이름)은 묻지 않고 넘어간다 */
+  const filled = (q: Question) => !!q.auto?.(answers) && validValue(q, answers[q.id]);
+
   /** 다음 단계: 요약에서 고치러 왔으면 요약으로(새로 생긴 빈 질문이 있으면 그 질문) */
   const nextOf = (id: string): Step => {
     const qs = flow(answers);
     if (fromSummary) return missing(answers)[0]?.id ?? 'summary';
-    const i = qs.findIndex((q) => q.id === id);
-    if (i >= 0 && i + 1 < qs.length) return qs[i + 1].id;
+    let i = qs.findIndex((q) => q.id === id);
+    if (i >= 0) { i++; while (i < qs.length && filled(qs[i])) i++; if (i < qs.length) return qs[i].id; }
     return missing(answers)[0]?.id ?? 'summary';
   };
   const prevOf = (step: Step): Step | null => {
     const qs = flow(answers);
-    if (step === 'summary') return qs[qs.length - 1]?.id ?? null;
-    const i = qs.findIndex((q) => q.id === step);
-    return i > 0 ? qs[i - 1].id : null;
+    let i = step === 'summary' ? qs.length : qs.findIndex((q) => q.id === step);
+    i--;
+    while (i > 0 && filled(qs[i])) i--;
+    return i >= 0 ? qs[i].id : null;
   };
 
   const answer = (q: Question, v: string) => {
+    if (q.id === 'p' && v === 'tenant') { location.href = url('tools/apt-limit/?p=tenant'); return; }
     if (q.id === 'p' && answers.p !== v) answers = { p: v };   // 목적이 바뀌면 처음부터
+    // 지역·주택 유형을 바꾸면 고른 단지와 자동 반영한 값은 지운다
+    if ((q.id === 'sido' || q.id === 'ht') && answers[q.id] !== v && answers.cx) for (const k of ['cx', 'ty', 'cxn', 'kb', 'gg', ...(answers.p !== 'buy' ? ['price'] : [])]) delete answers[k];
     else { answers[q.id] = v; answers = parseAnswers(answers); }
     save();
     const next = nextOf(q.id);
@@ -108,7 +116,7 @@ import { url } from '../../lib/nav';
   };
 
   function progress() {
-    const qs = flow(answers);
+    const qs = flow(answers).filter((q) => q.id === current || !filled(q));   // 자동으로 채운 질문은 세지 않는다
     const total = answers.p ? qs.length + 1 : 6;
     const idx = current === 'summary' ? qs.length : Math.max(0, qs.findIndex((q) => q.id === current));
     const pct = Math.round((idx / total) * 100);
@@ -133,6 +141,107 @@ import { url } from '../../lib/nav';
     window.scrollTo({ top: 0 });
   }
 
+  /* ---- 아파트 단지·타입 고르기 (public/apt/<시도>.json, 시세는 Supabase rate_apt_price_of 로 고른 타입만) ---- */
+  // 타입: [이름, 공급㎡, 전용㎡, 평, 가격 자료(0 없음·1 정식·2 추정)] · 단지: [id, 이름, 시군구, 지번주소, 세대수, 연도, 타입들]
+  type Ty = [string, number, number, number, 0 | 1 | 2];
+  type Cx = [string, string, string, string, number, number, Ty[]];
+  const lists: Record<string, Cx[] | null> = {};
+  let ready: string[] | null = null;
+  async function loadList(sido: string): Promise<Cx[] | null> {
+    if (sido in lists) return lists[sido];
+    try {
+      ready ??= ((await (await fetch(url('apt/index.json'))).json()) as { sidos: string[] }).sidos;
+      if (!ready.includes(sido)) return (lists[sido] = null);
+      const r = await fetch(url(`apt/${sido}.json`));
+      lists[sido] = r.ok ? ((await r.json()) as { list: Cx[] }).list : null;
+    } catch { lists[sido] = null; }
+    return lists[sido];
+  }
+  const loadPrice = loadAptPrice;
+  const areaTxt = (t: Ty) => `${t[2] ? `전용 ${t[2]}㎡ · ` : ''}공급 ${t[1]}㎡${t[3] ? ` · ${t[3]}평` : ''}`;
+  const cxInfo = (c: Cx) => `${c[3]}${c[4] ? ` · ${c[4].toLocaleString('ko-KR')}세대` : ''}${c[5] ? ` · ${c[5]}년` : ''}`;
+
+  function aptQ(q: Question, box: HTMLElement): HTMLElement {
+    const wrap = el('div', { class: 'ck-input' });
+    const sbox = el('label', { class: 'ck-box' });
+    const input = el('input', { class: 'txt', placeholder: '예: 은마, 대치동', autocomplete: 'off', 'aria-labelledby': 'ck-title' }) as HTMLInputElement;
+    sbox.append(input);
+    const list = el('div', { class: 'ck-cxlist' });
+    const actions = el('div', { class: 'ck-actions' });
+    const none = el('button', { type: 'button', class: 'ck-alt' }, q.alt!.label);
+    none.addEventListener('click', () => { delete answers.cxn; delete answers.ty; delete answers.gg; delete answers.kb; if (answers.p !== 'buy') delete answers.price; answer(q, 'none'); });
+    actions.append(none);
+    wrap.append(sbox, list, actions);
+    box.append(wrap);
+    const pick = (c: Cx) => {
+      if (answers.cx !== c[0]) { delete answers.ty; delete answers.kb; if (answers.p !== 'buy') delete answers.price; }
+      answers.cxn = c[1];
+      if (answers.sido === 'gyeonggi') answers.gg = ggOfSgg(c[2]);
+      answer(q, c[0]);
+    };
+    const show = () => {
+      const all0 = lists[answers.sido];
+      if (all0 === undefined) { list.replaceChildren(el('p', { class: 'ck-help' }, '단지 목록을 불러오는 중이에요…')); return; }
+      if (all0 === null) { list.replaceChildren(el('p', { class: 'ck-help' }, '이 지역 단지 목록을 불러오지 못했어요. 아래 버튼으로 직접 입력해 주세요.')); return; }
+      const s = input.value.trim();
+      if (s.length < 2) { list.replaceChildren(el('p', { class: 'ck-help' }, '단지 이름이나 동 이름을 두 글자 이상 넣어 주세요.')); return; }
+      const all = all0.filter((c) => c[1].includes(s) || c[3].includes(s));
+      all.sort((a, b) => Number(!a[1].startsWith(s)) - Number(!b[1].startsWith(s)) || Number(!a[1].includes(s)) - Number(!b[1].includes(s)) || b[4] - a[4]);
+      const rows = all.slice(0, 30).map((c) => {
+        const b = el('button', { type: 'button', class: 'ck-opt', 'aria-pressed': String(answers.cx === c[0]) });
+        b.append(el('span', {}, c[1]), el('small', {}, cxInfo(c)));
+        b.addEventListener('click', () => pick(c));
+        return b;
+      });
+      const box2 = el('div', { class: 'ck-opts' });
+      box2.append(...rows);
+      list.replaceChildren(rows.length ? box2 : el('p', { class: 'ck-help' }, '찾는 단지가 없어요. 이름을 줄이거나 동 이름으로 찾아보세요.'));
+      if (all.length > 30) list.append(el('p', { class: 'ck-help' }, `${all.length}개 중 30개만 보여요. 조금 더 자세히 입력해 주세요.`));
+    };
+    if (answers.cxn) input.value = answers.cxn;
+    input.addEventListener('input', show);
+    show();
+    loadList(answers.sido).then(show);
+    return box;
+  }
+
+  function tyQ(q: Question, box: HTMLElement): HTMLElement {
+    box.querySelector('h1')!.textContent = `${answers.cxn ?? ''}, 어떤 타입인가요?`;
+    const grid = el('div', { class: 'ck-opts grid' });
+    const msg = el('p', { class: 'ck-help', 'aria-live': 'polite' });
+    box.append(grid, msg);
+    loadList(answers.sido).then((all) => {
+      const c = all?.find((x) => x[0] === answers.cx);
+      if (!c) { msg.textContent = '단지 정보를 불러오지 못했어요. 뒤로 가서 다시 골라 주세요.'; return; }
+      box.insertBefore(el('p', { class: 'ck-help' }, cxInfo(c)), grid);
+      c[6].forEach((t) => {
+        const b = el('button', { type: 'button', class: 'ck-opt', 'aria-pressed': String(answers.ty === t[0]) });
+        b.append(el('span', {}, t[0]), el('small', {}, t[4] === 0 ? `${areaTxt(t)} · 계산 자료 없음` : t[4] === 2 ? `${areaTxt(t)} · 참고용 추정` : areaTxt(t)));
+        if (!t[4]) b.setAttribute('disabled', '');
+        b.addEventListener('click', async () => {
+          msg.textContent = '계산 자료를 불러오는 중이에요…';
+          const price = await loadPrice(c[0], t[0]);
+          if (!price) { msg.textContent = '계산 자료를 불러오지 못했어요. 잠시 후 다시 눌러 주세요.'; return; }
+          if (answers.p === 'buy') answers.kb = String(price); else answers.price = String(price);
+          answer(q, t[0]);
+        });
+        grid.append(b);
+      });
+      // 계산 자료가 없는 타입이면 시세를 직접 넣는 길로 (단지 고르기를 '없음'으로 바꾼다)
+      const allOff = c[6].every((t) => !t[4]);
+      if (allOff) msg.textContent = '이 단지는 아직 계산 자료가 없어요. 아래 버튼으로 직접 입력해 주세요.';
+      const actions = el('div', { class: 'ck-actions' });
+      const self = el('button', { type: 'button', class: 'ck-alt' }, '찾는 타입이 없어요 (직접 입력)');
+      self.addEventListener('click', () => {
+        for (const k of ['cxn', 'ty', 'gg', 'kb', ...(answers.p !== 'buy' ? ['price'] : [])]) delete answers[k];
+        answer(QUESTIONS.cx, 'none');
+      });
+      actions.append(self);
+      box.append(actions);
+    });
+    return box;
+  }
+
   function question(q: Question): HTMLElement {
     const box = el('section', { class: 'ck-q', 'aria-labelledby': 'ck-title' });
     box.append(el('h1', { id: 'ck-title', tabindex: '-1' }, q.titleBy?.(answers) ?? q.title));
@@ -145,6 +254,8 @@ import { url } from '../../lib/nav';
       box.append(p);
     }
     const cur = answers[q.id];
+    if (q.kind === 'apt') return aptQ(q, box);
+    if (q.kind === 'aty') return tyQ(q, box);
 
     if (q.kind === 'choice') {
       const list = q.optionsBy ? q.optionsBy(answers) : q.options!;
@@ -245,13 +356,20 @@ import { url } from '../../lib/nav';
     box.append(el('p', { class: 'ck-help' }, '고칠 항목은 "수정"을 누르세요. 결과는 공시 금리 기준 참고용입니다.'));
     const dl = el('dl', { class: 'ck-sum' });
     flow(answers).forEach((q) => {
+      if (q.id === 'cxn' || ((q.id === 'kb' || q.id === 'price') && filled(q))) return;   // 단지를 고르면 시세 줄은 빼고 단지·타입만 보인다
       const row = el('div');
-      row.append(el('dt', {}, q.label));
+      row.append(el('dt', {}, q.labelBy?.(answers) ?? q.label));
       const ok = validValue(q, answers[q.id]);
-      row.append(el('dd', ok ? {} : { class: 'miss' }, ok ? displayValue(q, answers[q.id]) : '입력 필요'));
-      const b = el('button', { type: 'button', 'aria-label': `${q.label} 수정` }, '수정');
-      b.addEventListener('click', () => { fromSummary = true; sumDepth = depth; go(q.id); });
-      row.append(b);
+      const auto = filled(q);
+      // 단지를 고르면 시세 금액은 보여 주지 않는다 (사이트 원칙: 시세 금액·출처 비표시)
+      const skip = !ok && !!q.skipIf?.(answers);
+      const shown = q.id === 'cx' && aptPicked(answers) ? (answers.cxn ?? '') : ok ? displayValue(q, answers[q.id]) : skip ? '고르지 않음 (시세 직접 입력)' : '입력 필요';
+      row.append(el('dd', ok || skip ? {} : { class: 'miss' }, shown));
+      if (!auto) {
+        const b = el('button', { type: 'button', 'aria-label': `${q.labelBy?.(answers) ?? q.label} 수정` }, '수정');
+        b.addEventListener('click', () => { fromSummary = true; sumDepth = depth; go(q.id); });
+        row.append(b);
+      }
       dl.append(row);
     });
     box.append(dl);
@@ -268,5 +386,12 @@ import { url } from '../../lib/nav';
     return box;
   }
 
-  render();
+  // 결과의 "조건 수정"으로 오면 주소에 시세가 없으니 다시 불러온 뒤 그린다
+  const need = autoPriceKey(answers);
+  if (need && answers[need] === undefined && answers.cx && answers.ty) {
+    loadAptPrice(answers.cx, answers.ty).then((v) => {
+      if (v > 0) { answers[need] = String(v); save(); }
+      current = firstStep(); history.replaceState({ step: current, depth }, '', location.pathname); render();
+    });
+  } else render();
 </script>

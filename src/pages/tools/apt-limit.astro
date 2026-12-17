@@ -12,7 +12,7 @@ import { url } from '../../lib/nav';
 ---
 <BaseLayout title="아파트 단지별 최대 대출 한도 | 단지·타입만 고르면 LTV·DSR 자동 계산" description="아파트 단지와 타입만 고르면 규제지역·LTV·스트레스 DSR·주택가격별 한도를 적용한 최대 한도를 계산합니다. 잔금·갈아타기·생활자금·사업자금·세입자 보증금 반환 대출을 볼 수 있어요.">
   <div class="wrap section ck">
-    <p class="al-lead">아파트 단지와 타입만 고르면 지금 규제 기준으로 받을 수 있는 최대 한도를 계산해요. 단지 자료는 지역별로 차례로 늘려 가고 있어요.</p>
+    <p class="al-lead">아파트 단지와 타입만 고르면 지금 규제 기준으로 받을 수 있는 최대 한도를 계산해요. 전국 17개 시도 단지를 고를 수 있어요.</p>
     <div class="ck-top">
       <button type="button" class="ck-back" data-back>‹ 뒤로</button>
       <div class="ck-bar" role="progressbar" aria-label="진행" data-bar><span style="width:0%"></span></div>
@@ -394,5 +394,8 @@ import { url } from '../../lib/nav';
       </div>`;
   }
 
+  // 대출찾기(/check/)에서 '세입자 보증금 반환'을 고르고 오면 목적을 건너뛴다
+  const pre = new URLSearchParams(location.search).get('p');
+  if (pre && pre in ORDER) { A.p = pre; hist.push('p'); step = 'sido'; }
   draw();
 </script>

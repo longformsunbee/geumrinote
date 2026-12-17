@@ -40,7 +40,7 @@ const groups: { h: string; items: CatLink[] }[] = [
       {c.finder && (
         <a class="finder" href={url(c.finder.href)}>
           <span class="f-tag">1분 · 이름·연락처 없이</span>
-          <b class="f-h">내 조건으로 대출 찾기</b>
+          <b class="f-h">내 조건으로 대출 찾기{c.finder.sub && <span class="f-sub"> {c.finder.sub}</span>}</b>
           <span class="f-d">{c.finder.desc}</span>
           <span class="f-btn">지금 확인해 보기<span aria-hidden="true"> →</span></span>
         </a>
@@ -105,8 +105,9 @@ const groups: { h: string; items: CatLink[] }[] = [
   .finder { display: grid; gap: 6px; margin-top: 22px; padding: clamp(18px, 3vw, 24px); border-radius: var(--radius-lg); background: var(--card); border: 2px solid var(--pri); box-shadow: var(--shadow); color: var(--ink); text-decoration: none; }
   .finder:hover .f-btn { filter: brightness(1.08); }
   .f-tag { justify-self: start; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--priSoft); color: var(--pri); font-size: .8125rem; font-weight: 700; }
-  .f-h { font-size: clamp(1.25rem, 3vw, 1.5rem); }
+  .f-h { font-size: clamp(1.25rem, 3vw, 1.5rem); line-height: 1.4; }
   .f-d { color: var(--sub); }
+  .f-sub { font-size: .75em; font-weight: 700; }
   .f-btn { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; margin-top: 6px; padding: 0 22px; border-radius: var(--radius-pill); background: var(--pri); color: var(--priInk); font-weight: 700; }
   @media (max-width: 520px) { .f-btn { justify-self: stretch; justify-content: center; } }
   .nums { list-style: none; padding: 0; margin: 22px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
