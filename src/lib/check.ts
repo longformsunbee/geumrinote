@@ -65,6 +65,8 @@ export interface Question {
   title: string;
   /** 목적·답에 따라 제목을 바꿀 때 */
   titleBy?: (a: Answers) => string;
+  /** 답에 따라 바뀌는 기본값(없으면 def) */
+  defBy?: (a: Answers) => number | undefined;
   label: string;           // 요약 화면 항목 이름
   labelBy?: (a: Answers) => string;
   help?: string;
@@ -168,9 +170,12 @@ const Q: Record<string, Question> = {
     skipIf: (a) => a.odebt === undefined && a.ht === undefined },
   bal: { id: 'bal', title: '지금 대출의 남은 원금은 얼마인가요?', label: '남은 원금', kind: 'money', unit: '원', max: MONEY_MAX, def: 250_000_000 },
   rate: { id: 'rate', title: '지금 대출 금리는 몇 %인가요?', label: '지금 금리', kind: 'rate', unit: '%', max: 30, def: 5.6 },
-  rem: { id: 'rem', title: '남은 기간은 몇 년인가요?', label: '남은 기간', kind: 'int', unit: '년', min: 1, max: 50, def: 25 },
+  rem: { id: 'rem', title: '남은 기간은 몇 년인가요?', label: '남은 기간', kind: 'int', unit: '년', min: 1, max: 50, def: 25,
+    titleBy: (a) => (a.rm === 'bl' ? '만기까지 남은 기간은 몇 년인가요?' : '남은 기간은 몇 년인가요?'),
+    defBy: (a) => (a.rm === 'bl' ? 3 : undefined) },
   rm: { id: 'rm', title: '지금 대출은 어떻게 갚고 있나요?', label: '상환 방식', kind: 'choice', options: [
-    { v: 'eq', label: '원리금균등' }, { v: 'pr', label: '원금균등' }] },
+    { v: 'eq', label: '원리금균등', desc: '매달 같은 금액(원금+이자)' }, { v: 'pr', label: '원금균등', desc: '원금을 똑같이 나눠 갚아 점점 줄어듦' },
+    { v: 'bl', label: '만기일시상환', desc: '매달 이자만 내고 원금은 만기에 한 번에' }] },
   ld: { id: 'ld', title: '대출받은 날은 언제인가요?', label: '대출받은 날', kind: 'date', help: '중도상환수수료가 남았는지 계산하는 데 씁니다.' },
   fee: { id: 'fee', title: '중도상환수수료율은 몇 %인가요?', label: '중도상환수수료율', kind: 'rate', unit: '%', max: 5, def: 1.2,
     help: '대출 약정서나 은행 앱에서 확인할 수 있어요.', alt: { v: 'unk', label: '잘 모르겠어요' } },
@@ -253,7 +258,7 @@ const isOther = (a: Answers) => a.col === 'other';
 const FLOW: Record<Purpose, (string | [string, (a: Answers) => boolean])[]> = {
   buy: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'price', 'kb', 'date', 'hold', 'first', 'job', 'inc', 'joint', 'debt', 'need', 'yrs', 'm', 'pol',
     ['mar', isPolicyOn], ['birth', isPolicyOn], ['kids', isPolicyOn]],
-  refi: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'bal', 'rate', 'rem', 'rm', 'ld', 'fee', 'ex', 'price', 'own', 'inc', 'odebt'],
+  refi: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'bal', 'rate', 'rm', 'rem', 'ld', 'fee', 'ex', 'price', 'own', 'inc', 'odebt'],
   living: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'price', 'mbal', 'own', 'inc', 'debt', 'amt'],
   // 담보가 아파트·주택이면 기존 흐름, 그 밖의 부동산이면 종류·등기·소재지·시세·감정가를 묻는다
   biz: ['biz', 'age', 'col', ['ht', isHouse], ['ct', isOther], ['cd', isOther], ['cte', isOther], ['reg', isOther], 'sido', ['cx', isHouse], ['ty', isHouse], ['cxn', isHouse], ['sgg', isOther], ['gg', isHouse], ['pzg', isHouse], ['czg', isOther], 'pzi',

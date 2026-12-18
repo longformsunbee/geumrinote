@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { zoneOf, zoneText, flow, parseAnswers, isComplete, missing, toQuery, judgePolicy, policyCondOf, buyLimits, elapsedMonths, rateRows, avgStats, refiFor, ggOfSgg, ownLimits, jeonseLimit, type Answers } from '../src/lib/check';
+import { zoneOf, zoneText, flow, parseAnswers, isComplete, missing, toQuery, judgePolicy, policyCondOf, buyLimits, elapsedMonths, rateRows, avgStats, refiFor, ggOfSgg, ownLimits, jeonseLimit, QUESTIONS, type Answers } from '../src/lib/check';
 import { bankRates } from '../src/lib/data';
 import type { Regulation } from '../src/lib/calc';
 import regJson from '../src/data/regulation.json';
@@ -265,5 +265,18 @@ describe('사업자금 세부 지역 자동 (2026-12-17)', () => {
     expect(pzOfAddr('gyeonggi', '남양주시', '남양주시 다산동 1')).toBeNull();
     expect(pzOfAddr('gyeonggi', '시흥시', '시흥시 정왕동 1')).toBeNull();
     expect(pzOfAddr('gyeonggi', '시흥시', '시흥시 목감동 1')).toBe('dense');
+  });
+});
+
+describe('갈아타기 만기일시상환', () => {
+  it('상환 방식 선택지에 만기일시상환이 있고, 남은 기간 질문이 만기 기준으로 바뀐다', () => {
+    expect(QUESTIONS.rm.options!.map((o) => o.v)).toContain('bl');
+    expect(QUESTIONS.rem.titleBy!({ rm: 'bl' } as never)).toContain('만기까지');
+  });
+  it('만기일시면 매달 이자 차이로 계산한다', () => {
+    const r = refiFor({ p: 'refi', bal: '300000000', rate: '6', rem: '2', rm: 'bl', ld: '2023-01-01', fee: '1.2', ex: 'none' }, 4.8, '2026-12-19');
+    expect(Math.round(r.monthlySave)).toBe(300000);
+    expect(r.fee).toBe(0);
+    expect(Math.round(r.interestSave)).toBe(7200000);
   });
 });

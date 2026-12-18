@@ -414,16 +414,19 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   function refiBlock(mean: number, low: number): string {
     const r = refiFor(a, mean, today);
     const el = elapsedMonths(a.ld, today);
+    const bl = a.rm === 'bl';
+    // 만기일시상환: 새 대출도 이자만 내는 방식으로 같게 놓고 비교한다
+    const blNote = bl ? `<div class="why"><p>지금 대출이 만기일시상환이라 새 대출도 매달 이자만 내는 방식으로 같게 놓고 비교했어요. 만기에는 원금 ${manwon(Number(a.bal))}을 한 번에 갚거나 연장 심사를 받아야 해요.</p><p>원금을 나눠 갚는 방식(원리금균등·원금균등)으로 갈아타면 매달 내는 돈은 이자보다 커지지만, 원금이 줄어드는 만큼 이자 부담도 줄어요. 아래 계산기에서 상환 방식을 바꿔 비교해 보세요.</p></div>` : '';
     const warn = a.fee === 'unk' ? `<div class="why warn">중도상환수수료율을 몰라 예시값 ${DEFAULT_FEE}%로 계산했어요. 약정서의 실제 값으로 다시 확인하세요.</div>` : '';
     return `<h2>갈아타기 손익</h2><div class="card">
       <h3>은행 평균금리 평균 ${pct(mean)}로 갈아타면 (가장 낮은 은행 ${pct(low)})</h3>
       <p class="big ${r.net > 0 ? 'good' : 'bad'}">${r.net > 0 ? `${manwon(r.net)} 이득` : `${manwon(-r.net)} 손해`}</p>
-      <dl><div><dt>월 납입 변화</dt><dd>${r.monthlySave >= 0 ? `${won(r.monthlySave)} 줄어듦` : `${won(-r.monthlySave)} 늘어남`}</dd></div>
+      <dl><div><dt>${bl ? '매달 내는 이자 변화' : '월 납입 변화'}</dt><dd>${r.monthlySave >= 0 ? `${won(r.monthlySave)} 줄어듦` : `${won(-r.monthlySave)} 늘어남`}</dd></div>
       <div><dt>남은 기간 이자 차이</dt><dd>${manwon(r.interestSave)}</dd></div>
       <div><dt>중도상환수수료</dt><dd>${won(r.fee)}</dd></div>
       <div><dt>본전 시점</dt><dd>${r.breakEven === null ? '이득 없음' : `${r.breakEven}개월`}</dd></div></dl>
       <div class="why"><p>대출 후 ${el}개월 지남 · 수수료 부과 기간 ${FEE_PERIOD}개월${r.feeFreeIn > 0 ? ` · ${r.feeFreeIn}개월 뒤면 수수료 없음` : ' · 이미 수수료 면제 기간'} · 인지세 등 부대비용은 빼지 않았어요.</p></div>
-      ${warn}<p><a href="${url(`tools/refinance/?balance=${a.bal}&oldRate=${a.rate}&newRate=${mean}&years=${a.rem}&fee=${a.fee === 'unk' ? DEFAULT_FEE : a.fee}&elapsed=${el}&method=${a.rm}`)}">갈아타기 계산기에서 금리·비용 바꿔 보기</a></p></div>`;
+      ${blNote}${warn}<p><a href="${url(`tools/refinance/?balance=${a.bal}&oldRate=${a.rate}&newRate=${mean}&years=${a.rem}&fee=${a.fee === 'unk' ? DEFAULT_FEE : a.fee}&elapsed=${el}&method=${a.rm}`)}">갈아타기 계산기에서 금리·비용 바꿔 보기</a></p></div>`;
   }
 
   function ratesPanel(product: (typeof bankRates.products)[number], amount: number | null, years: number, method: Method) {
@@ -434,7 +437,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     panel.innerHTML = `${tierSel}<div data-table></div>`;
     const draw = (tier: TierId) => {
       const rows = rateRows(product, tier);
-      const head = isRefi ? '<th scope="col">월 납입 변화</th><th scope="col" class="hide-s">순이익</th>'
+      const head = isRefi ? `<th scope="col">${method === 'bl' ? '매달 이자 변화' : '월 납입 변화'}</th><th scope="col" class="hide-s">순이익</th>`
         : `<th scope="col">${amount ? (method === 'bl' ? '매달 이자' : '첫 달 상환액') : ''}</th>`;
       const body = rows.map((r, i) => {
         if (r.rate === null) return `<tr><td class="rk">-</td><td>${esc(r.bank)}</td><td class="none">공시 없음</td>${isRefi ? '<td></td><td class="hide-s"></td>' : '<td></td>'}</tr>`;

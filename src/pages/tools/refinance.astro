@@ -14,7 +14,7 @@ import { MONEY_CHIPS } from '../../lib/tool-chips';
     </div>
     <div class="row2">
       <Field id="years" label="남은 기간" kind="int" value={25} unit="년" min={1} max={50} />
-      <Seg id="method" legend="상환 방식" value="eq" options={[{ value: 'eq', label: '원리금균등' }, { value: 'pr', label: '원금균등' }]} />
+      <Seg id="method" legend="상환 방식" value="eq" options={[{ value: 'eq', label: '원리금균등' }, { value: 'pr', label: '원금균등' }, { value: 'bl', label: '만기일시' }]} />
     </div>
     <div class="row2">
       <Field id="fee" label="중도상환수수료율" kind="decimal" value={1.2} unit="%" max={5} />
@@ -34,7 +34,7 @@ import { MONEY_CHIPS } from '../../lib/tool-chips';
     <div class="why" data-out="why"></div>
     <table class="ttable">
       <caption>지금 대출과 새 대출 비교 (같은 잔액·같은 남은 기간)</caption>
-      <thead><tr><th scope="col">구분</th><th scope="col">금리</th><th scope="col">월 납입(첫 달)</th><th scope="col">남은 총이자</th></tr></thead>
+      <thead><tr><th scope="col">구분</th><th scope="col">금리</th><th scope="col" data-out="payhead">월 납입(첫 달)</th><th scope="col">남은 총이자</th></tr></thead>
       <tbody data-out="cmp"></tbody>
     </table>
   </Fragment>
@@ -75,7 +75,7 @@ import { MONEY_CHIPS } from '../../lib/tool-chips';
     $('label').textContent = r.net >= 0 ? '갈아타면 남는 돈 (순이익)' : '갈아타면 생기는 손해';
     $('sub').textContent = `남은 ${v.years}년 동안 아끼는 이자 ${manwon(r.interestSave)} − 수수료·비용 ${manwon(r.cost)}`;
     const rows: [string, string][] = [
-      ['월 납입액 차이', `${r.monthlySave >= 0 ? '−' : '+'}${won(Math.abs(r.monthlySave))}`],
+      [m === 'bl' ? '매달 이자 차이' : '월 납입액 차이', `${r.monthlySave >= 0 ? '−' : '+'}${won(Math.abs(r.monthlySave))}`],
       ['중도상환수수료', won(r.fee)],
       ['본전 시점', r.breakEven === null ? '없음' : `${r.breakEven}개월`],
     ];
@@ -90,6 +90,8 @@ import { MONEY_CHIPS } from '../../lib/tool-chips';
       why.innerHTML = `<p><b>지금 갈아타면 손해입니다.</b></p><p>${(v.newRate as number) >= (v.oldRate as number) ? '새 금리가 지금 금리보다 낮지 않습니다.' : '금리 차이로 아끼는 이자보다 수수료·비용이 더 큽니다.'}`
         + (r.feeFreeIn > 0 ? ` 수수료 부과 기간(${r.feeFreeIn}개월 남음)이 지난 뒤 다시 계산해 보세요.` : '') + '</p>';
     }
+    $('payhead').textContent = m === 'bl' ? '매달 이자' : '월 납입(첫 달)';
+    if (m === 'bl') why.innerHTML += '<p>만기일시상환은 매달 이자만 내고, 만기에 원금을 한 번에 갚거나 연장 심사를 받습니다.</p>';
     const o = schedule(B, v.oldRate as number, n, m), nw = schedule(B, v.newRate as number, n, m);
     $('cmp').innerHTML = `<tr><td>지금 대출</td><td>${v.oldRate}%</td><td>${won(o.first)}</td><td>${manwon(o.totalInterest)}</td></tr>`
       + `<tr class="on"><td>새 대출</td><td>${v.newRate}%</td><td>${won(nw.first)}</td><td>${manwon(nw.totalInterest)}</td></tr>`;

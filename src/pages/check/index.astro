@@ -296,7 +296,7 @@ import { url } from '../../lib/nav';
     } else {
       input.type = 'text';
       input.inputMode = q.kind === 'rate' ? 'decimal' : 'numeric';
-      const start = cur !== undefined && cur !== q.alt?.v ? cur : q.def !== undefined ? String(q.def) : '';
+      const start = cur !== undefined && cur !== q.alt?.v ? cur : (q.defBy?.(answers) ?? q.def) !== undefined ? String(q.defBy?.(answers) ?? q.def) : '';
       input.value = q.kind === 'money' && start ? Number(start).toLocaleString('ko-KR') : start;
       input.setAttribute('aria-describedby', 'ck-ko');
     }
