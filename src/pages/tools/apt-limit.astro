@@ -63,6 +63,7 @@ import { url } from '../../lib/nav';
   import { limitRule, calcLimit, pmt, manwon, koreanAmount, type Regulation, type Holding } from '../../lib/calc';
   import { SIDO, GG_REG, avgStats } from '../../lib/check';
   import { bankRates } from '../../lib/data';
+  import { slideIn } from '../../scripts/stepslide';
   import { countIn } from '../../scripts/countup';
   import { todayStr } from '../../lib/timeline';
   import { url } from '../../lib/nav';
@@ -83,13 +84,13 @@ import { url } from '../../lib/nav';
   const stage = document.querySelector<HTMLElement>('[data-stage]')!;
   const bar = document.querySelector<HTMLElement>('[data-bar] > span')!;
   const count = document.querySelector<HTMLElement>('[data-count]')!;
-  document.querySelector('[data-back]')!.addEventListener('click', () => { if (hist.length) { step = hist.pop()!; draw(); } else location.href = url('tools/'); });
+  document.querySelector('[data-back]')!.addEventListener('click', () => { if (hist.length) { step = hist.pop()!; draw(-1); } else location.href = url('tools/'); });
 
   const A: Record<string, string> = {};
   const P: { price: number; src: string } = { price: 0, src: '' };
   let step = 'p';
   const hist: string[] = [];
-  const go = (next: string) => { hist.push(step); step = next; draw(); };
+  const go = (next: string) => { hist.push(step); step = next; draw(1); };
 
   const PURP = [
     { v: 'buy', label: '집을 사려고 해요 (잔금)' },
@@ -155,7 +156,8 @@ import { url } from '../../lib/nav';
     } catch { return false; }
   }
 
-  function draw() {
+  // dir: 1 다음, -1 뒤로·처음부터, 0 첫 화면(움직이지 않음) — 방향 슬라이드
+  function draw(dir = 0) {
     const ord = order();
     const i = Math.max(0, ord.indexOf(step));
     bar.style.width = `${Math.round((i / Math.max(1, ord.length - 1)) * 100)}%`;
@@ -200,6 +202,7 @@ import { url } from '../../lib/nav';
       case 'res': h = result(); break;
     }
     stage.innerHTML = h;
+    slideIn(stage, dir);
     if (step === 'res') countIn(stage, '.big, .pv-res .sub, .pv-rows .v');
     bind();
     stage.querySelector<HTMLElement>('h1')?.focus();
@@ -253,7 +256,7 @@ import { url } from '../../lib/nav';
       stage.querySelector('[data-next]')!.addEventListener('click', next);
       n.addEventListener('keydown', (e) => { if (e.key === 'Enter') next(); });
     }
-    stage.querySelector('[data-restart]')?.addEventListener('click', () => { for (const k of Object.keys(A)) delete A[k]; hist.length = 0; step = 'p'; draw(); });
+    stage.querySelector('[data-restart]')?.addEventListener('click', () => { for (const k of Object.keys(A)) delete A[k]; hist.length = 0; step = 'p'; draw(-1); });
   }
 
   function zoneOf(): 'reg' | 'non' {

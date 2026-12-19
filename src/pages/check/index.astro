@@ -27,6 +27,7 @@ import { url } from '../../lib/nav';
   import { koreanAmount } from '../../lib/calc';
   import { todayStr } from '../../lib/timeline';
   import { url } from '../../lib/nav';
+  import { slideIn } from '../../scripts/stepslide';
 
   const STORE = 'gn-check';
   const stage = document.querySelector<HTMLElement>('[data-stage]')!;
@@ -132,12 +133,18 @@ import { url } from '../../lib/nav';
     const prev = prevOf(current);
     if (!prev) return;                                // 대출 찾기로 이동
     e.preventDefault();
+    backHint = true;
     if (depth > 0) history.back(); else go(prev, 'replace');
   });
 
+  // 방향 슬라이드: 깊이가 늘면 다음(오른쪽에서), 줄거나 뒤로 버튼이면 뒤로(왼쪽에서). 첫 화면·같은 화면 다시 그리기는 움직이지 않음
+  let shownStep: Step | null = null, shownDepth = 0, backHint = false;
   function render() {
     progress();
+    const dir = shownStep === null || shownStep === current ? 0 : backHint || depth < shownDepth ? -1 : 1;
+    shownStep = current; shownDepth = depth; backHint = false;
     stage.replaceChildren(current === 'summary' ? summary() : question(QUESTIONS[current]));
+    slideIn(stage, dir);
     stage.querySelector<HTMLElement>('h1')?.focus({ preventScroll: false });
     window.scrollTo({ top: 0 });
   }
