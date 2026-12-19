@@ -81,7 +81,15 @@ def main(src: str) -> None:
 
     by_sido: dict[str, list] = collections.defaultdict(list)
     for cid, c in cxs.items():
-        c['types'].sort(key=lambda t: t['sup'])
+        # 공급·전용면적이 완전히 같은 행은 한 타입으로 합친다(수집 시 같은 타입이 여러 줄로 나옴).
+        # 남기는 순서: 정식 시세 > 추정 시세 > 시세 없음. 같으면 먼저 나온 줄.
+        rank = {'kb': 2, 'ai': 1, '': 0}
+        best: dict[tuple, dict] = {}
+        for t in c['types']:
+            k = (round(t['sup'], 2), round(t['ex'], 2) if t['ex'] else 0)
+            if k not in best or rank[t['src']] > rank[best[k]['src']]:
+                best[k] = t
+        c['types'] = sorted(best.values(), key=lambda t: (t['sup'], t['ex'] or 0))
         seen = collections.Counter()
         out_types = []
         for t in c['types']:
