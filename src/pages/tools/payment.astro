@@ -48,6 +48,7 @@ import { MONEY_CHIPS, YEAR_CHIPS } from '../../lib/tool-chips';
 
 <script>
   import { initTool } from '../../scripts/tool-form';
+  import { setCount } from '../../scripts/countup';
   import { balanceChart } from '../../scripts/charts';
   import { schedule, won, manwon, METHOD_LABEL, type Method } from '../../lib/calc';
 
@@ -59,7 +60,7 @@ import { MONEY_CHIPS, YEAR_CHIPS } from '../../lib/tool-chips';
     const n = Math.round(Y * 12);
     const g = Math.min(v.grace as number, Math.max(0, n - 1));
     if (!P || !n) {
-      $('big').textContent = '-';
+      setCount($('big'), '-');
       $('sub').textContent = '대출 금액과 기간을 넣어 주세요.';
       $('stats').innerHTML = ''; $('cmp').innerHTML = ''; $('chart').innerHTML = ''; $('tip').textContent = '';
       $('grace').hidden = true;
@@ -69,7 +70,7 @@ import { MONEY_CHIPS, YEAR_CHIPS } from '../../lib/tool-chips';
     const s = all[m];
     const useGrace = s.grace > 0;
     $('label').textContent = `매월 내는 돈 (${METHOD_LABEL[m]} · ${Y}년${useGrace ? ` · 거치 ${s.grace}개월 후` : ''}${m === 'pr' ? ' · 첫 달 기준' : ''})`;
-    $('big').textContent = won(s.first);
+    setCount($('big'), won(s.first));
     $('sub').textContent = m === 'eq' ? `${n - s.grace}개월 동안 같은 금액` : m === 'pr' ? `마지막 달 ${won(s.last)}까지 점점 줄어듭니다` : `마지막 달에는 원금 포함 ${won(s.last)}`;
     const stats: [string, string][] = [['총 이자', manwon(s.totalInterest)], ['총 상환액', manwon(s.total)], ['첫 달 이자', won((P * R) / 1200)]];
     $('stats').innerHTML = stats.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');

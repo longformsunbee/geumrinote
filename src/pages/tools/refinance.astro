@@ -52,6 +52,7 @@ import { MONEY_CHIPS } from '../../lib/tool-chips';
 
 <script>
   import { initTool } from '../../scripts/tool-form';
+  import { setCount } from '../../scripts/countup';
   import { refinance, schedule, won, manwon, type Method } from '../../lib/calc';
 
   const $ = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
@@ -59,7 +60,7 @@ import { MONEY_CHIPS } from '../../lib/tool-chips';
   initTool((v) => {
     const B = v.balance as number, n = Math.round((v.years as number) * 12), m = v.method as Method;
     if (!B || !n) {
-      $('big').textContent = '-'; $('sub').textContent = '남은 원금과 기간을 넣어 주세요.';
+      setCount($('big'), '-'); $('sub').textContent = '남은 원금과 기간을 넣어 주세요.';
       $('stats').innerHTML = ''; $('why').innerHTML = ''; $('cmp').innerHTML = '';
       return;
     }
@@ -69,7 +70,7 @@ import { MONEY_CHIPS } from '../../lib/tool-chips';
       otherCosts: v.costs as number, method: m,
     });
     const big = $('big');
-    big.textContent = (r.net < 0 ? '−' : '') + manwon(Math.abs(r.net));
+    setCount(big, (r.net < 0 ? '−' : '') + manwon(Math.abs(r.net)));
     big.classList.toggle('good', r.net > 0);
     big.classList.toggle('bad', r.net < 0);
     $('label').textContent = r.net >= 0 ? '갈아타면 남는 돈 (순이익)' : '갈아타면 생기는 손해';

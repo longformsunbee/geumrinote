@@ -62,6 +62,7 @@ const reg = regJson;
 
 <script>
   import { initTool } from '../../scripts/tool-form';
+  import { setCount } from '../../scripts/countup';
   import { limitRule, calcLimit, collateral, won, manwon, KB_LAND_URL, type Regulation, type Zone, type Area, type Holding, type Sector } from '../../lib/calc';
   import regJson from '../../data/regulation.json';
 
@@ -83,14 +84,14 @@ const reg = regJson;
       ratePct: v.rate as number, years: v.years as number, stress: manual ? (v.st as number) : rule.stress,
     });
     if (!r.ok) {
-      $('big').textContent = '규제 수치 확인 중';
+      setCount($('big'), '규제 수치 확인 중');
       $('sub').textContent = `${r.missing.join('·')} 값을 공식 발표로 확인하고 있어 지금은 계산하지 않습니다.`;
       $('stats').innerHTML = '';
       $('why').className = 'why warn';
       $('why').innerHTML = `<p>${rule.why}</p><p>${r.missing.includes('스트레스 금리') ? `스트레스 금리(${rule.stressNote})의 적용 기간이 끝났습니다. '직접 입력'으로 값을 넣으면 계산해 볼 수 있습니다.` : ''}</p>`;
       return;
     }
-    $('big').textContent = manwon(r.limit);
+    setCount($('big'), manwon(r.limit));
     $('sub').textContent = r.limit > 0 ? `이 한도를 ${r.years}년 원리금균등으로 빌리면 월 ${won(r.monthly)}` : '이 조건에서는 한도가 나오지 않습니다.';
     const rows: [string, string][] = [
       ['담보 기준 가격', `${manwon(col.value)} (${col.basis === 'kb' ? 'KB시세' : '주택 가격'})`],

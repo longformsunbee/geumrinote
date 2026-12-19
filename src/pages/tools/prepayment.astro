@@ -61,6 +61,7 @@ const EX = [{ value: 'none', label: '면제 없음' }, { value: 'annual10', labe
 
 <script>
   import { initTool } from '../../scripts/tool-form';
+  import { setCount } from '../../scripts/countup';
   import { shortTermCost, won, type Exemption } from '../../lib/calc';
 
   const $ = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
@@ -70,7 +71,7 @@ const EX = [{ value: 'none', label: '면제 없음' }, { value: 'annual10', labe
     const P = v.amount as number, m = v.months as number, per = v.period as number;
     const prod = (k: 'A' | 'B', months: number) => shortTermCost(P, v[`rate${k}`] as number, months, { feeRatePct: v[`fee${k}`] as number, periodMonths: per, exemption: v[`ex${k}`] as Exemption });
     if (!P || !m) {
-      $('big').textContent = '-'; $('sub').textContent = '대출금과 상환 시점을 넣어 주세요.';
+      setCount($('big'), '-'); $('sub').textContent = '대출금과 상환 시점을 넣어 주세요.';
       $('cmp').innerHTML = ''; $('byMonth').innerHTML = '';
       return;
     }
@@ -78,7 +79,7 @@ const EX = [{ value: 'none', label: '면제 없음' }, { value: 'annual10', labe
     const low = a.totalRounded <= b.totalRounded ? 'A' : 'B';
     const diff = Math.abs(a.totalRounded - b.totalRounded);
     $('label').textContent = `${m}개월 후 전액 상환 시 총 발생비용`;
-    $('big').textContent = won(Math.min(a.totalRounded, b.totalRounded));
+    setCount($('big'), won(Math.min(a.totalRounded, b.totalRounded)));
     $('sub').textContent = diff === 0 ? '두 상품의 총비용이 같습니다.' : `상품 ${low}가 ${won(diff)} 적게 듭니다 (100원 단위 반올림).`;
     $('cap').textContent = `${m}개월 후 전액 상환할 때 상품별 총비용`;
     $('cmp').innerHTML = (['A', 'B'] as const).map((k) => {

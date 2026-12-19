@@ -99,6 +99,7 @@ import { url } from '../../lib/nav';
 
 <script>
   import { initTool } from '../../scripts/tool-form';
+  import { setCount } from '../../scripts/countup';
   import { won, manwon } from '../../lib/calc';
   import { bizRefinance, type BizMethod, type OldLoan } from '../../lib/bizrefi';
 
@@ -110,12 +111,12 @@ import { url } from '../../lib/nav';
     const loans: OldLoan[] = [1, 2, 3].map((k) => ({ balance: n(`b${k}`), ratePct: n(`r${k}`), months: n(`m${k}`), feePct: n(`f${k}`), guaranteePct: n(`g${k}`) }));
     const r = bizRefinance({ loans, method: v.method as BizMethod, newRatePct: n('nr'), newGuaranteePct: n('ng'), newMonths: n('nm'), otherCosts: n('cost') });
     if (!r) {
-      $('big').textContent = '-'; $('sub').textContent = '지금 대출의 남은 원금과 기간을 넣어 주세요.';
+      setCount($('big'), '-'); $('sub').textContent = '지금 대출의 남은 원금과 기간을 넣어 주세요.';
       $('stats').innerHTML = ''; $('why').innerHTML = ''; $('cmp').innerHTML = '';
       return;
     }
     const big = $('big');
-    big.textContent = (r.net < 0 ? '−' : '') + manwon(Math.abs(r.net));
+    setCount(big, (r.net < 0 ? '−' : '') + manwon(Math.abs(r.net)));
     big.classList.toggle('good', r.net > 0);
     big.classList.toggle('bad', r.net < 0);
     $('label').textContent = r.net >= 0 ? '갈아타면 남는 돈 (순이익)' : '갈아타면 생기는 손해';

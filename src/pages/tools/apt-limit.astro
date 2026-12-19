@@ -63,6 +63,7 @@ import { url } from '../../lib/nav';
   import { limitRule, calcLimit, pmt, manwon, koreanAmount, type Regulation, type Holding } from '../../lib/calc';
   import { SIDO, GG_REG, avgStats } from '../../lib/check';
   import { bankRates } from '../../lib/data';
+  import { countIn } from '../../scripts/countup';
   import { todayStr } from '../../lib/timeline';
   import { url } from '../../lib/nav';
   import { READY, sb } from '../../lib/sb';
@@ -199,6 +200,7 @@ import { url } from '../../lib/nav';
       case 'res': h = result(); break;
     }
     stage.innerHTML = h;
+    if (step === 'res') countIn(stage, '.big, .pv-res .sub, .pv-rows .v');
     bind();
     stage.querySelector<HTMLElement>('h1')?.focus();
   }

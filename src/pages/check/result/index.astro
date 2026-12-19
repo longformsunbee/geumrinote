@@ -57,6 +57,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
   import { auctionRateFor, nearRatio, auction } from '../../../lib/auction';
   import { tableRatio, auctionPick, itemOf, limitAt } from '../../../lib/coop-ltv';
   import { sgg as sggData, SGG_UNK } from '../../../lib/sgg';
+  import { countIn } from '../../../scripts/countup';
   let tlStages: DatedStage[] = [];
 
   const reg = regJson as Regulation;
@@ -185,6 +186,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       <a class="pri" href="${consultHref()}">금리비교자료 및 상담 신청하기</a></div><p class="status" data-status aria-live="polite"></p>`);
 
     root.innerHTML = html.join('');
+    countIn(root, '.big');
     if (showTabs) {
       ratesPanel(product, amount, years, method);
       shortPanel(amount ?? 0, stats?.low ?? 0);

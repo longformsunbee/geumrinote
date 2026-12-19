@@ -59,3 +59,16 @@ const H = `h${level}` as 'h2' | 'h3';
   .more:hover { text-decoration: underline; }
   .arr { margin-left: .3em; }
 </style>
+
+<script>
+  // 숫자 카운트업: 지표판이 처음 화면에 들어올 때 한 번만 0에서 오늘 값까지 올라간다(반복하지 않음)
+  import { countIn } from '../scripts/countup';
+  document.querySelectorAll<HTMLElement>('.board').forEach((b) => {
+    const io = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      countIn(b, '.val');
+    }, { threshold: 0.3 });
+    io.observe(b);
+  });
+</script>
