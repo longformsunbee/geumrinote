@@ -78,3 +78,7 @@ body.has-sticky { padding-bottom: var(--sticky-h); }
   :where(.btn, .press) { transition: none; }
   :where(.btn, .press):active { transform: none; }
 }
+/* 페이지마다 따로 만든 버튼은 src/scripts/press.ts 가 누르는 동안 클래스를 붙인다 */
+.press-ready { transition: transform 300ms cubic-bezier(.34, 1.56, .64, 1) !important; }
+.press-ready.is-pressing { transform: scale(var(--press-scale, .94)) !important; transition: transform 150ms ease-out !important; }
+@media (prefers-reduced-motion: reduce) { .press-ready, .press-ready.is-pressing { transition: none !important; transform: none !important; } }
