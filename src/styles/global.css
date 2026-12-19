@@ -82,3 +82,17 @@ body.has-sticky { padding-bottom: var(--sticky-h); }
 .press-ready { transition: transform 300ms cubic-bezier(.34, 1.56, .64, 1) !important; }
 .press-ready.is-pressing { transform: scale(var(--press-scale, .94)) !important; transition: transform 150ms ease-out !important; }
 @media (prefers-reduced-motion: reduce) { .press-ready, .press-ready.is-pressing { transition: none !important; transform: none !important; } }
+
+/* ---- 마이크로 인터랙션 3: 탭 표시 미끄러짐 (2026-12-19) — src/scripts/tabline.ts ----
+   막대는 폭 1px로 그리고 scaleX(탭 폭)으로 늘린다. 원래 표시는 효과가 켜진 상자(.tl-on)에서만 숨긴다. */
+.tl-on { position: relative; }
+.tl-bar { position: absolute; left: 0; top: 0; width: 1px; pointer-events: none; transform-origin: 0 0; opacity: 0; }
+.tl-bar.tl-anim { transition: transform 250ms cubic-bezier(.2, .8, .2, 1), width 250ms cubic-bezier(.2, .8, .2, 1), opacity 150ms ease-out; }
+.tl-line { height: 2px; margin-top: -2px; background: var(--pri); }
+.ckr .tabs > .tl-line { height: 3px; margin-top: -3px; }
+.tl-pill { background: var(--card); border-radius: 12px; box-shadow: 0 1px 4px rgb(15 25 40 / .1); z-index: 0; }
+header .main ul.tl-on a[aria-current="page"] { box-shadow: none !important; }
+.ckr .tabs.tl-on button[aria-selected="true"] { border-bottom-color: transparent !important; }
+.rt .seg.tl-on .segb { position: relative; z-index: 1; }
+.rt .seg.tl-on .segb[aria-pressed="true"] { background: transparent !important; box-shadow: none !important; }
+@media (prefers-reduced-motion: reduce) { .tl-bar.tl-anim { transition: none; } }
