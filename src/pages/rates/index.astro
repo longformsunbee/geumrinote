@@ -156,6 +156,7 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
 </BaseLayout>
 
 <script>
+  import { flipRows } from "../../scripts/flip";
   type Rate = number | null;
   interface Bank { name: string; rates: Record<string, Rate>; avgCreditScore: number | null }
   interface Product { key: string; title: string; banks: Bank[] }
@@ -195,7 +196,7 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
   let liveTimer = 0;
   const announce = (msg: string) => { clearTimeout(liveTimer); liveTimer = window.setTimeout(() => { live.textContent = msg; }, 400); };
 
-  function render(say = false) {
+  function render(say = false, move = false) {
     const P = D.products.find((p) => p.key === st.prod)!;
     const tk = st.view === 'avg' ? 'avg' : st.tier;
     const label = st.view === 'avg' ? '평균금리' : `${D.tierLabel[tk]} 금리`;
@@ -226,14 +227,17 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
     const tl = $<HTMLElement>('[data-tipline]');
     tl.hidden = !TI;
     if (TI) { tl.querySelector('a')!.setAttribute('href', TI.href); $('[data-tipn]').textContent = `${TI.n}건`; }
-    $('[data-body]').innerHTML = have.concat(none).map((r) => `
+    const body = $<HTMLElement>('[data-body]');
+    const paint = () => { body.innerHTML = have.concat(none).map((r) => `
       <tr class="${r.rate !== null && r.rate === mn ? 'low' : ''}" data-bank="${esc(r.name)}">
         <th scope="row"><button type="button" class="bank" data-open="${esc(r.name)}"><span class="ini" aria-hidden="true">${esc(ini(r.name))}</span><span>${esc(r.name)}</span><span class="sr"> 상세 보기</span></button>${TI?.banks[r.name] ? `<a class="rv" href="${esc(TI.banks[r.name].href)}">후기 ${TI.banks[r.name].n}</a>` : ''}${recv.has(`${st.prod}|${r.name}`) ? `<span class="rcv" title="회원이 받은 금리(가운데 절반 범위, 참고용)">♥ 받은 금리 <span class="num">${esc(rangeText(recv.get(`${st.prod}|${r.name}`)!))}</span></span>` : ''}</th>
         <td class="r num">${r.rate === null ? '<span class="muted">취급 없음</span>' : `<span class="rate">${r.rate.toFixed(2)}%</span>${r.rate === mn ? '<span class="sr"> (가장 낮음)</span>' : ''}`}</td>
         <td class="r num hide-s" data-avgcol${avgHidden}>${r.avg === null ? '-' : r.avg.toFixed(2) + '%'}</td>
         <td class="hide-s"><div class="barw" aria-hidden="true"><div class="bar" style="width:${w(r.rate)}%"></div></div></td>
         <td class="r num hide-s">${r.score ? r.score + '점' : '-'}</td>
-      </tr>`).join('') || '<tr><td colspan="5" class="muted">검색 결과가 없습니다.</td></tr>';
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">검색 결과가 없습니다.</td></tr>'; };
+    // 정렬·신용구간을 바꿀 때만 줄이 새 자리로 미끄러져 간다(상품 전환·검색은 바로 바뀜)
+    if (move) flipRows(body, 'tr[data-bank]', (el) => el.dataset.bank, paint); else paint();
 
     const base = st.view === 'avg' ? '전체 평균' : D.tierLabel[tk];
     const note = vals.length
@@ -285,15 +289,15 @@ const payload = JSON.stringify({ products: bankRates.products, tierLabel: TIER_L
   $$<HTMLButtonElement>('[data-view]').forEach((b) => b.addEventListener('click', () => {
     st.view = b.dataset.view as 'avg' | 'tier';
     try { if (st.view === 'avg') localStorage.removeItem('gn-tier2'); else localStorage.setItem('gn-tier2', st.tier); } catch { /* 무시 */ }
-    render(true);
+    render(true, true);
   }));
-  tierSel.addEventListener('change', () => { st.tier = tierSel.value; try { localStorage.setItem('gn-tier2', st.tier); } catch { /* 무시 */ } render(true); });
+  tierSel.addEventListener('change', () => { st.tier = tierSel.value; try { localStorage.setItem('gn-tier2', st.tier); } catch { /* 무시 */ } render(true, true); });
   $<HTMLInputElement>('#q').addEventListener('input', (e) => { st.q = (e.target as HTMLInputElement).value.trim(); render(true); });
   $$<HTMLTableCellElement>('th[data-sort]').forEach((th) => th.querySelector('button')!.addEventListener('click', () => {
     const k = th.dataset.sort!;
     st.dir = st.sortK === k ? -st.dir : 1;
     st.sortK = k;
-    render(true);
+    render(true, true);
   }));
   $('[data-body]').addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
