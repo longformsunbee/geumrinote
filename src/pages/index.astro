@@ -60,14 +60,14 @@ const address = BUSINESS.find((b) => b.k === '주소')!.v;
         <h2 class="ask">어떤 상황이세요?</h2>
         <ul class="sit" aria-label="상황별 메뉴">
           {CATEGORIES.map((c) => (
-            <li><a href={url(c.href)}>
+            <li><a class="press" href={url(c.href)}>
               <img src={url(`images/icons/${c.icon}`)} alt="" width="48" height="48" decoding="async" />
               <span><b>{c.situation}</b>{HINT[c.id] && <small class="num">{HINT[c.id]}</small>}</span>
               <span class="arr" aria-hidden="true">→</span>
             </a></li>
           ))}
           {EXTRA.map((c) => (
-            <li><a href={url(c.href)}>
+            <li><a class="press" href={url(c.href)}>
               <img src={url(`images/icons/${c.icon}`)} alt="" width="48" height="48" decoding="async" />
               <span><b>{c.situation}</b><small>{c.hint}</small></span>
               <span class="arr" aria-hidden="true">→</span>

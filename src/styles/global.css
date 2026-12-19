@@ -68,3 +68,13 @@ body.has-sticky { padding-bottom: var(--sticky-h); }
   .wrap { padding: 0; }
   h2, h3 { break-after: avoid; }
 }
+
+/* ---- 마이크로 인터랙션 1: 누름 피드백 (2026-12-19) ----
+   주요 버튼(.btn)과 홈 '어떤 상황이세요?' 카드(.press)를 누르는 동안 0.94로 줄었다가,
+   손을 떼면 살짝 튕기며(스프링) 제자리로 돌아온다. 색·크기·배치는 그대로, transform만 쓴다. */
+:where(.btn, .press) { transition: transform 300ms cubic-bezier(.34, 1.56, .64, 1); }
+:where(.btn, .press):active:not(:disabled):not([aria-disabled="true"]) { transform: scale(.94); transition: transform 150ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  :where(.btn, .press) { transition: none; }
+  :where(.btn, .press):active { transform: none; }
+}
