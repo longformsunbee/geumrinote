@@ -150,6 +150,12 @@ const address = BUSINESS.find((b) => b.k === '주소')!.v;
   @media (max-width: 420px) { .sit { grid-template-columns: minmax(0, 1fr); } }
   .sit a { position: relative; display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 12px 34px 12px 12px; border-radius: var(--radius); background: var(--card); color: var(--ink); text-decoration: none; box-shadow: var(--shadow); border: 2px solid transparent; }
   .sit a:hover { border-color: var(--pri); }
+  /* 커서 조명: PC(마우스)에서만, 카드 배경 위·글자 아래에 깔린다. 위치는 src/scripts/spotlight.ts */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .sit a { overflow: hidden; isolation: isolate; }
+    .sit a::before { content: ""; position: absolute; z-index: -1; left: -150px; top: -150px; width: 300px; height: 300px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--pri) 16%, transparent), transparent); transform: translate(var(--mx, -300px), var(--my, -300px)); opacity: 0; transition: opacity 200ms ease-out; }
+    .sit a:hover::before { opacity: 1; }
+  }
   .sit img { flex: none; }
   .sit b { display: block; font-size: 1.0625rem; }
   .sit small { display: block; color: var(--pri); font-weight: 700; font-size: .8125rem; margin-top: 2px; }
@@ -161,3 +167,5 @@ const address = BUSINESS.find((b) => b.k === '주소')!.v;
   }
   .chips a:hover { color: var(--pri); }
 </style>
+
+<script>import "../scripts/spotlight";</script>
