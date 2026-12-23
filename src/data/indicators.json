@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-22",
+  "checkedAt": "2026-12-23",
   "items": [
     {
       "id": "base",
@@ -14,10 +14,10 @@
     {
       "id": "bankbond5",
       "name": "금융채 5년물",
-      "value": 3.891,
-      "change": -0.04,
-      "announcedAt": "2026-12-22",
-      "label": "12.22 은행채 AAA 시가평가",
+      "value": 3.897,
+      "change": 0.006,
+      "announcedAt": "2026-12-23",
+      "label": "12.23 은행채 AAA 시가평가",
       "source": "금융투자협회 채권정보센터 (금융채Ⅰ 은행채 무보증 AAA 5년, 민평 5사 평균)",
       "sourceUrl": "https://www.kofiabond.or.kr"
     },
@@ -54,10 +54,10 @@
     {
       "id": "cofix_short",
       "name": "단기 코픽스",
-      "value": 3.59,
-      "change": 0.01,
-      "announcedAt": "2026-12-16",
-      "label": "12.16 공시",
+      "value": 3.63,
+      "change": 0.04,
+      "announcedAt": "2026-12-23",
+      "label": "12.23 공시",
       "source": "은행연합회 COFIX 공시",
       "sourceUrl": "https://portal.kfb.or.kr/compare/cofix.php"
     }
