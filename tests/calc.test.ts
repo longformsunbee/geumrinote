@@ -117,12 +117,18 @@ describe('한도: 옛 사이트와 결과 동일', () => {
       }
     expect(count).toBe(1800);
   });
-  it('지방 스트레스 금리는 2026-12-31 이후 "확인 중" → 계산 안 함', () => {
-    const rule = limitRule(reg, { zone: 'non', area: 'loc', holding: 'none', sector: 'bank', price: 3e8 }, '2027-01-01');
+  it('지방 스트레스 금리는 2027-06-30 이후 "확인 중" → 계산 안 함', () => {
+    const rule = limitRule(reg, { zone: 'non', area: 'loc', holding: 'none', sector: 'bank', price: 3e8 }, '2027-07-01');
     expect(rule.stress).toBeNull();
     const N = calcLimit(rule, { price: 3e8, income: 5e7, existingAnnual: 0, ratePct: 4.5, years: 30 });
     expect(N.ok).toBe(false);
     if (!N.ok) expect(N.missing).toContain('스트레스 금리');
+  });
+  it('해가 바뀌어도(2027-01-01~06-30) 지방 한도를 계산한다', () => {
+    for (const day of ['2027-01-01', '2027-06-30']) {
+      const rule = limitRule(reg, { zone: 'non', area: 'loc', holding: 'none', sector: 'bank', price: 3e8 }, day);
+      expect(rule.stress).toBe(0.75);
+    }
   });
   it('규제 수치가 null이면 계산 안 함', () => {
     const nullReg = structuredClone(reg);

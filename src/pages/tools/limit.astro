@@ -8,8 +8,10 @@ import SourceStamp from '../../components/SourceStamp.astro';
 import { MONEY_CHIPS, YEAR_CHIPS } from '../../lib/tool-chips';
 import { fmtDateDot, fmtDateKo } from '../../lib/data';
 import { KB_LAND_URL } from '../../lib/calc';
+import { DEBT_KINDS } from '../../lib/dsr';
 import regJson from '../../data/regulation.json';
 const reg = regJson;
+const DEBT_ROWS = [1, 2, 3, 4, 5];
 ---
 <ToolShell slug="limit" metaTitle="대출 한도 계산기 | LTV·스트레스 DSR 주택담보대출 한도 계산" title="대출 한도 계산기" lead="주택담보대출 한도를 LTV(담보 기준)와 스트레스 DSR(소득 기준)로 각각 계산하고, 둘 중 작은 값을 보여 드립니다. 규제 수치는 금융위원회 발표 기준이며 기준일을 함께 표시합니다.">
   <Fragment slot="form">
@@ -26,7 +28,35 @@ const reg = regJson;
       link={{ href: KB_LAND_URL, text: 'KB부동산에서 시세 확인' }}
       hint="은행은 매매가와 KB시세 중 낮은 값으로 한도를 계산합니다. 모르면 0으로 두세요 (주택 가격으로 계산)." />
     <Field id="income" label="연 소득" kind="money" value={70000000} unit="원" max={10000000000} chips={MONEY_CHIPS} />
-    <Field id="debt" label="기존 대출 연간 원리금" kind="money" value={0} unit="원" max={10000000000} hint="신용대출·자동차 할부 등 이미 갚고 있는 대출의 1년 치 원금+이자입니다." />
+    <Seg id="dmode" legend="기존 대출" value="sum" options={[{ value: 'sum', label: '1년 원리금 합계로' }, { value: 'detail', label: '기존 대출 자세히 넣기' }]} />
+    <div data-dsum>
+      <Field id="debt" label="기존 대출 연간 원리금" kind="money" value={0} unit="원" max={10000000000} hint="이미 갚고 있는 대출의 1년 치 원금+이자입니다. 이자만 내는 신용대출·마이너스통장은 심사에서 원금도 나눠 더하니 '자세히 넣기'가 더 정확합니다." />
+    </div>
+    <div class="dlist" data-ddetail hidden>
+      {DEBT_ROWS.map((k) => (
+        <fieldset class="debt" data-drow={k} hidden={k > 1}>
+          <legend>기존 대출 {k}</legend>
+          <div class="fld">
+            <label for={`k${k}`}>대출 종류</label>
+            <div class="box sel">
+              <select id={`k${k}`} name={`k${k}`} data-key={`k${k}`} data-kind="select" data-default="">
+                <option value="">선택 안 함</option>
+                {DEBT_KINDS.map((d) => <option value={d.k}>{d.label}</option>)}
+              </select>
+            </div>
+          </div>
+          <div data-dbody={k} hidden>
+            <Field id={`b${k}`} label="남은 잔액" kind="money" value={0} unit="원" max={10000000000} />
+            <div class="row2">
+              <Field id={`i${k}`} label="금리" kind="decimal" value={0} unit="%" max={30} />
+              <div data-dyears={k}><Field id={`y${k}`} label="남은 기간" kind="decimal" value={0} unit="년" max={50} /></div>
+            </div>
+            <p class="dcalc" data-dcalc={k}></p>
+          </div>
+        </fieldset>
+      ))}
+      <p class="hint">예·적금 담보대출과 300만원 이하 소액 신용대출은 DSR에서 빠지니 넣지 않아도 됩니다.</p>
+    </div>
     <div class="row2">
       <Field id="rate" label="예상 금리" kind="decimal" value={4.95} unit="%" max={30} />
       <Field id="years" label="대출 기간" kind="int" value={30} unit="년" min={1} max={50} />
@@ -34,9 +64,14 @@ const reg = regJson;
     <div class="chips" role="group" aria-label="대출 기간 빠른 입력">
       {YEAR_CHIPS.map((c) => <button type="button" data-chip-for="years" data-add={c.add} data-set={c.set}>{c.label}</button>)}
     </div>
+    <Field id="want" label="빌리려는 금액 (선택)" kind="money" value={0} unit="원" max={50000000000} chips={MONEY_CHIPS} hint="넣으면 그 금액을 빌렸을 때의 내 DSR을 보여 드립니다. 0이면 한도 금액으로 계산합니다." />
+    <Seg id="rtype" legend="금리 유형" value="var" options={[{ value: 'var', label: '변동형' }, { value: 'mix', label: '혼합형' }, { value: 'cyc', label: '주기형' }, { value: 'fix', label: '고정형 (만기까지)' }]} />
+    <div data-fixwrap hidden>
+      <Field id="fixy" label="고정 기간 (주기형은 바뀌는 주기)" kind="int" value={5} unit="년" min={1} max={50} hint="혼합형은 처음 고정 뒤 변동으로, 주기형은 이 기간마다 금리가 다시 정해집니다." />
+    </div>
     <Seg id="stmode" legend="스트레스 금리" value="auto" options={[{ value: 'auto', label: '규제값 자동' }, { value: 'manual', label: '직접 입력' }]} />
     <Field id="st" label="스트레스 금리 가산" kind="decimal" value={3} unit="%p" max={10}
-      hint="변동금리 기준 값입니다. 혼합형·주기형은 더 낮게 적용되므로 '직접 입력'으로 고칠 수 있습니다." />
+      hint="지역과 금리 유형에 맞춰 자동으로 정해집니다. '직접 입력'을 고르면 넣은 값을 그대로 씁니다." />
   </Fragment>
 
   <Fragment slot="result">
@@ -45,7 +80,7 @@ const reg = regJson;
     <p class="big-sub" data-out="sub"></p>
     <dl class="stats" data-out="stats"></dl>
     <div class="why" data-out="why"></div>
-    <p class="tool-note">기준: {reg.sources.map((s) => fmtDateDot(s.date)).join(' · ')} 금융위원회 발표 등 · {fmtDateKo(reg.checkedAt)} 확인. 실제 한도는 금융회사 심사(소득 인정 방식, 다른 대출, 신용 등)에 따라 달라집니다.</p>
+    <p class="tool-note">기준: {reg.sources.map((s) => fmtDateDot(s.date)).join(' · ')} 금융위원회 발표 등 · {fmtDateKo(reg.checkedAt)} 확인 (DSR·스트레스 금리는 {fmtDateKo(reg.dsrCheckedAt)} 확인). 실제 한도는 금융회사 심사(소득 인정 방식, 다른 대출, 신용 등)에 따라 달라집니다.</p>
   </Fragment>
 
   <section class="tool-explain" aria-labelledby="ex-title">
@@ -55,6 +90,9 @@ const reg = regJson;
       <li><b>수도권·규제지역 주택가격별 한도</b>: 15억원 이하 6억원 · 15억~25억원 4억원 · 25억원 초과 2억원, 만기 최장 {reg.maxTermYearsStrict}년</li>
       <li><b>DSR 상한</b>: 은행 {reg.dsrCap.bank}% · 2금융 {reg.dsrCap.nonBank}%</li>
       <li><b>스트레스 금리</b>: 수도권·규제지역 {reg.stress.strict.value}%p ({reg.stress.strict.note}) · 지방 {reg.stress.local.value}%p ({reg.stress.local.note}). 유효기간이 지나면 새 발표를 확인할 때까지 "확인 중"으로 표시합니다.</li>
+      <li><b>금리 유형</b>: 변동형과 고정 기간 5년 미만은 스트레스 금리를 모두 더합니다. 30년 만기에 5년 고정이면 수도권·규제지역은 혼합형 {reg.stressShare.strict.mix[0]}%·주기형 {reg.stressShare.strict.cyc[0]}%, 지방은 혼합형 {reg.stressShare.local.mix[0]}%·주기형 {reg.stressShare.local.cyc[0]}%만 더하고, 고정 기간이 만기의 70% 이상이면 더하지 않습니다.</li>
+      <li><b>기존 대출</b>: 만기일시 신용대출·마이너스통장(한도 기준)은 원금 ÷ {reg.debtYears.credit}년, 비주택 담보대출은 ÷ {reg.debtYears.nonHousing}년, 중도금·이주비는 ÷ {reg.debtYears.interim}년에 이자를 더합니다. 전세자금대출은 이자만, 매달 원금을 갚는 대출은 실제 갚는 돈으로 봅니다.</li>
+      <li><b>총 대출이 1억원 이하</b>이면 개인별 DSR 규제 대상이 아닐 수 있고, 이때는 금융회사 자체 기준을 따릅니다.</li>
     </ul>
     <SourceStamp source={reg.sources.map((s) => `${fmtDateDot(s.date)} ${s.title}`).join(' / ')} date={fmtDateDot(reg.checkedAt)} dateLabel="확인일" />
   </section>
@@ -64,9 +102,13 @@ const reg = regJson;
   import { initTool } from '../../scripts/tool-form';
   import { setCount } from '../../scripts/countup';
   import { limitRule, calcLimit, collateral, won, manwon, KB_LAND_URL, type Regulation, type Zone, type Area, type Holding, type Sector } from '../../lib/calc';
+  import { stressSharePct, debtAnnual, debtKind, dsrPct, RATE_TYPE_LABEL, type RateType, type DebtKind } from '../../lib/dsr';
   import regJson from '../../data/regulation.json';
 
   const reg = regJson as Regulation;
+  const q = (s: string) => document.querySelector<HTMLElement>(s)!;
+  const pct = (n: number) => `${Math.round(n * 1000) / 1000}%`;
+  const pct1 = (n: number) => `${(Math.round(n * 10) / 10).toFixed(1)}%`;
   const $ = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
   const stInput = document.getElementById('st') as HTMLInputElement;
   const d = new Date();
@@ -78,10 +120,38 @@ const reg = regJson;
     const manual = v.stmode === 'manual';
     stInput.readOnly = !manual;
     stInput.closest('.box')?.classList.toggle('auto', !manual);
-    if (!manual) stInput.value = rule.stress === null ? '' : String(rule.stress);
+    const rtype = v.rtype as RateType, mixed = rtype === 'mix' || rtype === 'cyc';
+    q('[data-fixwrap]').hidden = !mixed || manual;
+    const term = rule.maxYears ? Math.min(v.years as number, rule.maxYears) : (v.years as number);
+    const share = stressSharePct(regJson.stressShare, rule.strict, rtype, v.fixy as number, term);
+    const autoStress = rule.stress === null ? null : Math.round(rule.stress * share * 10) / 1000;
+    if (!manual) stInput.value = autoStress === null ? '' : String(autoStress);
+
+    // 기존 대출: 합계 또는 종류별
+    const detail = v.dmode === 'detail';
+    q('[data-dsum]').hidden = detail;
+    q('[data-ddetail]').hidden = !detail;
+    let debtSum = 0, debtBalance = 0, prev = true;
+    const need: string[] = [];
+    for (let k = 1; k <= 5; k++) {
+      const T = debtKind(v[`k${k}`] as string);
+      q(`[data-drow="${k}"]`).hidden = !(prev || T);
+      q(`[data-dbody="${k}"]`).hidden = !T;
+      prev = !!T;
+      if (!T) continue;
+      q(`label[for="b${k}"]`).textContent = T.k === 'minus' ? '한도 (쓴 돈이 아니라 약정 한도)' : '남은 잔액';
+      q(`[data-dyears="${k}"]`).hidden = T.mode !== 'actual';
+      const d = debtAnnual({ kind: T.k as DebtKind, balance: v[`b${k}`] as number, ratePct: v[`i${k}`] as number, yearsLeft: v[`y${k}`] as number }, regJson.debtYears);
+      q(`[data-dcalc="${k}"]`).textContent = d.missing.length ? `${d.missing.join('·')}을 넣으면 계산됩니다.`.replace('금리을', '금리를').replace('한도을', '한도를') : `DSR에 연 ${manwon(d.annual)}으로 잡힘 (${d.how})`;
+      if (detail) {
+        debtSum += d.annual; debtBalance += v[`b${k}`] as number;
+        if (d.missing.length) need.push(`기존 대출 ${k}`);
+      }
+    }
+    const existing = detail ? debtSum : (v.debt as number);
     const r = calcLimit(rule, {
-      price: col.value, income: v.income as number, existingAnnual: v.debt as number,
-      ratePct: v.rate as number, years: v.years as number, stress: manual ? (v.st as number) : rule.stress,
+      price: col.value, income: v.income as number, existingAnnual: existing,
+      ratePct: v.rate as number, years: v.years as number, stress: manual ? (v.st as number) : autoStress,
     });
     if (!r.ok) {
       setCount($('big'), '규제 수치 확인 중');
@@ -93,11 +163,16 @@ const reg = regJson;
     }
     setCount($('big'), manwon(r.limit));
     $('sub').textContent = r.limit > 0 ? `이 한도를 ${r.years}년 원리금균등으로 빌리면 월 ${won(r.monthly)}` : '이 조건에서는 한도가 나오지 않습니다.';
+    const want = v.want as number, amount = want > 0 ? want : r.limit;
+    const mySt = dsrPct(v.income as number, existing, amount, (v.rate as number) + r.stress, r.n);
+    const myReal = dsrPct(v.income as number, existing, amount, v.rate as number, r.n);
     const rows: [string, string][] = [
       ['담보 기준 가격', `${manwon(col.value)} (${col.basis === 'kb' ? 'KB시세' : '주택 가격'})`],
       ['LTV 기준', manwon(r.byLtv)],
       ['DSR 기준', manwon(r.byDsr)],
       ['적용 규제', `LTV ${rule.ltv}% · DSR ${rule.dsr}% · 스트레스 ${r.stress}%p`],
+      ['기존 대출 (1년)', existing > 0 ? manwon(existing) : '없음'],
+      ['내 DSR (스트레스)', mySt === null ? '소득을 넣어 주세요' : `${pct1(mySt)} (기준 ${rule.dsr}%)`],
     ];
     $('stats').innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     const tips: Record<string, string> = {
@@ -106,16 +181,29 @@ const reg = regJson;
       DSR: '대출 기간을 늘리거나 기존 대출을 줄이면 DSR 한도가 올라갑니다.' + (rule.dsr === 40 ? ' 2금융권은 DSR 50%까지 가능하지만 금리가 높습니다.' : ''),
     };
     $('why').className = 'why';
-    $('why').innerHTML = `<p><b>한도를 정한 규제: ${r.binding}</b> — ${tips[r.binding]}</p><p>${rule.why}${rule.capTxt ? ` · ${rule.capTxt}` : ''}</p>`
+    const over = mySt !== null && Math.round(mySt * 10) / 10 > (rule.dsr as number);
+    const wantTxt = want > 0 && mySt !== null && myReal !== null
+      ? `<p><b>${manwon(want)}을 빌리면 스트레스 DSR ${pct1(mySt)}</b> (실제 금리로는 ${pct1(myReal)}) — ${over ? `기준 ${rule.dsr}%를 넘습니다.` : want > r.limit + 5000 ? `DSR 기준 안이지만 ${r.binding} 기준 한도 ${manwon(r.limit)}보다 많습니다.` : '예상 한도 안입니다.'}</p>` : '';
+    if (need.length) $('why').className = 'why warn';
+    $('why').innerHTML = (need.length ? `<p><b>${need.join(', ')}의 빈칸을 채워 주세요.</b> 지금은 그 대출을 빼고 계산해 한도가 실제보다 크게 나옵니다.</p>` : '') + wantTxt
+      + (detail && want > 0 && !need.length && want + debtBalance <= 1e8 ? '<p>대출을 모두 합쳐 1억원 이하라 개인별 DSR 규제 대상이 아닐 수 있습니다. 이때는 금융회사 자체 기준을 따릅니다.</p>' : '')
+      + `<p><b>한도를 정한 규제: ${r.binding}</b> — ${tips[r.binding]}</p><p>${rule.why}${rule.capTxt ? ` · ${rule.capTxt}` : ''}</p>`
       + (rule.maxYears && (v.years as number) > rule.maxYears ? `<p>수도권·규제지역 주담대는 만기가 최장 ${rule.maxYears}년이라 ${rule.maxYears}년으로 계산했습니다.</p>` : '')
       + (col.kbKnown
         ? (col.basis === 'kb' ? `<p>KB시세(${manwon(col.market)})가 주택 가격보다 낮아 KB시세를 담보 가격으로 계산했습니다.</p>` : '')
         : `<p>KB시세를 넣지 않아 주택 가격으로 계산했습니다. 실제 은행은 매매가와 KB시세 중 낮은 값을 쓰므로, <a href="${KB_LAND_URL}" target="_blank" rel="noopener">KB부동산(새 창)</a>에서 일반평균가를 확인해 넣으면 더 정확합니다.</p>`)
-      + `<p class="muted">스트레스 금리 ${r.stress}%p: ${manual ? '직접 입력한 값' : rule.stressNote}. DSR은 금리 ${v.rate}% + ${r.stress}%p로 계산합니다.</p>`;
+      + `<p class="muted">스트레스 금리 ${r.stress}%p: ${manual ? '직접 입력한 값' : `${rule.stressNote}${share < 100 ? ` · ${RATE_TYPE_LABEL[rtype]}이라 ${pct(rule.stress ?? 0)}의 ${share}%만 반영` : ''}`}. DSR은 금리 ${v.rate}% + ${r.stress}%p로 계산합니다.</p>`;
   });
 </script>
 
 <style is:global>
+  .tool-form [hidden] { display: none !important; }
+  .tool .dlist { display: grid; gap: 12px; min-width: 0; }
+  .tool .dlist .hint { font-size: .8125rem; color: var(--sub); margin: 0; }
+  .tool .debt { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 14px; margin: 0; min-width: 0; }
+  .tool .debt legend { font-weight: 700; font-size: .9375rem; padding: 0 6px; }
+  .tool .debt [data-dbody] { display: grid; gap: 12px; margin-top: 12px; }
+  .tool .dcalc { font-size: .8125rem; font-weight: 700; color: var(--pri); margin: 0; }
   .tool .box.auto { background: var(--muted); }
   .tool .box.auto input { color: var(--sub); }
 </style>
