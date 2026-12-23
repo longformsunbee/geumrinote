@@ -52,6 +52,10 @@ const address = BUSINESS.find((b) => b.k === '주소')!.v;
         <span class="da" aria-hidden="true">→</span>
       </a>
     </nav>
+    {/* 민트 마을 그림 (2026-12-23 대표님 선택 A안): 장식이라 화면 읽기에서는 뺀다 */}
+    <div class="town" aria-hidden="true"></div>
+    <div class="side side-l" aria-hidden="true"></div>
+    <div class="side side-r" aria-hidden="true"></div>
     <div class="wrap grid">
       <div class="copy">
         <span class="pill">은행별 금리 {Number(bankRates.disclosedAt.slice(5, 7))}월 공시 · 기준 지표 {fmtDateKo(indicators.checkedAt)} 확인</span>
@@ -80,6 +84,7 @@ const address = BUSINESS.find((b) => b.k === '주소')!.v;
           <li><a href={url('rates/weekly/')}>주간 금리 브리핑</a></li>
           <li><a href={url('tools/')}>대출 계산기</a></li>
         </ul>
+        <img class="heroimg" src={url('images/home/main.webp')} alt="" width="1200" height="675" />
       </div>
       <IndicatorBoard moreLink />
     </div>
@@ -107,10 +112,34 @@ const address = BUSINESS.find((b) => b.k === '주소')!.v;
   )}
 
   <GonggamStories />
+
+  <section class="together" aria-labelledby="home-together">
+    <div class="wrap">
+      <h2 id="home-together">금리, 같이 공감해요</h2>
+      <p>실제로 받은 금리·체감 투표·꿀팁</p>
+      <a class="btn" href={url('gonggam/')}>공감하러 가기</a>
+    </div>
+  </section>
 </BaseLayout>
 
 <style>
-  .hero { background: linear-gradient(180deg, var(--priSoft) 0%, var(--bg) 100%); }
+  .hero { position: relative; background: linear-gradient(180deg, var(--priSoft) 0%, var(--bg) 100%); }
+  /* 민트 마을 그림: 위 띠, 넓은 PC의 좌우, 지표 카드 위, 아래 띠. 밝은 그림이라 어두운 화면에서는 띠와 좌우를 숨긴다 */
+  .town { height: clamp(104px, 14vw, 230px); margin-top: 12px; background: url('/images/home/head.webp') center bottom / max(100%, 820px) auto no-repeat; -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 88%, transparent); mask-image: linear-gradient(180deg, transparent, #000 22%, #000 88%, transparent); }
+  .side { display: none; position: absolute; bottom: 0; width: min(calc((100vw - 1120px) / 2 - 16px), 220px); aspect-ratio: 1 / 3; background: center bottom / 100% auto no-repeat; pointer-events: none; }
+  .side-l { left: 0; background-image: url('/images/home/left.webp'); -webkit-mask-image: linear-gradient(180deg, transparent, #000 25%), linear-gradient(90deg, #000 70%, transparent); mask-image: linear-gradient(180deg, transparent, #000 25%), linear-gradient(90deg, #000 70%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .side-r { right: 0; background-image: url('/images/home/right.webp'); -webkit-mask-image: linear-gradient(180deg, transparent, #000 25%), linear-gradient(270deg, #000 70%, transparent); mask-image: linear-gradient(180deg, transparent, #000 25%), linear-gradient(270deg, #000 70%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+  @media (min-width: 1440px) { .side { display: block; } }
+  .hero .grid { padding-top: clamp(12px, 2vw, 24px); }
+  .heroimg { display: block; width: 100%; height: auto; aspect-ratio: 5 / 2; margin-top: 20px; object-fit: cover; object-position: center 62%; border-radius: var(--radius-lg); }
+  .together { display: flex; align-items: center; min-height: clamp(260px, 26vw, 400px); background: #ebf7f3 url('/images/home/bottom.webp') right center / cover no-repeat; color: #191f28; }
+  .together .wrap { width: 100%; }
+  .together h2 { margin: 0; }
+  .together p { margin: 6px 0 16px; }
+  .together .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: var(--radius-pill); background: #087f5b; color: #fff; font-weight: 700; text-decoration: none; }
+  @media (max-width: 700px) { .together { align-items: flex-start; min-height: 0; aspect-ratio: 1 / 1; padding-top: 28px; background-size: auto 62%; background-position: right bottom; } }
+  @media (prefers-color-scheme: dark) { .town, .side { display: none; } .heroimg, .together { filter: brightness(.82); } }
+  @media print { .town, .side, .heroimg, .together { display: none; } }
   .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: clamp(16px, 3vw, 32px); }
   .door { position: relative; display: flex; align-items: center; gap: 12px; min-height: 92px; padding: 16px 40px 16px 16px; border-radius: var(--radius-lg); text-decoration: none; box-shadow: var(--shadow); border: 2px solid transparent; }
   .door.rate { background: var(--pri); color: var(--priInk); }
