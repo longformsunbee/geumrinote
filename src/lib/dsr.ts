@@ -59,3 +59,22 @@ export function dsrPct(income: number, existingAnnual: number, amount: number, r
   if (income <= 0 || months <= 0) return null;
   return ((existingAnnual + (amount > 0 ? pmt(amount, ratePct, months) * 12 : 0)) / income) * 100;
 }
+
+/* ---- 질문형 화면(맞춤 진단·단지별 한도)에서 한 번에 고르는 금리 유형 ---- */
+export interface RatePlan { v: string; label: string; desc?: string; short: string; type: RateType; fixedYears: number }
+export const RATE_PLANS: RatePlan[] = [
+  { v: 'var', label: '변동형', desc: '6개월·1년마다 금리가 바뀜', short: '변동형', type: 'var', fixedYears: 0 },
+  { v: 'mix5', label: '5년 고정 후 변동 (혼합형)', short: '5년 혼합형', type: 'mix', fixedYears: 5 },
+  { v: 'cyc5', label: '5년마다 금리 변경 (주기형)', short: '5년 주기형', type: 'cyc', fixedYears: 5 },
+  { v: 'fix', label: '만기까지 고정', short: '만기 고정형', type: 'fix', fixedYears: 0 },
+  { v: 'unk', label: '잘 모르겠어요', desc: '한도가 작게 나오는 변동형으로 계산해요', short: '변동형', type: 'var', fixedYears: 0 },
+];
+/** 답이 없으면(예전 링크) 변동형으로 본다 */
+export const ratePlan = (v: string | undefined): RatePlan => RATE_PLANS.find((p) => p.v === v) ?? RATE_PLANS[0];
+
+/** 실제로 더하는 스트레스 금리(%p) = 규칙 값 × 유형별 비율 */
+export const appliedStress = (stress: number | null, sharePct: number): number | null => (stress === null ? null : Math.round(stress * sharePct * 10) / 1000);
+/** 고른 금리 유형 → 더하는 스트레스 금리. years는 규제 만기(최장 30년)를 적용한 기간 */
+export function planStress(stress: number | null, table: StressShare, strict: boolean, plan: RatePlan, years: number): number | null {
+  return appliedStress(stress, stressSharePct(table, strict, plan.type, plan.fixedYears, years));
+}

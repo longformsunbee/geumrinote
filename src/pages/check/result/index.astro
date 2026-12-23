@@ -42,7 +42,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
 
 <script>
   import { parseAnswers, isComplete, toQuery, purposeOf, SIDO, rateRows, avgStats, monthly, isTier,
-    buyLimits, ownLimits, autoPriceKey, jeonseLimit, JEONSE_RATIO, aptPicked, zoneText, refiFor, judgePolicy, policyCondOf, dday, elapsedMonths, DEFAULT_FEE, FEE_PERIOD, type Answers, type PolicyVerdict } from '../../../lib/check';
+    buyLimits, ownLimits, wantDsr, autoPriceKey, jeonseLimit, JEONSE_RATIO, aptPicked, zoneText, refiFor, judgePolicy, policyCondOf, dday, elapsedMonths, DEFAULT_FEE, FEE_PERIOD, type Answers, type PolicyVerdict } from '../../../lib/check';
   import { shortTermCost, won, manwon, KB_LAND_URL, METHOD_LABEL, EXEMPTION_LABEL, type Method, type Exemption, type Regulation } from '../../../lib/calc';
   import { bankRates, TIER_IDS, TIER_LABEL, type TierId } from '../../../lib/data';
   import { diffDays, todayStr, dLabel, type DatedStage } from '../../../lib/timeline';
@@ -54,6 +54,7 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     otherLimits, appraisalBasis, unitDeduct, czRegion, otherTypeLabel, COMMERCIAL_PRIORITY, COMMERCIAL_BASIS, OTHER_RATES, OTHER_RATE_RANGE, APPRAISAL_EST } from '../../../lib/bizloan';
   import { loadAptPrice } from '../../../lib/apt-price';
   import regJson from '../../../data/regulation.json';
+  import { ratePlan } from '../../../lib/dsr';
   import { auctionRateFor, nearRatio, auction } from '../../../lib/auction';
   import { tableRatio, auctionPick, itemOf, limitAt } from '../../../lib/coop-ltv';
   import { sgg as sggData, SGG_UNK } from '../../../lib/sgg';
@@ -227,6 +228,12 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
     document.querySelector('[data-rpt-print]')!.addEventListener('click', () => window.print());
   }
 
+  /** 필요한 금액을 빌렸을 때의 스트레스 DSR 한 줄 */
+  const dsrRow = (want: number, rate: number | null, stress: number, years: number, cap: number) => {
+    const d = rate === null ? null : wantDsr(a, want, rate, stress, years);
+    return d === null ? '' : `<div><dt>${manwon(want)}을 빌리면 스트레스 DSR</dt><dd class="${Math.round(d * 10) / 10 > cap ? 'bad' : 'good'}">${d.toFixed(1)}% (기준 ${cap}%)</dd></div>`;
+  };
+
   function limitBlock(all: ReturnType<typeof buyLimits>, rate: number | null): string {
     // 규제지역 여부와 관계없이 결과가 같으면(예: 수도권 추가 구입) 한 장만 보여 준다
     const same = all.length === 2 && JSON.stringify(all[0].result) === JSON.stringify(all[1].result) && all[0].rule.why === all[1].rule.why;
@@ -238,8 +245,8 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
       const ban = c.rule.ltv === 0;
       return `<div class="card"><h3>${cases.length > 1 ? `${zoneLabel} 예상 한도` : 'LTV·DSR 중 작은 값'}</h3>
         <p class="big ${ban ? 'bad' : 'good'}">${ban ? '대출 불가' : manwon(r.limit)}</p>
-        <dl><div><dt>담보 기준 가격</dt><dd>${aptPicked(a) && c.col.basis === 'kb' ? '단지·타입 시세 반영' : `${manwon(c.col.value)} (${c.col.basis === 'kb' ? 'KB시세' : '매입가격'})`}</dd></div><div><dt>LTV 기준</dt><dd>${manwon(r.byLtv)}</dd></div><div><dt>DSR 기준</dt><dd>${manwon(r.byDsr)}</dd></div><div><dt>한도를 정한 규제</dt><dd>${r.binding}</dd></div></dl>
-        <div class="why"><p>${esc(c.rule.why)}${c.rule.capTxt ? ` · ${esc(c.rule.capTxt)}` : ''}</p><p>DSR ${c.rule.dsr}% · 스트레스 금리 ${r.stress}%p 가산 · 만기 ${r.years}년</p></div></div>`;
+        <dl><div><dt>담보 기준 가격</dt><dd>${aptPicked(a) && c.col.basis === 'kb' ? '단지·타입 시세 반영' : `${manwon(c.col.value)} (${c.col.basis === 'kb' ? 'KB시세' : '매입가격'})`}</dd></div><div><dt>LTV 기준</dt><dd>${manwon(r.byLtv)}</dd></div><div><dt>DSR 기준</dt><dd>${manwon(r.byDsr)}</dd></div><div><dt>한도를 정한 규제</dt><dd>${r.binding}</dd></div>${ban ? '' : dsrRow(Number(a.need) || 0, rate, r.stress, r.years, c.rule.dsr ?? 40)}</dl>
+        <div class="why"><p>${esc(c.rule.why)}${c.rule.capTxt ? ` · ${esc(c.rule.capTxt)}` : ''}</p><p>DSR ${c.rule.dsr}% · 스트레스 금리 ${r.stress}%p 가산 (${ratePlan(a.rt).short} 기준) · 만기 ${r.years}년</p></div></div>`;
     };
     const houseNote = a.ht === 'off' ? '<div class="why warn">오피스텔은 주택이 아닌 담보로 보는 경우가 많아 다른 기준이 적용될 수 있습니다. 아래 한도는 주택 기준 참고값입니다.</div>' : '';
     const kbNote = all[0] && !all[0].col.kbKnown
@@ -267,8 +274,8 @@ const DISC = '공시 평균금리 기준 계산이며 실제 금리·한도는 �
         <dl><div><dt>LTV ${c.ltv}% 기준${c.mbal ? ` (기존 담보대출 ${manwon(c.mbal)} 차감)` : ''}</dt><dd>${manwon(c.byLtv)}</dd></div>
         ${c.cap !== null ? `<div><dt>주택가격별 한도</dt><dd>${manwon(c.cap)}</dd></div>` : ''}
         <div><dt>DSR 기준</dt><dd>${manwon(c.byDsr)}</dd></div><div><dt>한도를 정한 규제</dt><dd>${c.binding}</dd></div>
-        <div><dt>${wantLabel} ${manwon(want)}</dt><dd class="${fit ? 'good' : 'bad'}">${fit ? '예상 한도 안' : `${manwon(want - c.limit)} 부족`}</dd></div></dl>
-        <div class="why"><p>DSR ${c.dsr}% · 스트레스 금리 ${c.stress}%p 가산 · ${c.years}년 원리금균등 가정${c.capTxt ? ` · ${esc(c.capTxt)}` : ''}</p></div></div>`;
+        <div><dt>${wantLabel} ${manwon(want)}</dt><dd class="${fit ? 'good' : 'bad'}">${fit ? '예상 한도 안' : `${manwon(want - c.limit)} 부족`}</dd></div>${dsrRow(want, rate, c.stress ?? 0, c.years, c.dsr ?? 40)}</dl>
+        <div class="why"><p>DSR ${c.dsr}% · 스트레스 금리 ${c.stress}%p 가산 (${ratePlan(a.rt).short} 기준) · ${c.years}년 원리금균등 가정${c.capTxt ? ` · ${esc(c.capTxt)}` : ''}</p></div></div>`;
     };
     const notes = a.p === 'living'
       ? '생활자금 대출은 생활안정자금 성격이라 주택가격별 한도(6억·4억·2억)는 적용하지 않았어요 (금융위 2025.10.15 FAQ 3-1). 수도권·규제지역 생활안정자금 연 1억 한도 적용 여부는 확인 중이에요.'

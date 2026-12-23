@@ -62,6 +62,8 @@ import { url } from '../../lib/nav';
   import regJson from '../../data/regulation.json';
   import { limitRule, calcLimit, pmt, manwon, koreanAmount, type Regulation, type Holding } from '../../lib/calc';
   import { SIDO, GG_REG, avgStats } from '../../lib/check';
+  import { RATE_PLANS, ratePlan, planStress, dsrPct } from '../../lib/dsr';
+  import { debtEditor, newDebtStore, type DebtEditor } from '../../scripts/debt-editor';
   import { bankRates } from '../../lib/data';
   import { slideIn } from '../../scripts/stepslide';
   import { countIn } from '../../scripts/countup';
@@ -86,6 +88,7 @@ import { url } from '../../lib/nav';
   const count = document.querySelector<HTMLElement>('[data-count]')!;
   document.querySelector('[data-back]')!.addEventListener('click', () => { if (hist.length) { step = hist.pop()!; draw(-1); } else location.href = url('tools/'); });
 
+  const debts = newDebtStore();
   const A: Record<string, string> = {};
   const P: { price: number; src: string } = { price: 0, src: '' };
   let step = 'p';
@@ -101,11 +104,11 @@ import { url } from '../../lib/nav';
     { v: 'tenant', label: '세입자 보증금을 돌려줘야 해요', desc: '지금 가진 집을 담보로' },
   ];
   const ORDER: Record<string, string[]> = {
-    buy: ['p', 'sido', 'cx', 'ty', 'price', 'hold', 'inc', 'debt', 'res'],
-    refi: ['p', 'sido', 'cx', 'ty', 'bal', 'rate', 'rem', 'own', 'inc', 'debt', 'res'],
+    buy: ['p', 'sido', 'cx', 'ty', 'price', 'hold', 'inc', 'debt', 'rt', 'res'],
+    refi: ['p', 'sido', 'cx', 'ty', 'bal', 'rate', 'rem', 'own', 'inc', 'debt', 'rt', 'res'],
     biz: ['p', 'sido', 'cx', 'ty', 'biz', 'age', 'mbal', 'rank', 'cm1', 'ten', 'tdep', 'amt', 'res'],
-    living: ['p', 'sido', 'cx', 'ty', 'mbal', 'amt', 'own', 'inc', 'debt', 'res'],
-    tenant: ['p', 'sido', 'cx', 'ty', 'dep', 'own', 'inc', 'debt', 'res'],
+    living: ['p', 'sido', 'cx', 'ty', 'mbal', 'amt', 'own', 'inc', 'debt', 'rt', 'res'],
+    tenant: ['p', 'sido', 'cx', 'ty', 'dep', 'own', 'inc', 'debt', 'rt', 'res'],
   };
   // 조건이 맞을 때만 묻는 단계 (사업자금: 기존 대출이 있으면 대환/후순위, 후순위면 채권최고액·세입자)
   const WHEN: Record<string, () => boolean> = {
@@ -198,7 +201,10 @@ import { url } from '../../lib/nav';
       case 'ten': h = head('이 집에 세입자가 있나요?') + opts([{ v: 'y', label: '예' }, { v: 'n', label: '아니요' }], 'ten') + '</div>'; break;
       case 'tdep': h = head('세입자 보증금은 얼마인가요?') + money('tdep', 100_000_000) + '</div>'; break;
       case 'inc': h = head('세전 연소득은 얼마인가요?', '부부 합산이 아니라 대출받을 사람 기준이에요.') + money('inc', 70_000_000) + '</div>'; break;
-      case 'debt': h = head('기존 대출의 1년 치 원금+이자는 얼마인가요?', '이 집에 있는 기존 대출도 포함해 주세요.') + money('debt', 0, '대출 없음') + '</div>'; break;
+      case 'debt': h = head(A.p === 'refi' ? '갈아탈 대출을 뺀 다른 대출의 1년 치 원금+이자는 얼마인가요?' : '기존 대출의 1년 치 원금+이자는 얼마인가요?',
+        A.p === 'refi' ? '지금 옮기려는 주택담보대출은 새 대출로 갚으니 넣지 마세요. 신용대출·자동차 할부 등 다른 대출만 넣어 주세요.'
+          : A.p === 'buy' ? '신용대출·자동차 할부 등 지금 갚고 있는 대출의 합계예요.' : '이 집에 있는 기존 대출도 포함해 주세요.') + money('debt', 0, A.p === 'refi' ? '다른 대출 없음' : '대출 없음') + '</div>'; break;
+      case 'rt': h = head('새 대출은 어떤 금리로 받을 생각인가요?', '소득 기준(DSR) 한도를 계산할 때 더하는 스트레스 금리가 금리 유형마다 달라요.') + opts(RATE_PLANS, 'rt') + '</div>'; break;
       case 'res': h = result(); break;
     }
     stage.innerHTML = h;
@@ -244,7 +250,11 @@ import { url } from '../../lib/nav';
       const ko = stage.querySelector<HTMLElement>('[data-ko]')!;
       const upd = () => { m.value = m.value.replace(/\D/g, ''); ko.textContent = m.value ? koreanAmount(Number(m.value)) : ''; };
       m.addEventListener('input', upd); upd();
-      const next = () => { if (!m.value) return; A[m.dataset.money!] = m.value; go(nextOf(step)); };
+      let editor: DebtEditor | null = null;
+      const warn = document.createElement('p');
+      warn.className = 'ck-err'; warn.setAttribute('role', 'alert');
+      if (m.dataset.money === 'debt') { editor = debtEditor(m, debts); ko.after(editor.el, warn); m.addEventListener('input', () => { warn.textContent = ''; }); }
+      const next = () => { warn.textContent = editor?.incomplete() ?? ''; if (!m.value || warn.textContent) return; A[m.dataset.money!] = m.value; go(nextOf(step)); };
       stage.querySelector('[data-next]')!.addEventListener('click', next);
       m.addEventListener('keydown', (e) => { if (e.key === 'Enter') next(); });
       stage.querySelector<HTMLButtonElement>('[data-alt]')?.addEventListener('click', (e) => { A[m.dataset.money!] = (e.currentTarget as HTMLElement).dataset.altv ?? '0'; go(nextOf(step)); });
@@ -256,7 +266,7 @@ import { url } from '../../lib/nav';
       stage.querySelector('[data-next]')!.addEventListener('click', next);
       n.addEventListener('keydown', (e) => { if (e.key === 'Enter') next(); });
     }
-    stage.querySelector('[data-restart]')?.addEventListener('click', () => { for (const k of Object.keys(A)) delete A[k]; hist.length = 0; step = 'p'; draw(-1); });
+    stage.querySelector('[data-restart]')?.addEventListener('click', () => { for (const k of Object.keys(A)) delete A[k]; Object.assign(debts, newDebtStore()); hist.length = 0; step = 'p'; draw(-1); });
   }
 
   function zoneOf(): 'reg' | 'non' {
@@ -275,6 +285,8 @@ import { url } from '../../lib/nav';
     const rate = stats?.mean ?? 4;
     const years = 30;
     const inc = Number(A.inc), debt = Number(A.debt);
+    const plan = ratePlan(A.rt);
+    let stUsed = 0, dsrCap = 40;
     const zoneTxt = zone === 'reg' ? '규제지역' : area_ === 'cap' ? '비규제 수도권' : '지방(비규제)';
     const rows: { n: string; v: number | null; w: string; key: string }[] = [];
     let limit = 0, binding = '', head2 = '';
@@ -284,21 +296,23 @@ import { url } from '../../lib/nav';
       const price = Number(A.price);
       const value = Math.min(price, kb);
       const rule = limitRule(reg, { zone, area: area_, holding: A.hold as Holding, sector: 'bank', price: kb }, today);
-      const r = calcLimit(rule, { price: value, income: inc, existingAnnual: debt, ratePct: rate, years });
+      const r = calcLimit(rule, { price: value, income: inc, existingAnnual: debt, ratePct: rate, years, stress: planStress(rule.stress, reg.stressShare, rule.strict, plan, years) });
       if (!r.ok) return head('계산할 수 없어요') + `<p class="ck-help">확인 중인 규제 값: ${r.missing.join(', ')}</p></div>`;
-      limit = r.limit; binding = r.binding;
+      limit = r.limit; binding = r.binding; stUsed = r.stress; dsrCap = rule.dsr ?? 40;
       rows.push({ key: 'LTV', n: `LTV ${rule.ltv}% 한도`, v: r.ltvAmount, w: `매매가와 시세 중 낮은 값 × ${rule.ltv}% · ${rule.why}` });
       if (rule.cap !== null) rows.push({ key: '주택가격별 한도', n: '주택가격별 한도', v: rule.cap, w: rule.capTxt });
-      rows.push({ key: 'DSR', n: `DSR ${rule.dsr}% 한도`, v: r.byDsr, w: `연소득 ${manwon(inc)} · 금리 ${rate}% + 스트레스 ${r.stress}%p · ${r.years}년 원리금균등` });
+      rows.push({ key: 'DSR', n: `DSR ${rule.dsr}% 한도`, v: r.byDsr, w: `연소득 ${manwon(inc)} · 금리 ${rate}% + 스트레스 ${r.stress}%p(${plan.short}) · ${r.years}년 원리금균등` });
       head2 = `${zoneTxt} · ${({ none: '무주택', first: '생애최초', cond: '1주택 처분조건', one: '1주택 추가', multi: '다주택' } as Record<string, string>)[A.hold]}`;
     } else {
       // 이미 가진 집을 담보로 (세입자 보증금 반환·생활자금·갈아타기)
       // 세입자 보증금 반환·생활자금: 생활안정자금 성격 → 10.15 주택가격별 한도 미적용(금융위 FAQ 3-1). 갈아타기(대환)의 주택가격별 한도 적용 여부는 확인 중.
       // LTV는 지역 기준, 규제지역 다주택은 확인 중
       const ltv = A.own === 'multi' && zone === 'reg' ? null : zone === 'reg' ? reg.ltv.noHome.regulated : reg.ltv.noHome.other;
-      const st = area_ === 'cap' || zone === 'reg' ? reg.stress.strict.value : reg.stress.local.value;
+      const own = limitRule(reg, { zone, area: area_, holding: 'none', sector: 'bank', price: kb }, today);   // 스트레스 금리(유효기간 확인)만 쓴다
+      const st = planStress(own.stress, reg.stressShare, own.strict, plan, years);
       const dsr = reg.dsrCap.bank;
       if (ltv === null || st === null || dsr === null) return head('이 조건은 아직 계산하지 않아요') + `<p class="ck-help">규제지역에 집이 2채 이상일 때의 기준은 확인 중이에요.</p>` + selBox() + `<div class="ck-actions"><button type="button" class="ck-alt" data-restart>처음부터 다시</button></div></div>`;
+      stUsed = st; dsrCap = dsr;
       const mbal = A.p === 'living' ? Number(A.mbal) : 0;
       const byLtv = Math.max(0, (kb * ltv) / 100 - mbal);
       const room = (inc * dsr) / 100 - debt;
@@ -310,7 +324,7 @@ import { url } from '../../lib/nav';
       binding = cap !== null && cap <= byLtv && cap <= byDsr ? 'cap' : byLtv <= byDsr ? 'LTV' : 'DSR';
       rows.push({ key: 'LTV', n: `LTV ${ltv}% 한도`, v: byLtv, w: `이 타입 시세 × ${ltv}%${mbal ? ` − 기존 담보대출 ${manwon(mbal)}` : ''} (${zoneTxt})` });
       if (cap !== null) rows.push({ key: 'cap', n: '주택가격별 한도', v: cap, w: capRule!.capTxt });
-      rows.push({ key: 'DSR', n: `DSR ${dsr}% 한도`, v: byDsr, w: `연소득 ${manwon(inc)} · 금리 ${rate}% + 스트레스 ${st}%p · ${years}년 원리금균등` });
+      rows.push({ key: 'DSR', n: `DSR ${dsr}% 한도`, v: byDsr, w: `연소득 ${manwon(inc)} · 금리 ${rate}% + 스트레스 ${st}%p(${plan.short}) · ${years}년 원리금균등` });
       head2 = `${zoneTxt} · ${A.own === 'multi' ? '2주택 이상' : '1주택'} · ${A.p === 'tenant' ? '세입자 보증금 반환' : A.p === 'living' ? '생활자금' : '갈아타기'}`;
     }
 
@@ -325,6 +339,10 @@ import { url } from '../../lib/nav';
         <div class="pv-gap">금리 ${old}% → 은행 평균 ${rate}%로 옮기면 월 납입 약 ${manwon(Math.abs(save))} ${save >= 0 ? '줄어요' : '늘어요'} (남은 ${A.rem}년 원리금균등 가정)
         <br><a href="${url(`tools/refinance/?balance=${bal}&oldRate=${old}&newRate=${rate}&years=${A.rem}`)}">중도상환수수료까지 넣어 손익 계산하기 →</a></div>`;
     }
+    // 필요한 금액을 빌렸을 때의 스트레스 DSR
+    const want = Number(A.p === 'tenant' ? A.dep : A.p === 'living' ? A.amt : A.p === 'refi' ? A.bal : 0);
+    const d = want > 0 ? dsrPct(inc, debt, want, rate + stUsed, years * 12) : null;
+    if (d !== null) gap += `<div class="pv-gap">${manwon(want)}을 빌리면 스트레스 DSR <span style="color:var(${Math.round(d * 10) / 10 > dsrCap ? '--up' : '--pri'})">${d.toFixed(1)}%</span> (기준 ${dsrCap}%)</div>`;
     return `<div class="ck-q"><h1 tabindex="-1">예상 최대 한도</h1></div>
       <div class="pv-res">
         <p class="lbl">${esc(c[1])} ${esc(t[0])}${t[2] ? ` (전용 ${t[2]}㎡)` : ''} · ${head2}</p>
@@ -338,7 +356,7 @@ import { url } from '../../lib/nav';
           <li>금리는 이번 달 공시된 은행 주담대 평균(${rate}%)으로 계산했어요. 실제 한도는 신용·소득 증빙·은행 심사에 따라 달라요.</li>
           ${A.p === 'tenant' || A.p === 'living' ? `<li>${A.p === 'tenant' ? '세입자 보증금 반환 대출' : '생활자금 대출'}은 생활안정자금 성격이라 주택가격별 한도(6억·4억·2억)는 적용하지 않았어요 (금융위 2025.10.15 FAQ 3-1). 수도권·규제지역 생활안정자금 연 1억 한도 적용 여부는 확인 중이에요.</li>` : ''}
           ${A.p === 'refi' ? '<li>갈아타기도 새 대출이라 LTV·DSR·주택가격별 한도 같은 가계대출 규제가 모두 적용돼요.</li>' : ''}
-          <li>규제 기준: ${esc(reg.sources.map((s) => s.date).join(' · '))} 발표 · ${reg.checkedAt} 확인</li>
+          <li>규제 기준: ${esc(reg.sources.map((s) => s.date).join(' · '))} 발표 · ${reg.checkedAt} 확인 (DSR·스트레스 금리는 ${regJson.dsrCheckedAt} 확인)</li>
         </ul>
         <div class="ck-actions"><button type="button" class="ck-alt" data-restart>처음부터 다시</button></div>
       </div>`;

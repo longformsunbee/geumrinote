@@ -102,7 +102,7 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
   import { initTool } from '../../scripts/tool-form';
   import { setCount } from '../../scripts/countup';
   import { limitRule, calcLimit, collateral, won, manwon, KB_LAND_URL, type Regulation, type Zone, type Area, type Holding, type Sector } from '../../lib/calc';
-  import { stressSharePct, debtAnnual, debtKind, dsrPct, RATE_TYPE_LABEL, type RateType, type DebtKind } from '../../lib/dsr';
+  import { stressSharePct, appliedStress, debtAnnual, debtKind, dsrPct, RATE_TYPE_LABEL, type RateType, type DebtKind } from '../../lib/dsr';
   import regJson from '../../data/regulation.json';
 
   const reg = regJson as Regulation;
@@ -124,7 +124,7 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
     q('[data-fixwrap]').hidden = !mixed || manual;
     const term = rule.maxYears ? Math.min(v.years as number, rule.maxYears) : (v.years as number);
     const share = stressSharePct(regJson.stressShare, rule.strict, rtype, v.fixy as number, term);
-    const autoStress = rule.stress === null ? null : Math.round(rule.stress * share * 10) / 1000;
+    const autoStress = appliedStress(rule.stress, share);
     if (!manual) stInput.value = autoStress === null ? '' : String(autoStress);
 
     // 기존 대출: 합계 또는 종류별

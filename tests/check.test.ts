@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { zoneOf, zoneText, flow, parseAnswers, isComplete, missing, toQuery, judgePolicy, policyCondOf, buyLimits, elapsedMonths, rateRows, avgStats, refiFor, ggOfSgg, ownLimits, jeonseLimit, QUESTIONS, type Answers } from '../src/lib/check';
+import { zoneOf, zoneText, flow, parseAnswers, isComplete, missing, toQuery, judgePolicy, policyCondOf, buyLimits, wantDsr, elapsedMonths, rateRows, avgStats, refiFor, ggOfSgg, ownLimits, jeonseLimit, QUESTIONS, type Answers } from '../src/lib/check';
 import { bankRates } from '../src/lib/data';
 import type { Regulation } from '../src/lib/calc';
 import regJson from '../src/data/regulation.json';
@@ -216,6 +216,23 @@ describe('갈아타기·생활자금 최종 한도 (2026-12-17)', () => {
     const [c] = ownLimits(reg, a, 5, today)!;
     expect(c.cap).not.toBeNull();
     expect(c.limit).toBeLessThanOrEqual(c.cap!);
+  });
+  it('금리 유형: 주기형은 스트레스 금리를 덜 더해 DSR 한도가 커지고, 답이 없으면 변동형과 같다', () => {
+    const q = { p: 'living', ht: 'apt', sido: 'incheon', price: '900000000', mbal: '0', own: 'one', inc: '60000000', debt: '0', amt: '50000000' };
+    const one = (rt?: string) => ownLimits(reg, parseAnswers(rt ? { ...q, rt } : q), 5, today)![0];
+    expect(isComplete(parseAnswers(q))).toBe(true);
+    expect([one().stress, one('var').stress, one('unk').stress]).toEqual([3, 3, 3]);
+    expect([one('mix5').stress, one('cyc5').stress, one('fix').stress]).toEqual([2.4, 1.2, 0]);
+    expect(one('cyc5').byDsr).toBeGreaterThan(one('var').byDsr);
+    expect(parseAnswers({ ...q, rt: 'zzz' }).rt).toBeUndefined();
+  });
+  it('매매 한도도 금리 유형을 반영하고 주소에 남는다', () => {
+    const a = parseAnswers({ p: 'buy', ht: 'apt', sido: 'busan', price: '900000000', kb: 'unk', date: 'none', hold: 'none', first: 'n', job: 'emp', inc: '60000000', joint: 'n', debt: '12750000', rt: 'cyc5', need: '300000000', yrs: '30', m: 'eq', pol: 'n' });
+    expect(isComplete(a)).toBe(true);
+    expect(toQuery(a)).toContain('rt=cyc5');
+    const [c] = buyLimits(reg, a, 5, today);
+    expect(c.result.ok && c.result.stress).toBe(0.225);
+    if (c.result.ok) expect(wantDsr(a, c.result.byDsr, 5, c.result.stress, 30)).toBeCloseTo(40, 6);
   });
   it('규제지역 2채 이상은 확인 중', () => {
     const a = parseAnswers({ p: 'living', ht: 'apt', sido: 'seoul', price: '900000000', mbal: '0', own: 'multi', inc: '60000000', debt: '0', amt: '50000000' });

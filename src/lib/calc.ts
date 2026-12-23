@@ -175,6 +175,8 @@ export interface Regulation {
     local: { value: number | null; validUntil: string | null; note: string };
   };
   maxTermYearsStrict: number | null;
+  /** 금리 유형별 스트레스 금리 반영 비율(%) — src/lib/dsr.ts */
+  stressShare: { strict: { mix: number[]; cyc: number[] }; local: { mix: number[]; cyc: number[] } };
 }
 
 export interface Rule {

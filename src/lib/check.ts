@@ -2,6 +2,7 @@
 // 원칙: 개인 식별 정보는 묻지 않는다 · 결과는 쿼리스트링만으로 복원 · 근거 데이터가 없는 숫자는 만들지 않는다.
 import policyJson from '../data/policy-loans.json';
 import { schedule, pmt, limitRule, calcLimit, refinance, collateral, KB_LAND_URL, type Collateral, type Method, type Holding, type Zone, type Area, type Exemption, type Regulation, type LimitResult, type Rule } from './calc';
+import { RATE_PLANS, ratePlan, planStress, dsrPct } from './dsr';
 import { TIER_IDS, type TierId, type Product } from './data';
 import { isDateStr, diffDays } from './timeline';
 import { OTHER_TYPES, OTHER_DETAILS, ALL_DETAILS, hasDetail, REG_ASK } from './bizloan';
@@ -147,6 +148,9 @@ const Q: Record<string, Question> = {
     options: [{ v: 'y', label: '예, 부부합산이에요' }, { v: 'n', label: '아니요, 본인 소득이에요' }] },
   debt: { id: 'debt', title: '기존 대출의 1년 치 원금+이자는 얼마인가요?', label: '기존 대출 연 원리금', kind: 'money', unit: '원', max: 10_000_000_000, def: 0,
     help: '신용대출·자동차 할부 등 지금 갚고 있는 대출의 합계입니다. 대략 넣어도 됩니다.', alt: { v: '0', label: '대출 없음' } },
+  // 금리 유형: 스트레스 금리를 몇 % 더하는지 정한다. 이 질문이 없던 때 만든 링크는 변동형으로 계산한다 (2026-12-24)
+  rt: { id: 'rt', title: '새 대출은 어떤 금리로 받을 생각인가요?', label: '금리 유형', kind: 'choice', skipIf: (a) => a.rt === undefined,
+    help: '소득 기준(DSR) 한도를 계산할 때 더하는 스트레스 금리가 금리 유형마다 달라요.', options: RATE_PLANS.map((p) => ({ v: p.v, label: p.label, desc: p.desc })) },
   need: { id: 'need', title: '필요한 대출금은 얼마인가요?', label: '필요한 대출금', kind: 'money', unit: '원', max: MONEY_MAX, def: 300_000_000,
     alt: { v: 'max', label: '잘 모르겠어요 (최대 한도 보기)' } },
   amt: { id: 'amt', title: '필요한 대출금은 얼마인가요?', label: '필요한 대출금', kind: 'money', unit: '원', max: MONEY_MAX, def: 100_000_000,
@@ -256,10 +260,10 @@ const isPolicyOn = (a: Answers) => a.pol === 'y';
 const isHouse = (a: Answers) => a.col === 'house';
 const isOther = (a: Answers) => a.col === 'other';
 const FLOW: Record<Purpose, (string | [string, (a: Answers) => boolean])[]> = {
-  buy: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'price', 'kb', 'date', 'hold', 'first', 'job', 'inc', 'joint', 'debt', 'need', 'yrs', 'm', 'pol',
+  buy: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'price', 'kb', 'date', 'hold', 'first', 'job', 'inc', 'joint', 'debt', 'rt', 'need', 'yrs', 'm', 'pol',
     ['mar', isPolicyOn], ['birth', isPolicyOn], ['kids', isPolicyOn]],
-  refi: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'bal', 'rate', 'rm', 'rem', 'ld', 'fee', 'ex', 'price', 'own', 'inc', 'odebt'],
-  living: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'price', 'mbal', 'own', 'inc', 'debt', 'amt'],
+  refi: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'bal', 'rate', 'rm', 'rem', 'ld', 'fee', 'ex', 'price', 'own', 'inc', 'odebt', 'rt'],
+  living: ['ht', 'sido', 'cx', 'ty', 'cxn', 'gg', 'price', 'mbal', 'own', 'inc', 'debt', 'rt', 'amt'],
   // 담보가 아파트·주택이면 기존 흐름, 그 밖의 부동산이면 종류·등기·소재지·시세·감정가를 묻는다
   biz: ['biz', 'age', 'col', ['ht', isHouse], ['ct', isOther], ['cd', isOther], ['cte', isOther], ['reg', isOther], 'sido', ['cx', isHouse], ['ty', isHouse], ['cxn', isHouse], ['sgg', isOther], ['gg', isHouse], ['pzg', isHouse], ['czg', isOther], 'pzi',
     ['addr', isOther], ['price', isHouse], ['mv', isOther], ['ap', isOther], 'mbal', 'rank', 'ln', 'cm1', 'lb1', 'cm2', 'lb2', 'cm3', 'lb3',
@@ -381,6 +385,9 @@ export function holdingOf(a: Answers): Holding {
   return 'multi';
 }
 export interface LimitCase { zone: Zone; rule: Rule; result: LimitResult; col: Collateral }
+/** 필요한 금액을 빌렸을 때의 스트레스 DSR(%). 금액을 정하지 않았으면 null */
+export const wantDsr = (a: Answers, want: number, ratePct: number, stress: number, years: number): number | null =>
+  want > 0 ? dsrPct(Number(a.inc), Number(a.p === 'refi' ? a.odebt : a.debt) || 0, want, ratePct + stress, Math.round(years * 12)) : null;
 /** 규제지역을 모르면 두 경우를 모두 계산한다 */
 export function buyLimits(reg: Regulation, a: Answers, ratePct: number, today: string): LimitCase[] {
   const zones: Zone[] = a.zone === 'reg' ? ['reg'] : a.zone === 'non' ? ['non'] : ['reg', 'non'];
@@ -389,7 +396,9 @@ export function buyLimits(reg: Regulation, a: Answers, ratePct: number, today: s
   const col = collateral(Number(a.price), a.kb && a.kb !== 'unk' ? Number(a.kb) : null);
   return zones.map((zone) => {
     const rule = limitRule(reg, { zone, area, holding: holdingOf(a), sector: 'bank', price: col.market }, today);
-    const result = calcLimit(rule, { price: col.value, income: Number(a.inc), existingAnnual: Number(a.debt), ratePct, years: Number(a.yrs) });
+    const yrs = rule.maxYears ? Math.min(Number(a.yrs), rule.maxYears) : Number(a.yrs);
+    const stress = planStress(rule.stress, reg.stressShare, rule.strict, ratePlan(a.rt), yrs);
+    const result = calcLimit(rule, { price: col.value, income: Number(a.inc), existingAnnual: Number(a.debt), ratePct, years: Number(a.yrs), stress });
     return { zone, rule, result, col };
   });
 }
@@ -414,11 +423,12 @@ export function ownLimits(reg: Regulation, a: Answers, ratePct: number, today: s
     const rule = limitRule(reg, { zone, area, holding: 'none', sector: 'bank', price }, today);
     const ltv = a.own === 'multi' && zone === 'reg' ? null : zone === 'reg' ? reg.ltv.noHome.regulated : reg.ltv.noHome.other;
     const cap = a.p === 'refi' ? rule.cap : null;
-    const base = { zone, ltv, cap, capTxt: a.p === 'refi' ? rule.capTxt : '', stress: rule.stress, dsr: rule.dsr, years, mbal };
-    if (ltv === null || rule.stress === null || rule.dsr === null) return { ...base, ok: false, byLtv: 0, byDsr: 0, limit: 0, binding: 'LTV' as const };
+    const stress = planStress(rule.stress, reg.stressShare, rule.strict, ratePlan(a.rt), years);
+    const base = { zone, ltv, cap, capTxt: a.p === 'refi' ? rule.capTxt : '', stress, dsr: rule.dsr, years, mbal };
+    if (ltv === null || stress === null || rule.dsr === null) return { ...base, ok: false, byLtv: 0, byDsr: 0, limit: 0, binding: 'LTV' as const };
     const byLtv = Math.max(0, (price * ltv) / 100 - mbal);
     const room = (Number(a.inc) * rule.dsr) / 100 - debt;
-    const byDsr = room > 0 ? room / (pmt(1, ratePct + rule.stress, years * 12) * 12) : 0;
+    const byDsr = room > 0 ? room / (pmt(1, ratePct + stress, years * 12) * 12) : 0;
     const limit = Math.max(0, Math.min(byLtv, byDsr, cap ?? Infinity));
     const binding = cap !== null && cap <= byLtv && cap <= byDsr ? '주택가격별 한도' as const : byLtv <= byDsr ? 'LTV' as const : 'DSR' as const;
     return { ...base, ok: true, byLtv, byDsr, limit, binding };
