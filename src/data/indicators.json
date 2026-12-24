@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-23",
+  "checkedAt": "2026-12-24",
   "items": [
     {
       "id": "base",
@@ -14,10 +14,10 @@
     {
       "id": "bankbond5",
       "name": "금융채 5년물",
-      "value": 3.897,
-      "change": 0.006,
-      "announcedAt": "2026-12-23",
-      "label": "12.23 은행채 AAA 시가평가",
+      "value": 3.877,
+      "change": -0.02,
+      "announcedAt": "2026-12-24",
+      "label": "12.24 은행채 AAA 시가평가",
       "source": "금융투자협회 채권정보센터 (금융채Ⅰ 은행채 무보증 AAA 5년, 민평 5사 평균)",
       "sourceUrl": "https://www.kofiabond.or.kr"
     },
