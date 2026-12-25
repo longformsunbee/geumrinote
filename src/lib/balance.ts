@@ -1,0 +1,102 @@
+// 신축 잔금대출: 입주자모집공고일(조합원은 관리처분인가일) 당시 규정으로 계산한다. 수치는 regulation.json 의 balance.
+// 공고 뒤 규제 시행일부터 전매(거래신고일)했으면 강화된 규정 → 공고일과 전매 신고일 중 늦은 날이 기준일.
+// 근거: 금융위 6·27 / 10·15 / 2026.6.30 FAQ 경과규정, 금융위 공고 제2026-362호(스트레스 DSR 단계별 경과규정).
+import { limitRule, manwon, type Holding, type Regulation, type Rule, type Sector } from './calc';
+
+export type BalRegion = 'g4' | 'seoul' | 'new26' | 'cap' | 'loc';
+export const BAL_REGIONS: { v: BalRegion; label: string }[] = [
+  { v: 'g4', label: '서울 강남·서초·송파·용산' },
+  { v: 'seoul', label: '서울 그 외 구 · 경기 규제지역' },
+  { v: 'new26', label: '화성 동탄 · 용인 기흥 · 구리' },
+  { v: 'cap', label: '그 외 경기 · 인천' },
+  { v: 'loc', label: '지방' },
+];
+export type BalKind = 'ann' | 'resale' | 'member';
+
+interface Stage {
+  until: string; name: string;
+  capBank: number; capNonBank: number; locBank: number; locNonBank: number;
+  /** 수도권에 3단계 반영 비율을 쓰나 (지방은 늘 2단계 비율) */
+  strictShare: boolean;
+  /** 혼합형·주기형 반영 비율을 원문에서 확인했나. 아니면 변동형처럼 모두 더한다 */
+  shareKnown: boolean;
+}
+export interface BalanceReg {
+  supportedFrom: string;
+  stages: Stage[];
+  noCapUntil: string;
+  flatCap: { until: string; cap: number };
+  regulatedLtvOld: { until: string; ltv: number };
+  firstHomeOld: { until: string; ltv: number; cap: number };
+  regulatedFrom: Record<BalRegion, string | null>;
+}
+
+export type Basis = { ok: true; date: string; by: 'ann' | 'resale' } | { ok: false; msg: string };
+
+/** 어느 날의 규정을 쓰나. 날짜는 "YYYY-MM-DD" */
+export function balanceBasis(b: BalanceReg, kind: BalKind, ann: string, resale: string, today: string): Basis {
+  const name = kind === 'member' ? '관리처분인가일' : '입주자모집공고일';
+  if (!ann) return { ok: false, msg: `${name}을 넣어 주세요.` };
+  if (ann > today) return { ok: false, msg: `${name}이 오늘보다 뒤입니다. 날짜를 확인해 주세요.` };
+  let date = ann, by: 'ann' | 'resale' = 'ann';
+  if (kind === 'resale') {
+    if (!resale) return { ok: false, msg: '전매 거래신고일을 넣어 주세요.' };
+    if (resale > today) return { ok: false, msg: '전매 거래신고일이 오늘보다 뒤입니다. 날짜를 확인해 주세요.' };
+    if (resale < ann) return { ok: false, msg: `전매 거래신고일이 ${name}보다 앞섭니다. 날짜를 확인해 주세요.` };
+    date = resale; by = 'resale';
+  }
+  if (date < b.supportedFrom) return { ok: false, msg: '2023년 1월 5일보다 앞선 기준일은 규제지역과 DSR 규정이 지금과 많이 달라 계산하지 않습니다. 은행에 확인해 주세요.' };
+  return { ok: true, date, by };
+}
+
+export interface BalanceRule extends Rule { strictShare: boolean; shareKnown: boolean; /** 총액 한도가 집값과 상관없는 금액인가 */ flatCap: boolean }
+
+export function balanceRule(
+  reg: Regulation, b: BalanceReg,
+  c: { region: BalRegion; holding: Holding; sector: Sector; price: number; basis: string }, today: string,
+): BalanceRule {
+  const from = b.regulatedFrom[c.region];
+  const regulated = from !== null && c.basis >= from;
+  const capital = c.region !== 'loc';
+  const now = limitRule(reg, { zone: regulated ? 'reg' : 'non', area: capital ? 'cap' : 'loc', holding: c.holding, sector: c.sector, price: c.price }, today);
+  const r: BalanceRule = { ...now, strictShare: now.strict, shareKnown: true, flatCap: false };
+
+  // 스트레스 금리: 기준일이 들어가는 단계 (마지막 단계 뒤는 지금 규정)
+  const st = b.stages.find((s) => c.basis <= s.until);
+  if (st) {
+    r.stress = capital ? (c.sector === 'bank' ? st.capBank : st.capNonBank) : (c.sector === 'bank' ? st.locBank : st.locNonBank);
+    r.stressNote = st.name;
+    r.strictShare = capital && st.strictShare;
+    r.shareKnown = st.shareKnown;
+  }
+
+  // 지금은 규제지역이지만 기준일에는 아니었던 곳
+  if (from !== null && !regulated && (c.holding === 'none' || c.holding === 'cond')) r.why = `기준일에는 규제지역이 아니어서 LTV ${r.ltv}%`;
+
+  const beforeJune = c.basis <= b.noCapUntil;
+  if (beforeJune && (c.holding === 'one' || c.holding === 'multi')) {
+    return { ...r, ltv: null, cap: null, capTxt: '', maxYears: null, why: '이 시기에 공고된 단지의 1주택 추가구입·다주택 LTV는 확인하지 못해 계산하지 않습니다. 은행에 확인해 주세요.' };
+  }
+  if (!capital) return r;
+
+  // 무주택·처분조건: 규제지역 LTV는 2025.9.7까지 50%
+  if (regulated && c.basis <= b.regulatedLtvOld.until && (c.holding === 'none' || c.holding === 'cond')) {
+    r.ltv = b.regulatedLtvOld.ltv;
+    r.why = `기준일 당시 규제지역 LTV ${r.ltv}%`;
+  }
+
+  if (beforeJune) {
+    r.cap = null; r.capTxt = ''; r.maxYears = null;
+    if (c.holding === 'first') {
+      // 생애최초 80%는 최대 6억원까지. 일반 LTV로 더 받을 수 있으면 일반 LTV로 본다
+      const f = b.firstHomeOld;
+      const plain = regulated ? b.regulatedLtvOld.ltv : (reg.ltv.noHome.other ?? 0);
+      if ((c.price * plain) / 100 > f.cap) { r.ltv = plain; r.why = `생애최초 ${f.ltv}%는 최대 ${manwon(f.cap)}이라, 더 많이 나오는 일반 LTV ${plain}%로 계산했습니다.`; }
+      else { r.ltv = f.ltv; r.cap = f.cap; r.flatCap = true; r.capTxt = `생애최초 ${f.ltv}%는 최대 ${manwon(f.cap)}`; r.why = `기준일 당시 생애최초 LTV ${f.ltv}%`; }
+    }
+  } else if (c.basis <= b.flatCap.until && r.ltv !== null && r.ltv > 0) {
+    r.cap = b.flatCap.cap; r.flatCap = true;
+    r.capTxt = `기준일 당시 수도권·규제지역 주택 구입 주담대는 최대 ${manwon(b.flatCap.cap)}`;
+  }
+  return r;
+}
