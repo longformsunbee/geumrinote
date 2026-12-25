@@ -295,12 +295,12 @@ import { url } from '../../lib/nav';
     if (A.p === 'buy') {
       const price = Number(A.price);
       const value = Math.min(price, kb);
-      const rule = limitRule(reg, { zone, area: area_, holding: A.hold as Holding, sector: 'bank', price: kb }, today);
+      const rule = limitRule(reg, { zone, area: area_, holding: A.hold as Holding, sector: 'bank', price: kb, value }, today);
       const r = calcLimit(rule, { price: value, income: inc, existingAnnual: debt, ratePct: rate, years, stress: planStress(rule.stress, reg.stressShare, rule.strict, plan, years) });
       if (!r.ok) return head('계산할 수 없어요') + `<p class="ck-help">확인 중인 규제 값: ${r.missing.join(', ')}</p></div>`;
       limit = r.limit; binding = r.binding; stUsed = r.stress; dsrCap = rule.dsr ?? 40;
       rows.push({ key: 'LTV', n: `LTV ${rule.ltv}% 한도`, v: r.ltvAmount, w: `매매가와 시세 중 낮은 값 × ${rule.ltv}% · ${rule.why}` });
-      if (rule.cap !== null) rows.push({ key: '주택가격별 한도', n: '주택가격별 한도', v: rule.cap, w: rule.capTxt });
+      if (rule.cap !== null) rows.push({ key: rule.capName, n: rule.capName, v: rule.cap, w: rule.capTxt });
       rows.push({ key: 'DSR', n: `DSR ${rule.dsr}% 한도`, v: r.byDsr, w: `연소득 ${manwon(inc)} · 금리 ${rate}% + 스트레스 ${r.stress}%p(${plan.short}) · ${r.years}년 원리금균등` });
       head2 = `${zoneTxt} · ${({ none: '무주택', first: '생애최초', cond: '1주택 처분조건', one: '1주택 추가', multi: '다주택' } as Record<string, string>)[A.hold]}`;
     } else {

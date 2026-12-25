@@ -8,9 +8,10 @@
     { "title": "금융위원회 규제지역 추가 지정 · 은행연합회 지방 스트레스 금리 2026.12.31까지 연장 발표", "date": "2026-06-30" },
     { "title": "금융위원회 가계부채 점검회의 (2027년 상반기 스트레스 DSR 운영방안, 지방 주담대 2단계 2027.6.30까지)", "date": "2026-12-10", "url": "https://fsc.go.kr/no010101/88341" }
   ],
+  "firstHomeCapSource": { "title": "은행업감독규정 별표6 제2호 바목 (생애최초 80%, 대출금액 6억원 이내)", "date": "2026-12-16", "checkedAt": "2026-12-25", "url": "https://www.law.go.kr/행정규칙/은행업감독규정" },
   "ltv": {
     "noHome": { "regulated": 40, "other": 70 },
-    "firstHome": { "strict": 70, "other": 80 },
+    "firstHome": { "strict": 70, "other": 80, "otherCap": 600000000 },
     "additional": { "strict": 0, "other": 60 }
   },
   "priceCaps": [

@@ -49,17 +49,17 @@ export function balanceBasis(b: BalanceReg, kind: BalKind, ann: string, resale: 
   return { ok: true, date, by };
 }
 
-export interface BalanceRule extends Rule { strictShare: boolean; shareKnown: boolean; /** 총액 한도가 집값과 상관없는 금액인가 */ flatCap: boolean }
+export interface BalanceRule extends Rule { strictShare: boolean; shareKnown: boolean; }
 
 export function balanceRule(
   reg: Regulation, b: BalanceReg,
-  c: { region: BalRegion; holding: Holding; sector: Sector; price: number; basis: string }, today: string,
+  c: { region: BalRegion; holding: Holding; sector: Sector; price: number; value?: number; basis: string }, today: string,
 ): BalanceRule {
   const from = b.regulatedFrom[c.region];
   const regulated = from !== null && c.basis >= from;
   const capital = c.region !== 'loc';
-  const now = limitRule(reg, { zone: regulated ? 'reg' : 'non', area: capital ? 'cap' : 'loc', holding: c.holding, sector: c.sector, price: c.price }, today);
-  const r: BalanceRule = { ...now, strictShare: now.strict, shareKnown: true, flatCap: false };
+  const now = limitRule(reg, { zone: regulated ? 'reg' : 'non', area: capital ? 'cap' : 'loc', holding: c.holding, sector: c.sector, price: c.price, value: c.value }, today);
+  const r: BalanceRule = { ...now, strictShare: now.strict, shareKnown: true };
 
   // 스트레스 금리: 기준일이 들어가는 단계 (마지막 단계 뒤는 지금 규정)
   const st = b.stages.find((s) => c.basis <= s.until);
@@ -91,11 +91,11 @@ export function balanceRule(
       // 생애최초 80%는 최대 6억원까지. 일반 LTV로 더 받을 수 있으면 일반 LTV로 본다
       const f = b.firstHomeOld;
       const plain = regulated ? b.regulatedLtvOld.ltv : (reg.ltv.noHome.other ?? 0);
-      if ((c.price * plain) / 100 > f.cap) { r.ltv = plain; r.why = `생애최초 ${f.ltv}%는 최대 ${manwon(f.cap)}이라, 더 많이 나오는 일반 LTV ${plain}%로 계산했습니다.`; }
-      else { r.ltv = f.ltv; r.cap = f.cap; r.flatCap = true; r.capTxt = `생애최초 ${f.ltv}%는 최대 ${manwon(f.cap)}`; r.why = `기준일 당시 생애최초 LTV ${f.ltv}%`; }
+      if (((c.value ?? c.price) * plain) / 100 > f.cap) { r.ltv = plain; r.why = `생애최초 ${f.ltv}%는 최대 ${manwon(f.cap)}이라, 더 많이 나오는 일반 LTV ${plain}%로 계산했습니다.`; }
+      else { r.ltv = f.ltv; r.cap = f.cap; r.capName = '총액 한도'; r.capTxt = `생애최초 ${f.ltv}%는 최대 ${manwon(f.cap)}`; r.why = `기준일 당시 생애최초 LTV ${f.ltv}%`; }
     }
   } else if (c.basis <= b.flatCap.until && r.ltv !== null && r.ltv > 0) {
-    r.cap = b.flatCap.cap; r.flatCap = true;
+    r.cap = b.flatCap.cap; r.capName = '총액 한도';
     r.capTxt = `기준일 당시 수도권·규제지역 주택 구입 주담대는 최대 ${manwon(b.flatCap.cap)}`;
   }
   return r;

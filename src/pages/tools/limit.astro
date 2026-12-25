@@ -111,7 +111,7 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
   <section class="tool-explain" aria-labelledby="ex-title">
     <h2 id="ex-title">적용한 규제와 출처</h2>
     <ul>
-      <li><b>LTV</b>: 무주택·처분조건 — 규제지역 {reg.ltv.noHome.regulated}% / 그 외 {reg.ltv.noHome.other}% · 생애최초 — 수도권·규제 {reg.ltv.firstHome.strict}% / 지방 {reg.ltv.firstHome.other}% · 추가 구입 — 수도권·규제 {reg.ltv.additional.strict}% / 지방 {reg.ltv.additional.other}%</li>
+      <li><b>LTV</b>: 무주택·처분조건 — 규제지역 {reg.ltv.noHome.regulated}% / 그 외 {reg.ltv.noHome.other}% · 생애최초 — 수도권·규제 {reg.ltv.firstHome.strict}% / 지방 {reg.ltv.firstHome.other}%(최대 6억원, <a href={reg.firstHomeCapSource.url} target="_blank" rel="noopener">은행업감독규정 별표6</a>) · 추가 구입 — 수도권·규제 {reg.ltv.additional.strict}% / 지방 {reg.ltv.additional.other}%</li>
       <li><b>수도권·규제지역 주택가격별 한도</b>: 15억원 이하 6억원 · 15억~25억원 4억원 · 25억원 초과 2억원, 만기 최장 {reg.maxTermYearsStrict}년</li>
       <li><b>DSR 상한</b>: 은행 {reg.dsrCap.bank}% · 2금융 {reg.dsrCap.nonBank}%</li>
       <li><b>스트레스 금리</b>: 수도권·규제지역 {reg.stress.strict.value}%p ({reg.stress.strict.note}) · 지방 {reg.stress.local.value}%p ({reg.stress.local.note}). 유효기간이 지나면 새 발표를 확인할 때까지 "확인 중"으로 표시합니다.</li>
@@ -158,9 +158,9 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
     q('[data-annhint]').textContent = kind === 'member' ? '재건축·재개발 조합원은 관리처분인가일이 기준입니다. 조합에서 확인할 수 있습니다.' : '청약홈 공고문 첫 장에 있습니다. 공고가 없었던 단지는 착공신고일을 넣으세요.';
     q('[data-breghint]').textContent = REGION_HINT[v.breg as string] ?? '';
     const basis = bal ? balanceBasis(regJson.balance, kind, v.ann as string, v.rsd as string, today) : null;
-    const balOf = (date: string) => balanceRule(reg, regJson.balance, { region: v.breg as BalRegion, holding: v.holding as Holding, sector: v.sector as Sector, price: col.market, basis: date }, today);
+    const balOf = (date: string) => balanceRule(reg, regJson.balance, { region: v.breg as BalRegion, holding: v.holding as Holding, sector: v.sector as Sector, price: col.market, value: col.value, basis: date }, today);
     const balRule = bal ? balOf(basis?.ok ? basis.date : today) : null;
-    const rule = balRule ?? limitRule(reg, { zone: v.zone as Zone, area: v.area as Area, holding: v.holding as Holding, sector: v.sector as Sector, price: col.market }, today);
+    const rule = balRule ?? limitRule(reg, { zone: v.zone as Zone, area: v.area as Area, holding: v.holding as Holding, sector: v.sector as Sector, price: col.market, value: col.value }, today);
     const manual = v.stmode === 'manual';
     stInput.readOnly = !manual;
     stInput.closest('.box')?.classList.toggle('auto', !manual);
@@ -259,7 +259,8 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
     $('stats').innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     const tips: Record<string, string> = {
       LTV: rule.ltv === 0 ? '이 조건에서는 주택 구입 목적 주담대를 받을 수 없습니다. 기존 주택을 6개월 안에 처분하는 조건이면 무주택자와 같은 LTV가 적용됩니다.' : 'LTV는 지역·주택 수·생애최초 여부에 따라 달라집니다.',
-      '주택가격별 한도': balRule?.flatCap ? 'LTV와 별도로 대출 총액 상한이 있습니다.' : '수도권·규제지역은 LTV와 별도로 주택 가격에 따라 대출 총액 상한이 있습니다.',
+      '주택가격별 한도': '수도권·규제지역은 LTV와 별도로 주택 가격에 따라 대출 총액 상한이 있습니다.',
+      '총액 한도': 'LTV와 별도로 대출 총액 상한이 있습니다.',
       DSR: '대출 기간을 늘리거나 기존 대출을 줄이면 DSR 한도가 올라갑니다.' + (rule.dsr === 40 ? ' 2금융권은 DSR 50%까지 가능하지만 금리가 높습니다.' : ''),
     };
     $('why').className = 'why';
@@ -269,7 +270,7 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
     if (need.length) $('why').className = 'why warn';
     $('why').innerHTML = (need.length ? `<p><b>${need.join(', ')}의 빈칸을 채워 주세요.</b> 지금은 그 대출을 빼고 계산해 한도가 실제보다 크게 나옵니다.</p>` : '') + balTxt + wantTxt
       + (detail && want > 0 && !need.length && want + debtBalance <= 1e8 ? '<p>대출을 모두 합쳐 1억원 이하라 개인별 DSR 규제 대상이 아닐 수 있습니다. 이때는 금융회사 자체 기준을 따릅니다.</p>' : '')
-      + `<p><b>한도를 정한 규제: ${balRule?.flatCap && r.binding === '주택가격별 한도' ? '총액 한도' : r.binding}</b> — ${tips[r.binding]}</p><p>${rule.why}${rule.capTxt ? ` · ${rule.capTxt}` : ''}</p>`
+      + `<p><b>한도를 정한 규제: ${r.binding}</b> — ${tips[r.binding]}</p><p>${rule.why}${rule.capTxt ? ` · ${rule.capTxt}` : ''}</p>`
       + (rule.maxYears && (v.years as number) > rule.maxYears ? `<p>수도권·규제지역 주담대는 만기가 최장 ${rule.maxYears}년이라 ${rule.maxYears}년으로 계산했습니다.</p>` : '')
       + (col.kbKnown
         ? (col.basis === 'kb' ? `<p>KB시세(${manwon(col.market)})가 주택 가격보다 낮아 KB시세를 담보 가격으로 계산했습니다.</p>` : '')

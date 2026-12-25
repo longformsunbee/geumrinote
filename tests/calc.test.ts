@@ -85,6 +85,8 @@ function legacyLimit(z: Zone, a: Area, h: Holding, b: Sector, price: number, inc
   else if (h === 'first') ltv = strict ? 70 : 80;
   else ltv = strict ? 0 : 60;
   let cap = Infinity;
+  // 옛 사이트에 없던 규정: 지방 생애최초 80%는 최대 6억원, 일반 70%가 더 크면 70% (은행업감독규정 별표6)
+  if (h === 'first' && !strict) { if (price * 0.7 > 6e8) ltv = 70; else cap = 6e8; }
   if (strict && ltv > 0) cap = price <= 15e8 ? 6e8 : price <= 25e8 ? 4e8 : 2e8;
   const dsr = b === 'bank' ? 40 : 50, st = strict ? 3 : 0.75, maxY = strict ? 30 : null;
   const y = maxY ? Math.min(yIn, maxY) : yIn, n = Math.round(y * 12);
@@ -116,6 +118,15 @@ describe('한도: 옛 사이트와 결과 동일', () => {
         count++;
       }
     expect(count).toBe(1800);
+  });
+  it('지방 생애최초: 7.5억까지 80%, 그 위는 6억, 70%가 6억을 넘으면 70%', () => {
+    const f = (price: number, value = price) => {
+      const rule = limitRule(reg, { zone: 'non', area: 'loc', holding: 'first', sector: 'bank', price, value }, today);
+      const r = calcLimit(rule, { price: value, income: 10e8, existingAnnual: 0, ratePct: 4, years: 30 });
+      return r.ok ? [Math.round(r.limit), r.binding] : [];
+    };
+    expect([7e8, 7.5e8, 8e8, 9e8, 10e8].map((p) => f(p))).toEqual([[5.6e8, 'LTV'], [6e8, 'LTV'], [6e8, '총액 한도'], [6.3e8, 'LTV'], [7e8, 'LTV']]);
+    expect(f(10e8, 7e8)).toEqual([5.6e8, 'LTV']); // 시세 10억, 매매가 7억 → 매매가 기준
   });
   it('지방 스트레스 금리는 2027-06-30 이후 "확인 중" → 계산 안 함', () => {
     const rule = limitRule(reg, { zone: 'non', area: 'loc', holding: 'none', sector: 'bank', price: 3e8 }, '2027-07-01');

@@ -165,7 +165,8 @@ export interface Regulation {
   sources: { title: string; date: string; url?: string }[];
   ltv: {
     noHome: { regulated: number | null; other: number | null };
-    firstHome: { strict: number | null; other: number | null };
+    /** otherCap: 지방 생애최초 80%로 빌릴 수 있는 최대 금액 (은행업감독규정 별표6 제2호 바목) */
+    firstHome: { strict: number | null; other: number | null; otherCap: number | null };
     additional: { strict: number | null; other: number | null };
   };
   priceCaps: { maxPrice: number | null; cap: number | null }[];
@@ -179,11 +180,15 @@ export interface Regulation {
   stressShare: { strict: { mix: number[]; cyc: number[] }; local: { mix: number[]; cyc: number[] } };
 }
 
+/** 집값 구간에 따라 다른 한도 / 집값과 상관없이 정해진 한도 */
+export type CapName = '주택가격별 한도' | '총액 한도';
+
 export interface Rule {
   ltv: number | null;
   why: string;
   cap: number | null;      // 주택가격별 대출 총액 상한(없으면 null)
   capTxt: string;
+  capName: CapName;
   dsr: number | null;
   stress: number | null;
   stressNote: string;
@@ -195,8 +200,9 @@ export interface Rule {
 const valid = (v: { value: number | null; validUntil: string | null }, today: string) =>
   v.validUntil && today > v.validUntil ? null : v.value;
 
-/** 조건 → 적용 규제값 (legacy limitRule()과 같은 결과) */
-export function limitRule(reg: Regulation, c: { zone: Zone; area: Area; holding: Holding; sector: Sector; price: number }, today: string): Rule {
+/** 조건 → 적용 규제값 (legacy limitRule()과 같은 결과, 지방 생애최초 6억원만 2026-12-25 추가).
+    price = 가격 구간을 나누는 시가, value = LTV를 곱할 담보 가치(생략하면 price) */
+export function limitRule(reg: Regulation, c: { zone: Zone; area: Area; holding: Holding; sector: Sector; price: number; value?: number }, today: string): Rule {
   const regulated = c.zone === 'reg';
   const strict = regulated || c.area === 'cap';
   const h = c.holding;
@@ -214,7 +220,15 @@ export function limitRule(reg: Regulation, c: { zone: Zone; area: Area; holding:
       ? (ltv === 0 ? `수도권·규제지역에서 ${who}의 추가 주택 구입 주담대는 금지(LTV 0%)` : `수도권·규제지역 ${who} LTV ${ltv ?? '확인 중'}`)
       : `지방 비규제지역 ${h === 'multi' ? '다주택자' : '1주택자 추가 구입'} LTV ${ltv ?? '확인 중'}${ltv === null ? '' : '%'}`;
   }
-  let cap: number | null = null, capTxt = '';
+  let cap: number | null = null, capTxt = '', capName: CapName = '주택가격별 한도';
+  // 지방 생애최초 80%는 최대 6억원. 일반 LTV(70%)로 6억원보다 더 나오면 일반 LTV로 본다
+  const fcap = reg.ltv.firstHome.otherCap, plain = reg.ltv.noHome.other;
+  if (h === 'first' && !strict && ltv !== null && fcap !== null) {
+    if (plain !== null && ((c.value ?? c.price) * plain) / 100 > fcap) {
+      why = `생애최초 LTV ${ltv}%는 최대 ${manwon(fcap)}이라, 더 많이 나오는 일반 LTV ${plain}%로 계산했습니다.`;
+      ltv = plain;
+    } else { cap = fcap; capName = '총액 한도'; capTxt = `생애최초 LTV ${ltv}%는 최대 ${manwon(fcap)}`; }
+  }
   if (strict && ltv !== null && ltv > 0) {
     const row = reg.priceCaps.find((p) => p.maxPrice === null || c.price <= p.maxPrice);
     const idx = row ? reg.priceCaps.indexOf(row) : -1;
@@ -228,7 +242,7 @@ export function limitRule(reg: Regulation, c: { zone: Zone; area: Area; holding:
   const st = strict ? reg.stress.strict : reg.stress.local;
   const stress = valid(st, today);
   return {
-    ltv, why, cap, capTxt,
+    ltv, why, cap, capTxt, capName,
     dsr: c.sector === 'bank' ? reg.dsrCap.bank : reg.dsrCap.nonBank,
     stress, stressNote: st.note,
     maxYears: strict ? reg.maxTermYearsStrict : null,
@@ -251,7 +265,7 @@ export type LimitResult =
   | {
       ok: true; years: number; n: number;
       ltvAmount: number; byLtv: number; byDsr: number; limit: number; monthly: number;
-      binding: 'LTV' | '주택가격별 한도' | 'DSR'; stress: number;
+      binding: 'LTV' | CapName | 'DSR'; stress: number;
     };
 
 export function calcLimit(rule: Rule, i: LimitInput): LimitResult {
@@ -270,7 +284,7 @@ export function calcLimit(rule: Rule, i: LimitInput): LimitResult {
   const f = pmt(1, i.ratePct + stress, n) * 12;
   const byDsr = room > 0 ? room / f : 0;
   const limit = Math.max(0, Math.min(byLtv, byDsr));
-  const binding = rule.ltv === 0 ? 'LTV' : byLtv <= byDsr ? (rule.cap !== null && ltvAmount > rule.cap ? '주택가격별 한도' : 'LTV') : 'DSR';
+  const binding = rule.ltv === 0 ? 'LTV' : byLtv <= byDsr ? (rule.cap !== null && ltvAmount > rule.cap ? rule.capName : 'LTV') : 'DSR';
   return { ok: true, years, n, ltvAmount, byLtv, byDsr, limit, monthly: pmt(limit, i.ratePct, n), binding, stress };
 }
 

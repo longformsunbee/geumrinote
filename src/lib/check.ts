@@ -395,7 +395,7 @@ export function buyLimits(reg: Regulation, a: Answers, ratePct: number, today: s
   // 담보 가치 = 주택 가격과 KB시세 중 낮은 값 (KB시세를 모르면 주택 가격)
   const col = collateral(Number(a.price), a.kb && a.kb !== 'unk' ? Number(a.kb) : null);
   return zones.map((zone) => {
-    const rule = limitRule(reg, { zone, area, holding: holdingOf(a), sector: 'bank', price: col.market }, today);
+    const rule = limitRule(reg, { zone, area, holding: holdingOf(a), sector: 'bank', price: col.market, value: col.value }, today);
     const yrs = rule.maxYears ? Math.min(Number(a.yrs), rule.maxYears) : Number(a.yrs);
     const stress = planStress(rule.stress, reg.stressShare, rule.strict, ratePlan(a.rt), yrs);
     const result = calcLimit(rule, { price: col.value, income: Number(a.inc), existingAnnual: Number(a.debt), ratePct, years: Number(a.yrs), stress });
