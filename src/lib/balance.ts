@@ -1,6 +1,7 @@
 // 신축 잔금대출: 입주자모집공고일(조합원은 관리처분인가일) 당시 규정으로 계산한다. 수치는 regulation.json 의 balance.
 // 공고 뒤 규제 시행일부터 전매(거래신고일)했으면 강화된 규정 → 공고일과 전매 신고일 중 늦은 날이 기준일.
 // 근거: 금융위 6·27 / 10·15 / 2026.6.30 FAQ 경과규정, 금융위 공고 제2026-362호(스트레스 DSR 단계별 경과규정).
+import { isDateStr } from './timeline';
 import { limitRule, manwon, SELL_PROOF, type Holding, type Regulation, type Rule, type Sector } from './calc';
 
 export type BalRegion = 'g4' | 'seoul' | 'new26' | 'cap' | 'loc';
@@ -11,7 +12,7 @@ export const BAL_REGIONS: { v: BalRegion; label: string }[] = [
   { v: 'cap', label: '그 외 경기 · 인천' },
   { v: 'loc', label: '지방' },
 ];
-export type BalKind = 'ann' | 'resale' | 'member';
+export type BalKind = 'ann' | 'resale' | 'member' | 'mresale';
 
 interface Stage {
   until: string; name: string;
@@ -35,21 +36,36 @@ export interface BalanceReg {
   regulatedFrom: Record<BalRegion, string | null>;
 }
 
-export type Basis = { ok: true; date: string; by: 'ann' | 'resale' } | { ok: false; msg: string };
+export type Basis = { ok: true; date: string; by: 'ann' | 'resale' } | { ok: false; msg: string; /** 너무 오래돼 한도는 계산하지 않지만 스트레스 금리는 알 수 있는 날짜 */ old?: string };
+
+/** 직접 넣은 날짜: 20250510 · 2025.5.10 · 2025-05-10 · 2025년 5월 10일 → "2025-05-10". 아니면 null */
+export function parseDateText(s: string): string | null {
+  const t = s.trim();
+  const m = /^(\d{4})(\d{2})(\d{2})$/.exec(t) ?? /^(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/.exec(t);
+  if (!m) return null;
+  const d = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  return isDateStr(d) ? d : null;
+}
+
+/** 기준일이 들어가는 스트레스 DSR 단계. 마지막 단계 뒤(지금 규정)면 null */
+export const stageOf = (b: BalanceReg, basis: string) => b.stages.find((s) => basis <= s.until) ?? null;
+export const stageStress = (s: Stage, capital: boolean, sector: Sector) =>
+  capital ? (sector === 'bank' ? s.capBank : s.capNonBank) : (sector === 'bank' ? s.locBank : s.locNonBank);
 
 /** 어느 날의 규정을 쓰나. 날짜는 "YYYY-MM-DD" */
 export function balanceBasis(b: BalanceReg, kind: BalKind, ann: string, resale: string, today: string): Basis {
-  const name = kind === 'member' ? '관리처분인가일' : '입주자모집공고일';
+  const member = kind === 'member' || kind === 'mresale';
+  const name = member ? '관리처분인가일' : '입주자모집공고일';
   if (!ann) return { ok: false, msg: `${name}을 넣어 주세요.` };
   if (ann > today) return { ok: false, msg: `${name}이 오늘보다 뒤입니다. 날짜를 확인해 주세요.` };
   let date = ann, by: 'ann' | 'resale' = 'ann';
-  if (kind === 'resale') {
+  if (kind === 'resale' || kind === 'mresale') {
     if (!resale) return { ok: false, msg: '전매 거래신고일을 넣어 주세요.' };
     if (resale > today) return { ok: false, msg: '전매 거래신고일이 오늘보다 뒤입니다. 날짜를 확인해 주세요.' };
     if (resale < ann) return { ok: false, msg: `전매 거래신고일이 ${name}보다 앞섭니다. 날짜를 확인해 주세요.` };
     date = resale; by = 'resale';
   }
-  if (date < b.supportedFrom) return { ok: false, msg: '2023년 1월 5일보다 앞선 기준일은 규제지역과 DSR 규정이 지금과 많이 달라 계산하지 않습니다. 은행에 확인해 주세요.' };
+  if (date < b.supportedFrom) return { ok: false, msg: '2023년 1월 5일보다 앞선 기준일은 규제지역과 DSR 규정이 지금과 많이 달라 계산하지 않습니다. 은행에 확인해 주세요.', old: date };
   return { ok: true, date, by };
 }
 
@@ -66,9 +82,9 @@ export function balanceRule(
   const r: BalanceRule = { ...now, strictShare: now.strict, shareKnown: true, regulated };
 
   // 스트레스 금리: 기준일이 들어가는 단계 (마지막 단계 뒤는 지금 규정)
-  const st = b.stages.find((s) => c.basis <= s.until);
+  const st = stageOf(b, c.basis);
   if (st) {
-    r.stress = capital ? (c.sector === 'bank' ? st.capBank : st.capNonBank) : (c.sector === 'bank' ? st.locBank : st.locNonBank);
+    r.stress = stageStress(st, capital, c.sector);
     r.stressNote = st.name;
     r.strictShare = capital && st.strictShare;
     r.shareKnown = st.shareKnown;

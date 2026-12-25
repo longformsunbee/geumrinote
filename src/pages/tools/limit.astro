@@ -4,6 +4,7 @@
 import ToolShell from '../../components/tools/ToolShell.astro';
 import Field from '../../components/tools/Field.astro';
 import Seg from '../../components/tools/Seg.astro';
+import DateField from '../../components/tools/DateField.astro';
 import SourceStamp from '../../components/SourceStamp.astro';
 import { MONEY_CHIPS, YEAR_CHIPS } from '../../lib/tool-chips';
 import { fmtDateDot, fmtDateKo } from '../../lib/data';
@@ -18,17 +19,11 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
   <Fragment slot="form">
     <Seg id="mode" legend="어떤 대출인가요" value="buy" options={[{ value: 'buy', label: '일반 구입' }, { value: 'bal', label: '신축 잔금대출' }]} />
     <div class="balbox" data-bal hidden>
-      <p class="hint">새 아파트 잔금대출은 지금 규정이 아니라 공고일 당시 규정으로 심사합니다.</p>
-      <Seg id="bkind" legend="분양 구분" value="ann" options={[{ value: 'ann', label: '일반분양 (당첨)' }, { value: 'resale', label: '전매로 샀어요' }, { value: 'member', label: '조합원' }]} />
-      <div class="fld">
-        <label for="ann" data-annlabel>입주자모집공고일</label>
-        <div class="box"><input id="ann" name="ann" type="date" data-key="ann" data-kind="date" data-default="" autocomplete="off" aria-describedby="ann-hint" /></div>
-        <p class="hint" id="ann-hint" data-annhint>청약홈 공고문 첫 장에 있습니다. 공고가 없었던 단지는 착공신고일을 넣으세요.</p>
-      </div>
-      <div class="fld" data-resale hidden>
-        <label for="rsd">전매 거래신고일</label>
-        <div class="box"><input id="rsd" name="rsd" type="date" data-key="rsd" data-kind="date" data-default="" autocomplete="off" aria-describedby="rsd-hint" /></div>
-        <p class="hint" id="rsd-hint">분양권·입주권 거래를 신고한 날입니다. 공고 뒤 규제가 시작되고 나서 신고했다면 강화된 규정이 적용됩니다.</p>
+      <p class="hint">새 아파트 잔금대출은 지금 규정이 아니라 공고일(조합원은 관리처분인가일) 당시 규정으로 심사합니다. 스트레스 금리도 그 날짜에 맞춰 달라집니다.</p>
+      <Seg id="bkind" legend="분양 구분" value="ann" options={[{ value: 'ann', label: '일반분양 (당첨)' }, { value: 'member', label: '조합원' }, { value: 'resale', label: '분양권을 샀어요' }, { value: 'mresale', label: '입주권을 샀어요' }]} />
+      <DateField id="ann" label="입주자모집공고일" hint="청약홈 공고문 첫 장에 있습니다. 공고가 없었던 단지는 착공신고일을 넣으세요." />
+      <div data-resale hidden>
+        <DateField id="rsd" label="전매 거래신고일" hint="분양권·입주권 거래를 신고한 날입니다. 이 날짜의 규정이 적용됩니다." />
       </div>
       <div class="fld">
         <label for="breg">아파트 위치</label>
@@ -39,6 +34,7 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
         </div>
         <p class="hint" id="breg-hint" data-breghint></p>
       </div>
+      <div class="ststage" data-ststage aria-live="polite"></div>
     </div>
     <div class="row2" data-buyonly>
       <Seg id="zone" legend="규제지역 여부" value="non" options={[{ value: 'reg', label: '규제지역' }, { value: 'non', label: '비규제지역' }]} />
@@ -101,7 +97,7 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
     </div>
     <Seg id="stmode" legend="스트레스 금리" value="auto" options={[{ value: 'auto', label: '규제값 자동' }, { value: 'manual', label: '직접 입력' }]} />
     <Field id="st" label="스트레스 금리 가산" kind="decimal" value={3} unit="%p" max={10}
-      hint="지역과 금리 유형에 맞춰 자동으로 정해집니다. '직접 입력'을 고르면 넣은 값을 그대로 씁니다." />
+      hint="지역과 금리 유형에 맞춰 자동으로 정해집니다. '직접 입력'을 고르면 넣은 값을 그대로 씁니다. 신축 잔금대출은 위에서 고른 날짜의 값으로 정해집니다." />
   </Fragment>
 
   <Fragment slot="result">
@@ -136,7 +132,7 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
   import { setCount } from '../../scripts/countup';
   import { limitRule, calcLimit, collateral, won, manwon, KB_LAND_URL, type Regulation, type Zone, type Area, type Holding, type Sector, type Rule } from '../../lib/calc';
   import { stressSharePct, appliedStress, debtAnnual, debtKind, dsrPct, RATE_TYPE_LABEL, type RateType, type DebtKind } from '../../lib/dsr';
-  import { balanceBasis, balanceRule, type BalKind, type BalRegion, type BalanceRule } from '../../lib/balance';
+  import { balanceBasis, balanceRule, parseDateText, stageOf, stageStress, type BalKind, type BalRegion, type BalanceRule } from '../../lib/balance';
   import regJson from '../../data/regulation.json';
 
   const reg = regJson as Regulation;
@@ -155,19 +151,54 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
   const d = new Date();
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+  // 날짜 칸: 글자로 넣으면 달력 값에, 달력에서 고르면 글자 칸에 맞춘다
+  const texts = [...document.querySelectorAll<HTMLInputElement>('[data-datetext]')];
+  const dateOf = (t: HTMLInputElement) => document.getElementById(t.dataset.datetext!) as HTMLInputElement;
+  const bad = new Set<HTMLInputElement>();
+  const mark = (t: HTMLInputElement, on: boolean) => { if (on) bad.add(t); else bad.delete(t); t.setAttribute('aria-invalid', String(on)); };
+  texts.forEach((t) => {
+    const cal = dateOf(t);
+    t.addEventListener('input', () => { const p = parseDateText(t.value); cal.value = p ?? ''; mark(t, !p && t.value.trim() !== ''); });
+    t.addEventListener('blur', () => { if (cal.value) t.value = cal.value.replaceAll('-', '.'); });
+    cal.addEventListener('input', () => mark(t, false));
+    cal.addEventListener('click', () => { try { cal.showPicker(); } catch { /* 지원하지 않으면 브라우저 기본 동작 */ } });
+  });
+  document.querySelector('[data-reset]')?.addEventListener('click', () => texts.forEach((t) => mark(t, false)));
+
   initTool((v) => {
+    texts.forEach((t) => { if (document.activeElement !== t && !bad.has(t)) t.value = dateOf(t).value.replaceAll('-', '.'); });
     const bal = v.mode === 'bal', kind = v.bkind as BalKind;
     const col = collateral(v.price as number, bal ? 0 : (v.kb as number));
     q('[data-bal]').hidden = !bal;
     document.querySelectorAll<HTMLElement>('[data-buyonly]').forEach((el) => { el.hidden = bal; });
     q('label[for="price"]').textContent = bal ? '분양가 또는 감정가' : '주택 가격 (매매가·분양가)';
     document.querySelectorAll<HTMLElement>('[data-newhint]').forEach((el) => { el.hidden = !bal; });
-    q('[data-resale]').hidden = kind !== 'resale';
-    q('[data-annlabel]').textContent = kind === 'member' ? '관리처분인가일' : '입주자모집공고일';
-    q('[data-annhint]').textContent = kind === 'member' ? '재건축·재개발 조합원은 관리처분인가일이 기준입니다. 조합에서 확인할 수 있습니다.' : '청약홈 공고문 첫 장에 있습니다. 공고가 없었던 단지는 착공신고일을 넣으세요.';
+    const member = kind === 'member' || kind === 'mresale';
+    q('[data-resale]').hidden = kind !== 'resale' && kind !== 'mresale';
+    q('label[for="ann-t"]').textContent = member ? '관리처분인가일' : '입주자모집공고일';
+    document.getElementById('ann')!.setAttribute('aria-label', `${member ? '관리처분인가일' : '입주자모집공고일'} 달력에서 고르기`);
+    q('#ann-hint').textContent = member ? '재건축·재개발 조합원은 관리처분인가일이 기준입니다. 조합에서 확인할 수 있습니다.' : '청약홈 공고문 첫 장에 있습니다. 공고가 없었던 단지는 착공신고일을 넣으세요.';
     q('[data-breghint]').textContent = REGION_HINT[v.breg as string] ?? '';
     const basis = bal ? balanceBasis(regJson.balance, kind, v.ann as string, v.rsd as string, today) : null;
+    if (basis && !basis.ok) { const t = texts.find((x) => bad.has(x) && x.offsetParent !== null); if (t) basis.msg = '날짜를 20250510 또는 2025.5.10처럼 넣어 주세요.'; }
     const holding = v.holding as Holding;
+    // 고른 날짜에 적용되는 스트레스 금리를 바로 아래에 보여 준다 (단계별 표, 해당 줄 강조)
+    if (bal) {
+      const B = regJson.balance, capital = v.breg !== 'loc', bank = v.sector === 'bank';
+      const day = basis?.ok ? basis.date : basis?.old ?? '';
+      const cur = day ? stageOf(B, day) : null;
+      const zone = capital ? reg.stress.strict : reg.stress.local;
+      const nowSt = zone.validUntil && today > zone.validUntil ? null : zone.value;
+      const dot = (s: string) => s.replaceAll('-', '.');
+      const word = kind === 'resale' || kind === 'mresale' ? '거래신고일' : member ? '관리처분인가일' : '모집공고일';
+      const val = day ? (cur ? stageStress(cur, capital, v.sector as Sector) : nowSt) : null;
+      const list = B.stages.map((s) => ({ on: s === cur, when: `~ ${dot(s.until)}`, st: stageStress(s, capital, v.sector as Sector) as number | null }));
+      list.push({ on: !!day && !cur, when: '그 뒤 ~ 지금', st: nowSt });
+      const txt = (n: number | null) => (n === null ? '확인 중' : n === 0 ? '없음' : `${n}%p`);
+      q('[data-ststage]').innerHTML = `<p><b>${day ? `${word} ${dot(day)} → 스트레스 금리 ${txt(val)}` : `${word}을 넣으면 적용할 스트레스 금리를 찾아 드립니다`}</b></p>`
+        + `<ul>${list.map((x) => `<li${x.on ? ' class="on"' : ''}><span>${x.when}</span><b class="num">${txt(x.st)}</b></li>`).join('')}</ul>`
+        + `<p class="hint">${capital ? '수도권' : '지방'} · ${bank ? '은행' : '2금융'} 주담대 변동형 기준입니다. 혼합형·주기형은 더 적을 수 있고, 만기까지 고정이면 더하지 않습니다.</p>`;
+    }
     const balOf = (date: string, h: Holding = holding) => balanceRule(reg, regJson.balance, { region: v.breg as BalRegion, holding: h, sector: v.sector as Sector, price: col.market, value: col.value, basis: date }, today);
     const balRule = bal ? balOf(basis?.ok ? basis.date : today) : null;
     const buyOf = (h: Holding) => limitRule(reg, { zone: v.zone as Zone, area: v.area as Area, holding: h, sector: v.sector as Sector, price: col.market, value: col.value }, today);
@@ -182,7 +213,12 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
     const shareOf = (r: BalanceRule | null, years: number) => stressSharePct(regJson.stressShare, r ? r.strictShare : rule.strict, r && !r.shareKnown && mixed ? 'var' : rtype, v.fixy as number, years);
     const share = shareOf(balRule, term);
     const autoStress = appliedStress(rule.stress, share);
-    if (!manual) stInput.value = autoStress === null ? '' : String(autoStress);
+    if (!manual) {
+      // 날짜가 없으면 비워 두고, 한도를 계산하지 않는 옛 날짜는 그때의 스트레스 금리를 보여 준다
+      const oldSt = basis && !basis.ok && basis.old ? stageOf(regJson.balance, basis.old) : null;
+      const shown = basis && !basis.ok ? (oldSt ? stageStress(oldSt, v.breg !== 'loc', v.sector as Sector) : null) : autoStress;
+      stInput.value = shown === null ? '' : String(shown);
+    }
 
     // 기존 대출: 합계 또는 종류별
     const detail = v.dmode === 'detail';
@@ -207,11 +243,11 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
     }
     const existing = detail ? debtSum : (v.debt as number);
     if (basis && !basis.ok) {
-      setCount($('big'), '날짜를 확인해 주세요');
+      setCount($('big'), basis.old ? '은행 확인 필요' : '날짜를 확인해 주세요');
       $('sub').textContent = basis.msg;
       $('stats').innerHTML = '';
       $('why').className = 'why';
-      $('why').innerHTML = '<p>공고일에 따라 LTV, 총액 한도, 스트레스 금리가 달라져 날짜가 있어야 계산할 수 있습니다.</p>';
+      $('why').innerHTML = basis.old ? '<p>스트레스 금리는 위 표의 값이 맞지만, LTV와 DSR은 그때 규정을 확인하지 못해 한도 금액은 보여 드리지 않습니다.</p>' : '<p>공고일·관리처분인가일에 따라 LTV, 총액 한도, 스트레스 금리가 달라져 날짜가 있어야 계산할 수 있습니다.</p>';
       return;
     }
     const r = calcLimit(rule, {
@@ -251,7 +287,7 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
     ];
     let balTxt = '';
     if (basis?.ok && balRule) {
-      const word = basis.by === 'resale' ? '전매 거래신고일' : kind === 'member' ? '관리처분인가일' : '모집공고일';
+      const word = basis.by === 'resale' ? '전매 거래신고일' : member ? '관리처분인가일' : '모집공고일';
       rows.unshift(['적용 기준일', `${basis.date.replaceAll('-', '.')} (${word})`]);
       if (!banned) rows[4][1] = `LTV ${rule.ltv}% · 총액 한도 ${rule.cap ? manwon(rule.cap) : '없음'} · DSR ${rule.dsr}% · 스트레스 ${r.stress}%p`;
       const nowRule = balOf(today);
@@ -259,9 +295,9 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
       if (now.ok) {
         const diff = r.limit - now.limit;
         balTxt = Math.abs(diff) < 10000
-          ? `<p><b>오늘 공고된 단지와 한도가 같습니다.</b></p>`
-          : nowRule.ltv === 0 ? '<p><b>오늘 공고된 단지라면 대출 불가</b> — 기준일 규정이라 대출이 됩니다.</p>'
-          : `<p><b>오늘 공고된 단지라면 ${manwon(now.limit)}</b> — 기준일 규정으로는 ${manwon(Math.abs(diff))} ${diff > 0 ? '더 나옵니다' : '덜 나옵니다'}.</p>`;
+          ? `<p><b>오늘 ${member ? '관리처분인가를 받은' : '공고된'} 단지와 한도가 같습니다.</b></p>`
+          : nowRule.ltv === 0 ? `<p><b>오늘 ${member ? '관리처분인가를 받은' : '공고된'} 단지라면 대출 불가</b> — 기준일 규정이라 대출이 됩니다.</p>`
+          : `<p><b>오늘 ${member ? '관리처분인가를 받은' : '공고된'} 단지라면 ${manwon(now.limit)}</b> — 기준일 규정으로는 ${manwon(Math.abs(diff))} ${diff > 0 ? '더 나옵니다' : '덜 나옵니다'}.</p>`;
       }
       const HOLDS: [Holding, string][] = [['none', '무주택'], ['first', '생애최초'], ['cond', '1주택 (처분)'], ['one', '1주택 (계속 보유)'], ['multi', '2주택 이상']];
       balTxt += `<p><b>주택 보유에 따른 한도</b> (다른 조건은 같을 때)</p><ul class="holds">${HOLDS.map(([h, name]) => {
@@ -315,6 +351,12 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
   .tool-form [hidden] { display: none !important; }
   .tool .balbox { display: grid; gap: 16px; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
   .tool .balbox .hint { margin-bottom: 0; }
+  .tool .ststage { border-radius: 10px; background: var(--accSoft, var(--muted)); padding: 12px 14px; font-size: .9375rem; min-width: 0; }
+  .tool .ststage p { margin: 0; }
+  .tool .ststage .hint { font-size: .8125rem; color: var(--sub); }
+  .tool .ststage ul { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 4px; }
+  .tool .ststage li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; background: var(--card); font-size: .875rem; }
+  .tool .ststage li.on { outline: 2px solid var(--pri); font-weight: 700; }
   .tool .holds { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 4px; }
   .tool .holds li { display: grid; grid-template-columns: minmax(0, 1fr) auto 4.6em; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 8px; background: var(--card); font-size: .875rem; }
   .tool .holds li.on { outline: 2px solid var(--pri); }

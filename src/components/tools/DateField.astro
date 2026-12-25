@@ -1,0 +1,24 @@
+---
+/* 날짜 칸: 숫자로 직접 넣거나(20250510) 달력에서 고른다. 값은 달력 input(data-key)에 두고 글자 칸은 거기에 맞춘다. */
+interface Props { id: string; label: string; hint: string }
+const { id, label, hint } = Astro.props;
+---
+<div class="fld datef">
+  <label for={`${id}-t`}>{label}</label>
+  <div class="box">
+    <input id={`${id}-t`} type="text" inputmode="numeric" placeholder="예: 20250510" autocomplete="off" maxlength="14" data-datetext={id} aria-describedby={`${id}-hint`} />
+    <span class="calbtn">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+      달력
+      <input id={id} name={id} type="date" data-key={id} data-kind="date" data-default="" aria-label={`${label} 달력에서 고르기`} />
+    </span>
+  </div>
+  <p class="hint" id={`${id}-hint`}>{hint}</p>
+</div>
+<style is:global>
+  .datef .box { position: relative; }
+  .datef .box input[type="text"] { min-width: 0; flex: 1; }
+  .datef .calbtn { position: relative; flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 12px; margin-right: -6px; border-radius: 8px; background: var(--muted); color: var(--pri); font-weight: 700; font-size: .875rem; overflow: hidden; }
+  .datef .calbtn:focus-within { outline: 3px solid var(--accStrong); }
+  .datef .calbtn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+</style>

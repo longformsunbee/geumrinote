@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import regJson from '../src/data/regulation.json';
-import { balanceBasis, balanceRule, type BalRegion } from '../src/lib/balance';
+import { balanceBasis, balanceRule, parseDateText, type BalRegion } from '../src/lib/balance';
 import { calcLimit, limitRule, type Holding, type Regulation, type Sector } from '../src/lib/calc';
 
 const reg = regJson as Regulation, b = regJson.balance, today = '2026-12-25';
@@ -13,6 +13,17 @@ describe('신축 잔금대출 기준일', () => {
     expect(balanceBasis(b, 'member', '2024-05-10', '', today)).toEqual({ ok: true, date: '2024-05-10', by: 'ann' });
     expect(balanceBasis(b, 'resale', '2025-05-10', '2026-01-05', today)).toEqual({ ok: true, date: '2026-01-05', by: 'resale' });
     expect(balanceBasis(b, 'resale', '2022-05-10', '2025-01-05', today).ok).toBe(true);
+  });
+  it('입주권을 산 사람도 거래신고일, 문구는 관리처분인가일', () => {
+    expect(balanceBasis(b, 'mresale', '2024-05-10', '2025-08-01', today)).toEqual({ ok: true, date: '2025-08-01', by: 'resale' });
+    expect(balanceBasis(b, 'mresale', '', '', today)).toMatchObject({ ok: false, msg: '관리처분인가일을 넣어 주세요.' });
+  });
+  it('2023.1.5 이전이면 한도는 계산하지 않아도 날짜는 돌려준다', () => {
+    expect(balanceBasis(b, 'member', '2021-03-02', '', today)).toMatchObject({ ok: false, old: '2021-03-02' });
+  });
+  it('날짜 직접 입력', () => {
+    for (const s of ['20250510', '2025.5.10', '2025-05-10', ' 2025년 5월 10일 ', '2025. 05. 10.']) expect(parseDateText(s)).toBe('2025-05-10');
+    for (const s of ['', '2025', '202505', '20250231', '2025.13.1', '25.5.10']) expect(parseDateText(s)).toBeNull();
   });
   it('빈 날짜·미래·순서 뒤바뀜·2023.1.5 이전은 계산하지 않는다', () => {
     for (const a of [['ann', '', ''], ['ann', '2027-01-01', ''], ['resale', '2025-05-10', ''], ['resale', '2025-05-10', '2025-05-09'], ['resale', '2025-05-10', '2027-01-01'], ['ann', '2023-01-04', '']] as const)
