@@ -30,9 +30,18 @@ const HINT: Record<CategoryId, string | null> = {
   jeonse: lowOf('jeonse') && `전세대출 은행 평균 연 ${lowOf('jeonse')}부터`,
   refi: cofix && `코픽스(신규) ${cofix.value} 기준으로 비교`,
 };
-/* 카테고리 밖 상황 카드: 바로 '내 조건으로 대출 찾기' 사업자금 질문으로 보낸다 (2026-12-09 사용자 요청) */
-const EXTRA = [
-  { href: 'check/?p=biz', situation: '사업자금이 필요해요', hint: '부동산 담보로 예상 한도 바로 확인', icon: 'credit.png' },
+/* 상황 카드: 카테고리 카드 + 카테고리 밖 카드(특정 화면으로 바로 보낸다) */
+type SitCard = { href: string; situation: string; hint: string | null; icon: string };
+/* 신축 잔금대출 계산기 (2026-12-25 대표님 요청): 청약 당첨 다음 순서라 청약 카드 바로 뒤에 둔다 */
+const NEW_APT: SitCard = { href: 'tools/limit/?mode=bal', situation: '신축아파트에 입주해요', hint: '공고일 규정으로 잔금대출 한도 계산', icon: 'mortgage.png' };
+/* 사업자금 (2026-12-09 사용자 요청) */
+const BIZ: SitCard = { href: 'check/?p=biz', situation: '사업자금이 필요해요', hint: '부동산 담보로 예상 한도 바로 확인', icon: 'credit.png' };
+const SITUATIONS: SitCard[] = [
+  ...CATEGORIES.flatMap((c) => {
+    const card: SitCard = { href: c.href, situation: c.situation, hint: HINT[c.id], icon: c.icon };
+    return c.id === 'apply' ? [card, NEW_APT] : [card];
+  }),
+  BIZ,
 ];
 const address = BUSINESS.find((b) => b.k === '주소')!.v;
 ---
@@ -63,17 +72,10 @@ const address = BUSINESS.find((b) => b.k === '주소')!.v;
         <p class="lead">은행연합회·한국은행·한국주택금융공사가 공시한 금리를 모아 은행별로 비교하고, 내 조건에 맞는 월 상환액과 한도까지 계산해 보세요.</p>
         <h2 class="ask">어떤 상황이세요?</h2>
         <ul class="sit" aria-label="상황별 메뉴">
-          {CATEGORIES.map((c) => (
+          {SITUATIONS.map((c) => (
             <li><a class="press" href={url(c.href)}>
               <img src={url(`images/icons/${c.icon}`)} alt="" width="48" height="48" decoding="async" />
-              <span><b>{c.situation}</b>{HINT[c.id] && <small class="num">{HINT[c.id]}</small>}</span>
-              <span class="arr" aria-hidden="true">→</span>
-            </a></li>
-          ))}
-          {EXTRA.map((c) => (
-            <li><a class="press" href={url(c.href)}>
-              <img src={url(`images/icons/${c.icon}`)} alt="" width="48" height="48" decoding="async" />
-              <span><b>{c.situation}</b><small>{c.hint}</small></span>
+              <span><b>{c.situation}</b>{c.hint && <small class="num">{c.hint}</small>}</span>
               <span class="arr" aria-hidden="true">→</span>
             </a></li>
           ))}
