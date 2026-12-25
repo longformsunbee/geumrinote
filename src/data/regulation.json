@@ -41,9 +41,13 @@
     "flatCap": { "until": "2025-10-15", "cap": 600000000 },
     "regulatedLtvOld": { "until": "2025-09-07", "ltv": 50 },
     "firstHomeOld": { "until": "2025-06-27", "ltv": 80, "cap": 600000000 },
+    "additionalOld": { "until": "2025-06-27", "regulated": 30, "other": 60 },
+    "smallBuyer": { "add": 20, "maxIncome": 90000000, "maxPrice": 800000000 },
     "regulatedFrom": { "g4": "2023-01-05", "seoul": "2025-10-16", "new26": "2026-07-01", "cap": null, "loc": null },
     "sources": [
       { "title": "금융위원회 생애최초 LTV 80%·최대 6억원 (2022.8.1 시행)", "date": "2022-08-01", "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148904292" },
+      { "title": "금융위원회 다주택자 규제지역 주담대 허용 (LTV 30%, 비규제지역 60%)", "date": "2023-03-02", "url": "https://www.fsc.go.kr/no010101/79514" },
+      { "title": "금융위원회 6·27 대책 (다주택·1주택 유지 LTV 0%, 처분조건 6개월)", "date": "2025-06-27", "url": "https://www.fsc.go.kr/no010101/84824" },
       { "title": "금융위원회 스트레스 DSR 단계별 경과규정 (공고 제2026-362호)", "date": "2026-06-18", "url": "https://better.fsc.go.kr/fsc_new/status/adminMap/PrvntcDetail.do?muNo=144&postNo=5349&stNo=11" },
       { "title": "금융위원회 6·27 대책 FAQ", "date": "2025-06-27", "url": "https://fsc.go.kr/po020201/84825" },
       { "title": "금융위원회 9·7 가계대출 추가 관리 방안", "date": "2025-09-07", "url": "https://www.fsc.go.kr/no010101/85253" },

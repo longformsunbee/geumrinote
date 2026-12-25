@@ -202,6 +202,9 @@ const valid = (v: { value: number | null; validUntil: string | null }, today: st
 
 /** 조건 → 적용 규제값 (legacy limitRule()과 같은 결과, 지방 생애최초 6억원만 2026-12-25 추가).
     price = 가격 구간을 나누는 시가, value = LTV를 곱할 담보 가치(생략하면 price) */
+/** 비규제지역(지방, 2025.6.27까지는 수도권도)의 처분조건: 은행업감독규정 별표6 제2호 바목(3) · 금융위 6·27 보도자료 표 주1 */
+export const SELL_PROOF = '기존 주택을 파는 계약을 맺고 계약금을 받은 사실을 증명하면 무주택자와 같은 비율이 적용됩니다. 2년 안에 처분하는 약정으로 대신하는 은행도 있습니다. ';
+
 export function limitRule(reg: Regulation, c: { zone: Zone; area: Area; holding: Holding; sector: Sector; price: number; value?: number }, today: string): Rule {
   const regulated = c.zone === 'reg';
   const strict = regulated || c.area === 'cap';
@@ -209,7 +212,7 @@ export function limitRule(reg: Regulation, c: { zone: Zone; area: Area; holding:
   let ltv: number | null, why: string;
   if (h === 'none' || h === 'cond') {
     ltv = regulated ? reg.ltv.noHome.regulated : reg.ltv.noHome.other;
-    why = (h === 'cond' ? '기존 주택을 6개월 안에 처분하는 조건이면 무주택자와 같은 비율이 적용됩니다. ' : '') + (regulated ? '규제지역' : '비규제지역') + ` LTV ${ltv ?? '확인 중'}${ltv === null ? '' : '%'}`;
+    why = (h === 'cond' ? (strict ? '기존 주택을 6개월 안에 처분하는 조건이면 무주택자와 같은 비율이 적용됩니다. ' : SELL_PROOF) : '') + (regulated ? '규제지역' : '비규제지역') + ` LTV ${ltv ?? '확인 중'}${ltv === null ? '' : '%'}`;
   } else if (h === 'first') {
     ltv = strict ? reg.ltv.firstHome.strict : reg.ltv.firstHome.other;
     why = strict ? `생애최초 구입은 수도권·규제지역 LTV ${ltv ?? '확인 중'}${ltv === null ? '' : '%'} (6개월 내 전입 의무)` : `생애최초 구입은 지방(비규제) LTV ${ltv ?? '확인 중'}${ltv === null ? '' : '%'}`;

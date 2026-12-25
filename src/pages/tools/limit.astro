@@ -45,13 +45,18 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
       <Seg id="area" legend="주택 소재지" value="cap" options={[{ value: 'cap', label: '수도권' }, { value: 'loc', label: '지방' }]} />
     </div>
     <Seg id="holding" legend="주택 보유" value="none" options={[
-      { value: 'none', label: '무주택' }, { value: 'first', label: '생애최초 구입' }, { value: 'cond', label: '1주택 처분조건' },
-      { value: 'one', label: '1주택 추가구입' }, { value: 'multi', label: '다주택' }]} />
+      { value: 'none', label: '무주택' }, { value: 'first', label: '생애최초 구입' }, { value: 'cond', label: '1주택 (처분할 거예요)' },
+      { value: 'one', label: '1주택 (계속 보유)' }, { value: 'multi', label: '2주택 이상' }]} />
+    <p class="hint" data-newhint hidden>이번에 입주하는 아파트는 빼고, 함께 사는 가족(세대원)의 집을 모두 세어 주세요. 다른 분양권·입주권도 집으로 칩니다.</p>
     <Seg id="sector" legend="금융권" value="bank" options={[{ value: 'bank', label: '1금융 (은행)' }, { value: 'nonBank', label: '2금융' }]} />
     <Field id="price" label="주택 가격 (매매가·분양가)" kind="money" value={600000000} unit="원" max={50000000000} chips={MONEY_CHIPS} />
+    {/* 신축은 KB시세가 아직 없어 잔금대출에서는 묻지 않고, 위 칸에 분양가나 감정가를 넣는다 (2026-12-25 대표님) */}
+    <p class="hint" data-newhint hidden>분양가를 넣으세요. 감정가를 알고 있으면 감정가를 넣어도 됩니다.</p>
+    <div data-buyonly>
     <Field id="kb" label="KB시세 (일반평균가)" kind="money" value={0} unit="원" max={50000000000}
       link={{ href: KB_LAND_URL, text: 'KB부동산에서 시세 확인' }}
       hint="은행은 매매가와 KB시세 중 낮은 값으로 한도를 계산합니다. 모르면 0으로 두세요 (주택 가격으로 계산)." />
+    </div>
     <Field id="income" label="연 소득" kind="money" value={70000000} unit="원" max={10000000000} chips={MONEY_CHIPS} />
     <Seg id="dmode" legend="기존 대출" value="sum" options={[{ value: 'sum', label: '1년 원리금 합계로' }, { value: 'detail', label: '기존 대출 자세히 넣기' }]} />
     <div data-dsum>
@@ -118,6 +123,8 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
       <li><b>금리 유형</b>: 변동형과 고정 기간 5년 미만은 스트레스 금리를 모두 더합니다. 30년 만기에 5년 고정이면 수도권·규제지역은 혼합형 {reg.stressShare.strict.mix[0]}%·주기형 {reg.stressShare.strict.cyc[0]}%, 지방은 혼합형 {reg.stressShare.local.mix[0]}%·주기형 {reg.stressShare.local.cyc[0]}%만 더하고, 고정 기간이 만기의 70% 이상이면 더하지 않습니다.</li>
       <li><b>기존 대출</b>: 만기일시 신용대출·마이너스통장(한도 기준)은 원금 ÷ {reg.debtYears.credit}년, 비주택 담보대출은 ÷ {reg.debtYears.nonHousing}년, 중도금·이주비는 ÷ {reg.debtYears.interim}년에 이자를 더합니다. 전세자금대출은 이자만, 매달 원금을 갚는 대출은 실제 갚는 돈으로 봅니다.</li>
       <li><b>신축 잔금대출</b>: 입주자모집공고일(없으면 착공신고일, 조합원은 관리처분인가일) 당시 규정으로 계산합니다. 공고 뒤 규제 시행일부터 분양권을 전매했다면 거래신고일의 규정을 씁니다. 근거: {reg.balance.sources.map((s, i) => <>{i > 0 && ' · '}<a href={s.url} target="_blank" rel="noopener">{s.title}</a></>)} ({fmtDateKo(reg.balance.checkedAt)} 확인)</li>
+      <li><b>신축 잔금대출의 주택 수별 LTV</b>: 1주택 계속 보유·2주택 이상은 2025.6.27까지 공고된 단지면 규제지역 {reg.balance.additionalOld.regulated}% / 그 외 {reg.balance.additionalOld.other}%, 그 뒤 공고면 수도권·규제지역 {reg.ltv.additional.strict}% / 지방 {reg.ltv.additional.other}%입니다. 1주택 처분조건은 무주택자와 같고, 처분 기한은 2025.6.28부터 수도권·규제지역 6개월(그 전 규제지역 2년)입니다.</li>
+      <li><b>중도금대출을 늘리지 않고 그대로 잔금대출로 바꾸면</b> 중도금대출을 받을 때의 LTV를 적용받을 수 있습니다.</li>
       <li><b>총 대출이 1억원 이하</b>이면 개인별 DSR 규제 대상이 아닐 수 있고, 이때는 금융회사 자체 기준을 따릅니다.</li>
     </ul>
     <SourceStamp source={reg.sources.map((s) => `${fmtDateDot(s.date)} ${s.title}`).join(' / ')} date={fmtDateDot(reg.checkedAt)} dateLabel="확인일" />
@@ -127,7 +134,7 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
 <script>
   import { initTool } from '../../scripts/tool-form';
   import { setCount } from '../../scripts/countup';
-  import { limitRule, calcLimit, collateral, won, manwon, KB_LAND_URL, type Regulation, type Zone, type Area, type Holding, type Sector } from '../../lib/calc';
+  import { limitRule, calcLimit, collateral, won, manwon, KB_LAND_URL, type Regulation, type Zone, type Area, type Holding, type Sector, type Rule } from '../../lib/calc';
   import { stressSharePct, appliedStress, debtAnnual, debtKind, dsrPct, RATE_TYPE_LABEL, type RateType, type DebtKind } from '../../lib/dsr';
   import { balanceBasis, balanceRule, type BalKind, type BalRegion, type BalanceRule } from '../../lib/balance';
   import regJson from '../../data/regulation.json';
@@ -149,18 +156,22 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
   initTool((v) => {
-    const col = collateral(v.price as number, v.kb as number);
     const bal = v.mode === 'bal', kind = v.bkind as BalKind;
+    const col = collateral(v.price as number, bal ? 0 : (v.kb as number));
     q('[data-bal]').hidden = !bal;
-    q('[data-buyonly]').hidden = bal;
+    document.querySelectorAll<HTMLElement>('[data-buyonly]').forEach((el) => { el.hidden = bal; });
+    q('label[for="price"]').textContent = bal ? '분양가 또는 감정가' : '주택 가격 (매매가·분양가)';
+    document.querySelectorAll<HTMLElement>('[data-newhint]').forEach((el) => { el.hidden = !bal; });
     q('[data-resale]').hidden = kind !== 'resale';
     q('[data-annlabel]').textContent = kind === 'member' ? '관리처분인가일' : '입주자모집공고일';
     q('[data-annhint]').textContent = kind === 'member' ? '재건축·재개발 조합원은 관리처분인가일이 기준입니다. 조합에서 확인할 수 있습니다.' : '청약홈 공고문 첫 장에 있습니다. 공고가 없었던 단지는 착공신고일을 넣으세요.';
     q('[data-breghint]').textContent = REGION_HINT[v.breg as string] ?? '';
     const basis = bal ? balanceBasis(regJson.balance, kind, v.ann as string, v.rsd as string, today) : null;
-    const balOf = (date: string) => balanceRule(reg, regJson.balance, { region: v.breg as BalRegion, holding: v.holding as Holding, sector: v.sector as Sector, price: col.market, value: col.value, basis: date }, today);
+    const holding = v.holding as Holding;
+    const balOf = (date: string, h: Holding = holding) => balanceRule(reg, regJson.balance, { region: v.breg as BalRegion, holding: h, sector: v.sector as Sector, price: col.market, value: col.value, basis: date }, today);
     const balRule = bal ? balOf(basis?.ok ? basis.date : today) : null;
-    const rule = balRule ?? limitRule(reg, { zone: v.zone as Zone, area: v.area as Area, holding: v.holding as Holding, sector: v.sector as Sector, price: col.market, value: col.value }, today);
+    const buyOf = (h: Holding) => limitRule(reg, { zone: v.zone as Zone, area: v.area as Area, holding: h, sector: v.sector as Sector, price: col.market, value: col.value }, today);
+    const rule = balRule ?? buyOf(holding);
     const manual = v.stmode === 'manual';
     stInput.readOnly = !manual;
     stInput.closest('.box')?.classList.toggle('auto', !manual);
@@ -207,14 +218,6 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
       price: col.value, income: v.income as number, existingAnnual: existing,
       ratePct: v.rate as number, years: v.years as number, stress: manual ? (v.st as number) : autoStress,
     });
-    if (!r.ok && bal && rule.ltv === null) {
-      setCount($('big'), '은행 확인 필요');
-      $('sub').textContent = rule.why;
-      $('stats').innerHTML = '';
-      $('why').className = 'why warn';
-      $('why').innerHTML = '<p>기존 주택을 처분하는 조건이라면 주택 보유에서 \'1주택 처분조건\'을 골라 계산해 보세요.</p>';
-      return;
-    }
     if (!r.ok) {
       setCount($('big'), '규제 수치 확인 중');
       $('sub').textContent = `${r.missing.join('·')} 값을 공식 발표로 확인하고 있어 지금은 계산하지 않습니다.`;
@@ -223,16 +226,26 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
       $('why').innerHTML = `<p>${rule.why}</p><p>${r.missing.includes('스트레스 금리') ? `스트레스 금리(${rule.stressNote})의 적용 기간이 끝났습니다. '직접 입력'으로 값을 넣으면 계산해 볼 수 있습니다.` : ''}</p>`;
       return;
     }
-    setCount($('big'), manwon(r.limit));
-    $('sub').textContent = r.limit > 0 ? `이 한도를 ${r.years}년 원리금균등으로 빌리면 월 ${won(r.monthly)}` : '이 조건에서는 한도가 나오지 않습니다.';
+    // 같은 조건에서 규칙만 바꿔 다시 계산한다 (주택 보유별 비교, 오늘 공고 비교, 서민·실수요자)
+    const calcWith = (R: Rule, isBal: boolean) => calcLimit(R, {
+      price: col.value, income: v.income as number, existingAnnual: existing, ratePct: v.rate as number, years: v.years as number,
+      stress: manual ? (v.st as number) : appliedStress(R.stress, isBal
+        ? shareOf(R as BalanceRule, R.maxYears ? Math.min(v.years as number, R.maxYears) : (v.years as number))
+        : stressSharePct(regJson.stressShare, R.strict, rtype, v.fixy as number, R.maxYears ? Math.min(v.years as number, R.maxYears) : (v.years as number))),
+    });
+    const ruleFor = (h: Holding): Rule => (basis?.ok ? balOf(basis.date, h) : buyOf(h));
+    const amountFor = (h: Holding) => { const x = calcWith(ruleFor(h), bal); return x.ok ? x.limit : 0; };
+    const banned = rule.ltv === 0;
+    setCount($('big'), banned ? '대출 불가' : manwon(r.limit));
+    $('sub').textContent = banned ? '이 조건에서는 집을 사는 목적의 주택담보대출이 금지됩니다.' : r.limit > 0 ? `이 한도를 ${r.years}년 원리금균등으로 빌리면 월 ${won(r.monthly)}` : '이 조건에서는 한도가 나오지 않습니다.';
     const want = v.want as number, amount = want > 0 ? want : r.limit;
     const mySt = dsrPct(v.income as number, existing, amount, (v.rate as number) + r.stress, r.n);
     const myReal = dsrPct(v.income as number, existing, amount, v.rate as number, r.n);
     const rows: [string, string][] = [
-      ['담보 기준 가격', `${manwon(col.value)} (${col.basis === 'kb' ? 'KB시세' : '주택 가격'})`],
+      ['담보 기준 가격', `${manwon(col.value)} (${col.basis === 'kb' ? 'KB시세' : bal ? '분양가 또는 감정가' : '주택 가격'})`],
       ['LTV 기준', manwon(r.byLtv)],
       ['DSR 기준', manwon(r.byDsr)],
-      ['적용 규제', `LTV ${rule.ltv}% · DSR ${rule.dsr}% · 스트레스 ${r.stress}%p`],
+      ['적용 규제', banned ? 'LTV 0% (구입 목적 대출 금지)' : `LTV ${rule.ltv}% · DSR ${rule.dsr}% · 스트레스 ${r.stress}%p`],
       ['기존 대출 (1년)', existing > 0 ? manwon(existing) : '없음'],
       ['내 DSR (스트레스)', mySt === null ? '소득을 넣어 주세요' : `${pct1(mySt)} (기준 ${rule.dsr}%)`],
     ];
@@ -240,25 +253,43 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
     if (basis?.ok && balRule) {
       const word = basis.by === 'resale' ? '전매 거래신고일' : kind === 'member' ? '관리처분인가일' : '모집공고일';
       rows.unshift(['적용 기준일', `${basis.date.replaceAll('-', '.')} (${word})`]);
-      rows[4][1] = `LTV ${rule.ltv}% · 총액 한도 ${rule.cap ? manwon(rule.cap) : '없음'} · DSR ${rule.dsr}% · 스트레스 ${r.stress}%p`;
+      if (!banned) rows[4][1] = `LTV ${rule.ltv}% · 총액 한도 ${rule.cap ? manwon(rule.cap) : '없음'} · DSR ${rule.dsr}% · 스트레스 ${r.stress}%p`;
       const nowRule = balOf(today);
-      const nowTerm = nowRule.maxYears ? Math.min(v.years as number, nowRule.maxYears) : (v.years as number);
-      const now = calcLimit(nowRule, {
-        price: col.value, income: v.income as number, existingAnnual: existing, ratePct: v.rate as number, years: v.years as number,
-        stress: manual ? (v.st as number) : appliedStress(nowRule.stress, shareOf(nowRule, nowTerm)),
-      });
+      const now = calcWith(nowRule, true);
       if (now.ok) {
         const diff = r.limit - now.limit;
         balTxt = Math.abs(diff) < 10000
           ? `<p><b>오늘 공고된 단지와 한도가 같습니다.</b></p>`
+          : nowRule.ltv === 0 ? '<p><b>오늘 공고된 단지라면 대출 불가</b> — 기준일 규정이라 대출이 됩니다.</p>'
           : `<p><b>오늘 공고된 단지라면 ${manwon(now.limit)}</b> — 기준일 규정으로는 ${manwon(Math.abs(diff))} ${diff > 0 ? '더 나옵니다' : '덜 나옵니다'}.</p>`;
       }
+      const HOLDS: [Holding, string][] = [['none', '무주택'], ['first', '생애최초'], ['cond', '1주택 (처분)'], ['one', '1주택 (계속 보유)'], ['multi', '2주택 이상']];
+      balTxt += `<p><b>주택 보유에 따른 한도</b> (다른 조건은 같을 때)</p><ul class="holds">${HOLDS.map(([h, name]) => {
+        const l = balOf(basis.date, h).ltv;
+        return `<li${h === holding ? ' class="on"' : ''}><span>${name}${h === holding ? ' · 지금 선택' : ''}</span><b class="num">${l === 0 ? '대출 불가' : manwon(amountFor(h))}</b><small>LTV ${l}%</small></li>`;
+      }).join('')}</ul>`;
+      if (basis.date <= regJson.balance.additionalOld.until && (holding === 'one' || holding === 'multi')) balTxt += '<p><b>은행 확인 필요:</b> 규정으로는 가능하지만, 은행이 자체 기준으로 1주택 유지·다주택자의 대출을 줄이거나 받지 않는 경우가 있습니다.</p>';
       if (basis.date <= regJson.balance.noCapUntil && v.breg !== 'loc') balTxt += '<p><b>은행 확인 필요:</b> 2025년 6월 27일까지 공고된 단지는 6억원 총액 한도를 적용하지 않는 것으로 계산했습니다. 은행마다 자체 한도가 있을 수 있습니다.</p>';
       if (!balRule.shareKnown && mixed && !manual) balTxt += '<p>이 시기의 혼합형·주기형 반영 비율은 확인하지 못해 변동형과 같게 계산했습니다. 실제 한도는 조금 더 나올 수 있습니다.</p>';
     }
+    // 대출이 안 될 때: 가능한 길을 알려 준다
+    let way = '';
+    if (banned) {
+      const alt = manwon(amountFor('cond'));
+      way = holding === 'multi'
+        ? `<p><b>가능한 경우:</b> 다른 집을 정리해 1주택이 되고, 남은 집도 6개월 안에 처분하는 조건이면 <b>${alt}</b>까지 계산됩니다.</p>`
+        : `<p><b>가능한 경우:</b> 기존 집을 대출받은 날부터 6개월 안에 처분하는 조건이면 <b>${alt}</b>까지 계산됩니다. 기한을 넘기면 대출을 바로 갚아야 하고 3년 동안 주택 관련 대출이 제한됩니다.</p>`;
+      way += '<p>금융회사 여신심사위원회가 실수요로 인정하면 예외가 될 수 있으니 은행에 확인해 보세요.</p>';
+    }
+    // 서민·실수요자 우대: 부부합산 소득·세대주 여부를 묻지 않으므로 안내만 한다
+    const sb = regJson.balance.smallBuyer;
+    if (holding === 'none' && (balRule ? balRule.regulated : v.zone === 'reg') && rule.ltv !== null && (v.income as number) <= sb.maxIncome && col.market <= sb.maxPrice) {
+      const s = calcWith({ ...rule, ...(balRule ?? {}), ltv: rule.ltv + sb.add } as Rule, bal);
+      if (s.ok && s.limit > r.limit + 10000) way += `<p><b>서민·실수요자라면 ${manwon(s.limit)}</b> — 무주택 세대주이고 부부합산 연소득 9천만원 이하, 집값 8억원 이하면 규제지역에서도 LTV ${rule.ltv + sb.add}%까지 됩니다.</p>`;
+    }
     $('stats').innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     const tips: Record<string, string> = {
-      LTV: rule.ltv === 0 ? '이 조건에서는 주택 구입 목적 주담대를 받을 수 없습니다. 기존 주택을 6개월 안에 처분하는 조건이면 무주택자와 같은 LTV가 적용됩니다.' : 'LTV는 지역·주택 수·생애최초 여부에 따라 달라집니다.',
+      LTV: 'LTV는 지역·주택 수·생애최초 여부에 따라 달라집니다.',
       '주택가격별 한도': '수도권·규제지역은 LTV와 별도로 주택 가격에 따라 대출 총액 상한이 있습니다.',
       '총액 한도': 'LTV와 별도로 대출 총액 상한이 있습니다.',
       DSR: '대출 기간을 늘리거나 기존 대출을 줄이면 DSR 한도가 올라갑니다.' + (rule.dsr === 40 ? ' 2금융권은 DSR 50%까지 가능하지만 금리가 높습니다.' : ''),
@@ -268,12 +299,13 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
     const wantTxt = want > 0 && mySt !== null && myReal !== null
       ? `<p><b>${manwon(want)}을 빌리면 스트레스 DSR ${pct1(mySt)}</b> (실제 금리로는 ${pct1(myReal)}) — ${over ? `기준 ${rule.dsr}%를 넘습니다.` : want > r.limit + 5000 ? `DSR 기준 안이지만 ${r.binding} 기준 한도 ${manwon(r.limit)}보다 많습니다.` : '예상 한도 안입니다.'}</p>` : '';
     if (need.length) $('why').className = 'why warn';
-    $('why').innerHTML = (need.length ? `<p><b>${need.join(', ')}의 빈칸을 채워 주세요.</b> 지금은 그 대출을 빼고 계산해 한도가 실제보다 크게 나옵니다.</p>` : '') + balTxt + wantTxt
+    $('why').innerHTML = (need.length ? `<p><b>${need.join(', ')}의 빈칸을 채워 주세요.</b> 지금은 그 대출을 빼고 계산해 한도가 실제보다 크게 나옵니다.</p>` : '') + way + balTxt + (banned ? '' : wantTxt)
       + (detail && want > 0 && !need.length && want + debtBalance <= 1e8 ? '<p>대출을 모두 합쳐 1억원 이하라 개인별 DSR 규제 대상이 아닐 수 있습니다. 이때는 금융회사 자체 기준을 따릅니다.</p>' : '')
       + `<p><b>한도를 정한 규제: ${r.binding}</b> — ${tips[r.binding]}</p><p>${rule.why}${rule.capTxt ? ` · ${rule.capTxt}` : ''}</p>`
       + (rule.maxYears && (v.years as number) > rule.maxYears ? `<p>수도권·규제지역 주담대는 만기가 최장 ${rule.maxYears}년이라 ${rule.maxYears}년으로 계산했습니다.</p>` : '')
       + (col.kbKnown
         ? (col.basis === 'kb' ? `<p>KB시세(${manwon(col.market)})가 주택 가격보다 낮아 KB시세를 담보 가격으로 계산했습니다.</p>` : '')
+        : bal ? '<p>신축은 KB시세가 아직 없어 넣은 분양가 또는 감정가로 계산했습니다. 은행이 정하는 감정가에 따라 실제 한도가 달라질 수 있습니다.</p>'
         : `<p>KB시세를 넣지 않아 주택 가격으로 계산했습니다. 실제 은행은 매매가와 KB시세 중 낮은 값을 쓰므로, <a href="${KB_LAND_URL}" target="_blank" rel="noopener">KB부동산(새 창)</a>에서 일반평균가를 확인해 넣으면 더 정확합니다.</p>`)
       + `<p class="muted">스트레스 금리 ${r.stress}%p: ${manual ? '직접 입력한 값' : `${rule.stressNote}${share < 100 ? ` · ${RATE_TYPE_LABEL[rtype]}이라 ${pct(rule.stress ?? 0)}의 ${share}%만 반영` : ''}`}. DSR은 금리 ${v.rate}% + ${r.stress}%p로 계산합니다.</p>`;
   });
@@ -283,6 +315,11 @@ const DEBT_ROWS = [1, 2, 3, 4, 5];
   .tool-form [hidden] { display: none !important; }
   .tool .balbox { display: grid; gap: 16px; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
   .tool .balbox .hint { margin-bottom: 0; }
+  .tool .holds { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 4px; }
+  .tool .holds li { display: grid; grid-template-columns: minmax(0, 1fr) auto 4.6em; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 8px; background: var(--card); font-size: .875rem; }
+  .tool .holds li.on { outline: 2px solid var(--pri); }
+  .tool .holds small { color: var(--sub); text-align: right; }
+  .tool-form [data-newhint] { font-size: .8125rem; color: var(--sub); margin: -10px 0 0; }
   .tool .dlist { display: grid; gap: 12px; min-width: 0; }
   .tool .dlist .hint { font-size: .8125rem; color: var(--sub); margin: 0; }
   .tool .debt { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 14px; margin: 0; min-width: 0; }

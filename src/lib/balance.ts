@@ -1,7 +1,7 @@
 // 신축 잔금대출: 입주자모집공고일(조합원은 관리처분인가일) 당시 규정으로 계산한다. 수치는 regulation.json 의 balance.
 // 공고 뒤 규제 시행일부터 전매(거래신고일)했으면 강화된 규정 → 공고일과 전매 신고일 중 늦은 날이 기준일.
 // 근거: 금융위 6·27 / 10·15 / 2026.6.30 FAQ 경과규정, 금융위 공고 제2026-362호(스트레스 DSR 단계별 경과규정).
-import { limitRule, manwon, type Holding, type Regulation, type Rule, type Sector } from './calc';
+import { limitRule, manwon, SELL_PROOF, type Holding, type Regulation, type Rule, type Sector } from './calc';
 
 export type BalRegion = 'g4' | 'seoul' | 'new26' | 'cap' | 'loc';
 export const BAL_REGIONS: { v: BalRegion; label: string }[] = [
@@ -28,6 +28,10 @@ export interface BalanceReg {
   flatCap: { until: string; cap: number };
   regulatedLtvOld: { until: string; ltv: number };
   firstHomeOld: { until: string; ltv: number; cap: number };
+  /** 1주택 추가구입·다주택: 2025.6.27까지 규제지역 30%, 그 밖 60% */
+  additionalOld: { until: string; regulated: number; other: number };
+  /** 서민·실수요자: 규제지역에서 LTV를 더 준다 (부부합산 소득·집값·무주택세대주 모두 충족) */
+  smallBuyer: { add: number; maxIncome: number; maxPrice: number };
   regulatedFrom: Record<BalRegion, string | null>;
 }
 
@@ -49,7 +53,7 @@ export function balanceBasis(b: BalanceReg, kind: BalKind, ann: string, resale: 
   return { ok: true, date, by };
 }
 
-export interface BalanceRule extends Rule { strictShare: boolean; shareKnown: boolean; }
+export interface BalanceRule extends Rule { strictShare: boolean; shareKnown: boolean; /** 기준일에 규제지역이었나 */ regulated: boolean }
 
 export function balanceRule(
   reg: Regulation, b: BalanceReg,
@@ -59,7 +63,7 @@ export function balanceRule(
   const regulated = from !== null && c.basis >= from;
   const capital = c.region !== 'loc';
   const now = limitRule(reg, { zone: regulated ? 'reg' : 'non', area: capital ? 'cap' : 'loc', holding: c.holding, sector: c.sector, price: c.price, value: c.value }, today);
-  const r: BalanceRule = { ...now, strictShare: now.strict, shareKnown: true };
+  const r: BalanceRule = { ...now, strictShare: now.strict, shareKnown: true, regulated };
 
   // 스트레스 금리: 기준일이 들어가는 단계 (마지막 단계 뒤는 지금 규정)
   const st = b.stages.find((s) => c.basis <= s.until);
@@ -71,18 +75,22 @@ export function balanceRule(
   }
 
   // 지금은 규제지역이지만 기준일에는 아니었던 곳
-  if (from !== null && !regulated && (c.holding === 'none' || c.holding === 'cond')) r.why = `기준일에는 규제지역이 아니어서 LTV ${r.ltv}%`;
-
   const beforeJune = c.basis <= b.noCapUntil;
+  const cond = c.holding !== 'cond' ? '' : !beforeJune && capital ? '기존 주택을 6개월 안에 처분하는 조건입니다. ' : regulated ? '기존 주택을 2년 안에 처분하는 조건입니다. ' : SELL_PROOF;
+  if (from !== null && !regulated && (c.holding === 'none' || c.holding === 'cond')) r.why = `${cond}기준일에는 규제지역이 아니어서 LTV ${r.ltv}%`;
+  else if (cond && beforeJune) r.why = `${cond}${regulated ? '규제지역' : '비규제지역'} LTV ${r.ltv}%`;
+
   if (beforeJune && (c.holding === 'one' || c.holding === 'multi')) {
-    return { ...r, ltv: null, cap: null, capTxt: '', maxYears: null, why: '이 시기에 공고된 단지의 1주택 추가구입·다주택 LTV는 확인하지 못해 계산하지 않습니다. 은행에 확인해 주세요.' };
+    const ltv = regulated ? b.additionalOld.regulated : b.additionalOld.other;
+    return { ...r, ltv, cap: null, capTxt: '', maxYears: null,
+      why: `기준일 당시 ${c.holding === 'multi' ? '다주택자' : '기존 집을 계속 갖는 1주택자'}도 ${regulated ? '규제지역' : '비규제지역'} LTV ${ltv}%까지 가능` };
   }
   if (!capital) return r;
 
   // 무주택·처분조건: 규제지역 LTV는 2025.9.7까지 50%
   if (regulated && c.basis <= b.regulatedLtvOld.until && (c.holding === 'none' || c.holding === 'cond')) {
     r.ltv = b.regulatedLtvOld.ltv;
-    r.why = `기준일 당시 규제지역 LTV ${r.ltv}%`;
+    r.why = `${cond}기준일 당시 규제지역 LTV ${r.ltv}%`;
   }
 
   if (beforeJune) {

@@ -44,9 +44,21 @@ describe('날짜별 규정', () => {
     expect(rule('2025-06-27', 'seoul', 'first', 'bank', 12e8)).toMatchObject({ ltv: 70, cap: null });
     expect(rule('2025-06-28', 'seoul', 'first', 'bank', 6e8)).toMatchObject({ ltv: 70, cap: 6e8 });
   });
-  it('추가구입·다주택: 옛 기준은 확인 중, 2025.6.28부터 수도권 0%', () => {
-    expect(rule('2025-06-27', 'cap', 'multi').ltv).toBeNull();
-    expect(rule('2025-06-28', 'cap', 'one').ltv).toBe(0);
+  it('1주택 유지·다주택: 2025.6.27까지 규제 30%·그 밖 60%, 그 뒤 수도권·규제 0%, 지방 60%', () => {
+    for (const h of ['one', 'multi'] as const) {
+      expect(['2025-06-27', '2025-06-28'].map((d) => rule(d, 'g4', h).ltv)).toEqual([30, 0]);
+      expect(['2025-06-27', '2025-06-28'].map((d) => rule(d, 'seoul', h).ltv)).toEqual([60, 0]);
+      expect(['2025-06-27', '2025-06-28'].map((d) => rule(d, 'cap', h).ltv)).toEqual([60, 0]);
+      expect(['2024-01-10', '2025-06-28', '2026-12-01'].map((d) => rule(d, 'loc', h).ltv)).toEqual([60, 60, 60]);
+      expect(rule('2025-06-27', 'g4', h)).toMatchObject({ cap: null, maxYears: null });
+    }
+  });
+  it('1주택 처분조건: 무주택과 같은 LTV, 처분 기한은 시기·지역별로 다르다', () => {
+    for (const r of ['g4', 'seoul', 'new26', 'cap', 'loc'] as const) for (const d of ['2024-05-01', '2025-08-01', '2025-12-01', '2026-12-01'])
+      expect([rule(d, r, 'cond').ltv, rule(d, r, 'cond').cap]).toEqual([rule(d, r, 'none').ltv, rule(d, r, 'none').cap]);
+    expect(rule('2025-06-27', 'g4', 'cond').why).toContain('2년 안에');
+    for (const r of ['g4', 'seoul', 'cap'] as const) expect(rule('2025-08-01', r, 'cond').why).toContain('6개월 안에');
+    expect(rule('2026-12-01', 'loc', 'cond').why).toContain('계약금');
   });
   it('오늘 기준일이면 지금 규정과 같다', () => {
     for (const [r, zone, area] of [['g4', 'reg', 'cap'], ['seoul', 'reg', 'cap'], ['new26', 'reg', 'cap'], ['cap', 'non', 'cap'], ['loc', 'non', 'loc']] as const)
