@@ -30,7 +30,16 @@
   },
   "balance": {
     "checkedAt": "2026-12-25",
-    "supportedFrom": "2023-01-05",
+    "supportedFrom": "2010-01-01",
+    "easedFrom": "2023-01-05",
+    "dsrOld": {
+      "allFrom": "2022-01-03",
+      "steps": [
+        { "from": "2019-12-23", "overPrice": 900000000, "surely": { "g4": "2017-08-03", "seoul": "2020-06-19", "new26": "2020-06-19" }, "zone": "투기과열지구" },
+        { "from": "2021-07-01", "overPrice": 600000000, "surely": { "g4": "2017-08-03", "seoul": "2020-06-19", "new26": "2020-06-19" }, "zone": "규제지역" }
+      ],
+      "dti": { "base": 40, "first": 60 }
+    },
     "stages": [
       { "until": "2024-02-25", "name": "스트레스 DSR 시행 전", "capBank": 0, "capNonBank": 0, "locBank": 0, "locNonBank": 0, "strictShare": false, "shareKnown": true },
       { "until": "2024-08-31", "name": "스트레스 DSR 1단계", "capBank": 0.38, "capNonBank": 0, "locBank": 0.38, "locNonBank": 0, "strictShare": false, "shareKnown": false },
@@ -43,8 +52,11 @@
     "firstHomeOld": { "until": "2025-06-27", "ltv": 80, "cap": 600000000 },
     "additionalOld": { "until": "2025-06-27", "regulated": 30, "other": 60 },
     "smallBuyer": { "add": 20, "maxIncome": 90000000, "maxPrice": 800000000 },
-    "regulatedFrom": { "g4": "2023-01-05", "seoul": "2025-10-16", "new26": "2026-07-01", "cap": null, "loc": null },
+    "regulatedFrom": { "g4": "2017-08-03", "seoul": "2025-10-16", "new26": "2026-07-01", "cap": null, "loc": null },
     "sources": [
+      { "title": "상호금융업감독규정 별표2 (공고일·관리처분인가일별 DSR 적용 대상, 규제지역 밖 잔금대출 DTI 제외)", "date": "2026-01-02", "url": "https://www.law.go.kr/행정규칙/상호금융업감독규정" },
+      { "title": "금융위원회 12·16 대책 후속조치 (투기과열지구 9억원 초과 주택 DSR)", "date": "2019-12-23", "url": "https://fsc.go.kr/po010101/74057" },
+      { "title": "금융위원회 규제지역 LTV 50% 단일화 (2022.12.1 시행)", "date": "2022-11-10", "url": "https://fsc.go.kr/no010101/78887" },
       { "title": "금융위원회 생애최초 LTV 80%·최대 6억원 (2022.8.1 시행)", "date": "2022-08-01", "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148904292" },
       { "title": "금융위원회 다주택자 규제지역 주담대 허용 (LTV 30%, 비규제지역 60%)", "date": "2023-03-02", "url": "https://www.fsc.go.kr/no010101/79514" },
       { "title": "금융위원회 6·27 대책 (다주택·1주택 유지 LTV 0%, 처분조건 6개월)", "date": "2025-06-27", "url": "https://www.fsc.go.kr/no010101/84824" },

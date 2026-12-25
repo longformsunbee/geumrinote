@@ -22,8 +22,13 @@ interface Stage {
   /** 혼합형·주기형 반영 비율을 원문에서 확인했나. 아니면 변동형처럼 모두 더한다 */
   shareKnown: boolean;
 }
+/** 2022.1.2까지의 차주별 DSR: 비싼 규제지역 주택만 대상. surely = 그 날부터 대상 지역인 것이 확실한 곳 */
+interface DsrStep { from: string; overPrice: number; surely: Partial<Record<BalRegion, string>>; zone: string }
 export interface BalanceReg {
   supportedFrom: string;
+  /** 이 날보다 앞선 기준일에는 그 뒤 완화된 LTV를 적용한다 (완화는 공고일과 관계없이 새 대출에 적용) */
+  easedFrom: string;
+  dsrOld: { allFrom: string; steps: DsrStep[]; dti: { base: number; first: number } };
   stages: Stage[];
   noCapUntil: string;
   flatCap: { until: string; cap: number };
@@ -36,7 +41,7 @@ export interface BalanceReg {
   regulatedFrom: Record<BalRegion, string | null>;
 }
 
-export type Basis = { ok: true; date: string; by: 'ann' | 'resale' } | { ok: false; msg: string; /** 너무 오래돼 한도는 계산하지 않지만 스트레스 금리는 알 수 있는 날짜 */ old?: string };
+export type Basis = { ok: true; date: string; by: 'ann' | 'resale' } | { ok: false; msg: string };
 
 /** 직접 넣은 날짜: 20250510 · 2025.5.10 · 2025-05-10 · 2025년 5월 10일 → "2025-05-10". 아니면 null */
 export function parseDateText(s: string): string | null {
@@ -65,11 +70,27 @@ export function balanceBasis(b: BalanceReg, kind: BalKind, ann: string, resale: 
     if (resale < ann) return { ok: false, msg: `전매 거래신고일이 ${name}보다 앞섭니다. 날짜를 확인해 주세요.` };
     date = resale; by = 'resale';
   }
-  if (date < b.supportedFrom) return { ok: false, msg: '2023년 1월 5일보다 앞선 기준일은 규제지역과 DSR 규정이 지금과 많이 달라 계산하지 않습니다. 은행에 확인해 주세요.', old: date };
+  if (date < b.supportedFrom) return { ok: false, msg: '2010년보다 앞선 날짜는 계산하지 않습니다. 날짜를 확인해 주세요.' };
   return { ok: true, date, by };
 }
 
-export interface BalanceRule extends Rule { strictShare: boolean; shareKnown: boolean; /** 기준일에 규제지역이었나 */ regulated: boolean }
+export interface BalanceRule extends Rule { strictShare: boolean; shareKnown: boolean; /** 기준일에 규제지역이었나 (2023.1.5 전이면 그 뒤 풀린 상태로 본다) */ regulated: boolean;
+  /** 소득 기준: DSR 규제 / DTI 규제 / 둘 다 대상 아님 */ income: 'dsr' | 'dti' | 'none'; incomeNote: string }
+
+/** 기준일의 소득 기준. 2022.1.3부터는 총대출 2억원(7.1부터 1억원) 초과면 모두 DSR */
+function incomeRule(b: BalanceReg, region: BalRegion, regulated: boolean, first: boolean, price: number, basis: string): { income: BalanceRule['income']; note: string } {
+  if (basis >= b.dsrOld.allFrom) return { income: 'dsr', note: '' };
+  const step = [...b.dsrOld.steps].reverse().find((s) => basis >= s.from);
+  if (step && price > step.overPrice) {
+    const day = step.surely[region];
+    const what = `기준일 당시 ${step.zone}의 ${manwon(step.overPrice)} 초과 주택`;
+    return { income: 'dsr', note: day && basis >= day ? `${what}은 DSR 규제 대상입니다.` : `${what}은 DSR 규제 대상이라 DSR을 넣어 계산했습니다. 그때 ${step.zone}가 아니었던 곳이면 한도가 더 나올 수 있으니 은행에 확인해 주세요.`.replace('규제지역가', '규제지역이') };
+  }
+  const head = step ? `기준일 당시에는 ${step.zone}의 ${manwon(step.overPrice)} 초과 주택만 DSR 규제 대상이라 이 조건은 DSR 규제를 받지 않습니다.` : '기준일 당시에는 개인별 DSR 규제가 없었습니다.';
+  return regulated
+    ? { income: 'dti', note: `${head} 대신 규제지역이라 DTI ${first ? b.dsrOld.dti.first : b.dsrOld.dti.base}%를 적용했습니다. DTI는 다른 대출의 이자만 보므로 기존 대출이 있으면 실제 한도가 조금 더 나올 수 있습니다.` }
+    : { income: 'none', note: `${head} 그래서 소득과 관계없이 LTV로만 계산했습니다.` };
+}
 
 export function balanceRule(
   reg: Regulation, b: BalanceReg,
@@ -79,7 +100,12 @@ export function balanceRule(
   const regulated = from !== null && c.basis >= from;
   const capital = c.region !== 'loc';
   const now = limitRule(reg, { zone: regulated ? 'reg' : 'non', area: capital ? 'cap' : 'loc', holding: c.holding, sector: c.sector, price: c.price, value: c.value }, today);
-  const r: BalanceRule = { ...now, strictShare: now.strict, shareKnown: true, regulated };
+  const r: BalanceRule = { ...now, strictShare: now.strict, shareKnown: true, regulated, income: 'dsr', incomeNote: '' };
+  const inc = incomeRule(b, c.region, regulated, c.holding === 'first', c.price, c.basis);
+  r.income = inc.income; r.incomeNote = inc.note;
+  if (inc.income === 'none') r.noDsr = true;
+  if (inc.income === 'dti') r.dsr = c.holding === 'first' ? b.dsrOld.dti.first : b.dsrOld.dti.base;
+  const eased = c.basis < b.easedFrom;
 
   // 스트레스 금리: 기준일이 들어가는 단계 (마지막 단계 뒤는 지금 규정)
   const st = stageOf(b, c.basis);
@@ -93,20 +119,20 @@ export function balanceRule(
   // 지금은 규제지역이지만 기준일에는 아니었던 곳
   const beforeJune = c.basis <= b.noCapUntil;
   const cond = c.holding !== 'cond' ? '' : !beforeJune && capital ? '기존 주택을 6개월 안에 처분하는 조건입니다. ' : regulated ? '기존 주택을 2년 안에 처분하는 조건입니다. ' : SELL_PROOF;
-  if (from !== null && !regulated && (c.holding === 'none' || c.holding === 'cond')) r.why = `${cond}기준일에는 규제지역이 아니어서 LTV ${r.ltv}%`;
+  if (from !== null && !regulated && (c.holding === 'none' || c.holding === 'cond')) r.why = eased ? `${cond}규제지역에서 풀린 뒤의 완화된 규정으로 LTV ${r.ltv}%` : `${cond}기준일에는 규제지역이 아니어서 LTV ${r.ltv}%`;
   else if (cond && beforeJune) r.why = `${cond}${regulated ? '규제지역' : '비규제지역'} LTV ${r.ltv}%`;
 
   if (beforeJune && (c.holding === 'one' || c.holding === 'multi')) {
     const ltv = regulated ? b.additionalOld.regulated : b.additionalOld.other;
     return { ...r, ltv, cap: null, capTxt: '', maxYears: null,
-      why: `기준일 당시 ${c.holding === 'multi' ? '다주택자' : '기존 집을 계속 갖는 1주택자'}도 ${regulated ? '규제지역' : '비규제지역'} LTV ${ltv}%까지 가능` };
+      why: `${!eased ? '기준일 당시' : regulated ? '2023년 3월에 완화된 규정으로' : '규제지역이 아닌 곳의 규정으로'} ${c.holding === 'multi' ? '다주택자' : '기존 집을 계속 갖는 1주택자'}도 ${regulated ? '규제지역' : '비규제지역'} LTV ${ltv}%까지 가능` };
   }
   if (!capital) return r;
 
   // 무주택·처분조건: 규제지역 LTV는 2025.9.7까지 50%
   if (regulated && c.basis <= b.regulatedLtvOld.until && (c.holding === 'none' || c.holding === 'cond')) {
     r.ltv = b.regulatedLtvOld.ltv;
-    r.why = `${cond}기준일 당시 규제지역 LTV ${r.ltv}%`;
+    r.why = `${cond}${eased ? '2022년 12월에 완화된' : '기준일 당시'} 규제지역 LTV ${r.ltv}%`;
   }
 
   if (beforeJune) {
@@ -116,7 +142,7 @@ export function balanceRule(
       const f = b.firstHomeOld;
       const plain = regulated ? b.regulatedLtvOld.ltv : (reg.ltv.noHome.other ?? 0);
       if (((c.value ?? c.price) * plain) / 100 > f.cap) { r.ltv = plain; r.why = `생애최초 ${f.ltv}%는 최대 ${manwon(f.cap)}이라, 더 많이 나오는 일반 LTV ${plain}%로 계산했습니다.`; }
-      else { r.ltv = f.ltv; r.cap = f.cap; r.capName = '총액 한도'; r.capTxt = `생애최초 ${f.ltv}%는 최대 ${manwon(f.cap)}`; r.why = `기준일 당시 생애최초 LTV ${f.ltv}%`; }
+      else { r.ltv = f.ltv; r.cap = f.cap; r.capName = '총액 한도'; r.capTxt = `생애최초 ${f.ltv}%는 최대 ${manwon(f.cap)}`; r.why = `${eased ? '2022년 8월에 완화된' : '기준일 당시'} 생애최초 LTV ${f.ltv}%`; }
     }
   } else if (c.basis <= b.flatCap.until && r.ltv !== null && r.ltv > 0) {
     r.cap = b.flatCap.cap; r.capName = '총액 한도';

@@ -194,6 +194,8 @@ export interface Rule {
   stressNote: string;
   maxYears: number | null;
   strict: boolean;
+  /** 소득 기준(DSR·DTI) 규제 대상이 아님: LTV와 총액 한도로만 계산한다 (신축 잔금대출의 옛 기준일) */
+  noDsr?: boolean;
 }
 
 /** 유효기간이 지난 값은 null로 본다 (today: "YYYY-MM-DD") */
@@ -285,7 +287,7 @@ export function calcLimit(rule: Rule, i: LimitInput): LimitResult {
   const byLtv = Math.min(ltvAmount, rule.cap ?? Infinity);
   const room = (i.income * rule.dsr) / 100 - i.existingAnnual;
   const f = pmt(1, i.ratePct + stress, n) * 12;
-  const byDsr = room > 0 ? room / f : 0;
+  const byDsr = rule.noDsr ? Infinity : room > 0 ? room / f : 0;
   const limit = Math.max(0, Math.min(byLtv, byDsr));
   const binding = rule.ltv === 0 ? 'LTV' : byLtv <= byDsr ? (rule.cap !== null && ltvAmount > rule.cap ? rule.capName : 'LTV') : 'DSR';
   return { ok: true, years, n, ltvAmount, byLtv, byDsr, limit, monthly: pmt(limit, i.ratePct, n), binding, stress };

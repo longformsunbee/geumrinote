@@ -18,16 +18,43 @@ describe('신축 잔금대출 기준일', () => {
     expect(balanceBasis(b, 'mresale', '2024-05-10', '2025-08-01', today)).toEqual({ ok: true, date: '2025-08-01', by: 'resale' });
     expect(balanceBasis(b, 'mresale', '', '', today)).toMatchObject({ ok: false, msg: '관리처분인가일을 넣어 주세요.' });
   });
-  it('2023.1.5 이전이면 한도는 계산하지 않아도 날짜는 돌려준다', () => {
-    expect(balanceBasis(b, 'member', '2021-03-02', '', today)).toMatchObject({ ok: false, old: '2021-03-02' });
+  it('2023.1.5보다 앞선 기준일도 계산한다', () => {
+    expect(balanceBasis(b, 'member', '2021-03-02', '', today)).toEqual({ ok: true, date: '2021-03-02', by: 'ann' });
   });
   it('날짜 직접 입력', () => {
     for (const s of ['20250510', '2025.5.10', '2025-05-10', ' 2025년 5월 10일 ', '2025. 05. 10.']) expect(parseDateText(s)).toBe('2025-05-10');
     for (const s of ['', '2025', '202505', '20250231', '2025.13.1', '25.5.10']) expect(parseDateText(s)).toBeNull();
   });
-  it('빈 날짜·미래·순서 뒤바뀜·2023.1.5 이전은 계산하지 않는다', () => {
-    for (const a of [['ann', '', ''], ['ann', '2027-01-01', ''], ['resale', '2025-05-10', ''], ['resale', '2025-05-10', '2025-05-09'], ['resale', '2025-05-10', '2027-01-01'], ['ann', '2023-01-04', '']] as const)
+  it('빈 날짜·미래·순서 뒤바뀜·2010년 이전은 계산하지 않는다', () => {
+    for (const a of [['ann', '', ''], ['ann', '2027-01-01', ''], ['resale', '2025-05-10', ''], ['resale', '2025-05-10', '2025-05-09'], ['resale', '2025-05-10', '2027-01-01'], ['ann', '2009-12-31', '']] as const)
       expect(balanceBasis(b, a[0], a[1], a[2], today).ok).toBe(false);
+  });
+});
+
+describe('2023년보다 앞선 기준일', () => {
+  const inc = (d: string, r: BalRegion, price: number, h: Holding = 'none') => rule(d, r, h, 'bank', price).income;
+  it('소득 기준: 2022.1.3부터 DSR, 그 전은 비싼 규제지역 주택만', () => {
+    expect(['2022-01-02', '2022-01-03'].map((d) => inc(d, 'seoul', 5e8))).toEqual(['none', 'dsr']);
+    expect(['2021-06-30', '2021-07-01'].map((d) => inc(d, 'seoul', 8e8))).toEqual(['none', 'dsr']);
+    expect(inc('2021-07-01', 'seoul', 6e8)).toBe('none');
+    expect(['2019-12-22', '2019-12-23'].map((d) => inc(d, 'seoul', 10e8))).toEqual(['none', 'dsr']);
+    expect(inc('2021-03-02', 'seoul', 9e8)).toBe('none');
+    expect(rule('2021-08-01', 'loc', 'none', 'bank', 7e8).incomeNote).toContain('은행에 확인');
+    expect(rule('2021-08-01', 'seoul', 'none', 'bank', 7e8).incomeNote).not.toContain('은행에 확인');
+  });
+  it('강남·서초·송파·용산은 DSR 대상이 아니면 DTI 40%(생애최초 60%)', () => {
+    expect(rule('2021-03-02', 'g4', 'none', 'bank', 8e8)).toMatchObject({ income: 'dti', dsr: 40, ltv: 50, stress: 0 });
+    expect(rule('2021-03-02', 'g4', 'first', 'nonBank', 7e8)).toMatchObject({ income: 'dti', dsr: 60, ltv: 80 });
+  });
+  it('LTV는 그 뒤 완화된 규정: 서울 그 외 70%, 생애최초 80%, 다주택 60%(강남 4구 30%)', () => {
+    expect(['none', 'first', 'cond', 'one', 'multi'].map((h) => rule('2020-05-01', 'seoul', h as Holding, 'bank', 7e8).ltv)).toEqual([70, 80, 70, 60, 60]);
+    expect(rule('2020-05-01', 'g4', 'multi').ltv).toBe(30);
+    expect(rule('2020-05-01', 'seoul').why).toContain('풀린 뒤');
+    expect(rule('2020-05-01', 'seoul')).toMatchObject({ cap: null, maxYears: null });
+  });
+  it('DSR 대상이 아니면 소득과 관계없이 LTV 한도', () => {
+    const r = calcLimit(rule('2021-03-02', 'cap', 'none', 'bank', 6e8), { price: 6e8, income: 3e7, existingAnnual: 0, ratePct: 5, years: 30 });
+    expect(r).toMatchObject({ ok: true, binding: 'LTV', limit: 4.2e8 });
   });
 });
 
