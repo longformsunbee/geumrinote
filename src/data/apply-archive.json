@@ -1,9 +1,25 @@
 {
- "checkedAt": "2026-12-28",
- "from": "2025-12-28",
+ "checkedAt": "2026-12-29",
+ "from": "2025-12-29",
  "source": "한국부동산원 청약홈 APT 분양정보 (공공데이터포털 청약홈 분양정보 조회 서비스)",
  "sourceUrl": "https://www.applyhome.co.kr",
  "complexes": [
+  {
+   "id": "2026000636",
+   "name": "진위역 서희스타힐스 더 파크뷰(조합원 취소분)",
+   "kind": "private",
+   "region": "경기",
+   "address": "경기도 평택시 진위면 갈곶리 239-60번지 일원",
+   "households": 52,
+   "noticeDate": "2026-12-28",
+   "receiptFrom": "2027-01-07",
+   "winnerDate": "2027-01-18",
+   "contractFrom": "2027-02-04",
+   "moveIn": "2027-02",
+   "builder": "(주)서희건설",
+   "developer": "엘지로 지역 주택조합",
+   "noticeUrl": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000636&pblancNo=2026000636"
+  },
   {
    "id": "2026000608",
    "name": "디에이치 반포124",
